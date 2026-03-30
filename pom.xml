@@ -92,7 +92,7 @@
                         <id>default-cli</id>
                         <configuration>
                             <mainClass>
-                                ch.zhaw.zh.budget.pm3fs26it24ta_winteam5/ch.zhaw.zh.budget.pm3fs26it24ta_winteam5.HelloApplication
+                                ch.zhaw.zh.budget.pm3fs26it24ta_winteam5/ch.zhaw.zh.budget.pm3fs26it24ta_winteam5.BudgetApplication
                             </mainClass>
                             <launcher>app</launcher>
                             <jlinkZipName>app</jlinkZipName>
