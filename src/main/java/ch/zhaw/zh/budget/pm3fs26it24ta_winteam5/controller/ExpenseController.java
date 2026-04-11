@@ -29,6 +29,10 @@ import java.util.ResourceBundle;
  *
  * <p><strong>Note:</strong> The field {@code memberId} is set to the
  * placeholder {@code "guest"} until UC-01 (Login) is implemented.</p>
+ * 
+ * @author Rajaratnam Tizian, Tüscher Joe, Chamlagai Shramdeep, Schärer Adrian, Locher Andri
+ * @version 1.0
+ * @since 09.03.2026
  */
 public class ExpenseController implements Initializable {
 

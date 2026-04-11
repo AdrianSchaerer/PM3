@@ -5,6 +5,10 @@ package ch.zhaw.zh.budget.pm3fs26it24ta_winteam5.model;
  *
  * <p>Distinguishes between expenses (payments out) and income (receipts in).
  * UC-02 uses only {@link #EXPENSE}; UC-03 (future) will use {@link #INCOME}.</p>
+ * 
+ * @author Rajaratnam Tizian, Tüscher Joe, Chamlagai Shramdeep, Schärer Adrian, Locher Andri
+ * @version 1.0
+ * @since 09.03.2026
  */
 public enum TransactionType {
 

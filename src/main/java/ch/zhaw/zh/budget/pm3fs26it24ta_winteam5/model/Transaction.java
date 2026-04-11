@@ -11,7 +11,12 @@ import java.util.UUID;
  * so it can be used independently of JavaFX.</p>
  *
  * <p>CSV persistence: {@code id,amount,date,category,description,memberId,type}</p>
+ * 
+ * @author Rajaratnam Tizian, Tüscher Joe, Chamlagai Shramdeep, Schärer Adrian, Locher Andri
+ * @version 1.0
+ * @since 09.03.2026
  */
+
 public class Transaction {
 
     /** Unique identifier of the transaction (UUID). */

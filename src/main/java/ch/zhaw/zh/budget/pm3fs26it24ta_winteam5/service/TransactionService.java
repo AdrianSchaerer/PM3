@@ -24,6 +24,10 @@ import java.util.logging.Logger;
  *
  * <p>Currently implemented operations: <strong>Create</strong> and
  * <strong>Read</strong> (UC-02). Update and Delete follow in later sprints.</p>
+ * 
+ * @author Rajaratnam Tizian, Tüscher Joe, Chamlagai Shramdeep, Schärer Adrian, Locher Andri
+ * @version 1.0
+ * @since 09.03.2026
  */
 public class TransactionService {
 

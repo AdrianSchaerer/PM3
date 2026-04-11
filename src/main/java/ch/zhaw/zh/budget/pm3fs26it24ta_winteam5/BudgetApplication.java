@@ -12,6 +12,10 @@ import java.io.IOException;
  *
  * <p>Loads the main view (UC-02: Ausgabe erfassen) and opens the
  * application window at a reasonable starting size.</p>
+ * 
+ * @author Rajaratnam Tizian, Tüscher Joe, Chamlagai Shramdeep, Schärer Adrian, Locher Andri
+ * @version 1.0
+ * @since 09.03.2026
  */
 public class BudgetApplication extends Application {
 

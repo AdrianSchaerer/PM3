@@ -1,29 +1,32 @@
 package ch.zhaw.zh.budget.pm3fs26it24ta_winteam5.util;
 
 /**
- * Hilfsklasse für einfache CSV-Operationen.
+ * Utility class for simple CSV operations.
  *
- * <p>Unterstützt RFC-4180-ähnliche Formatierung: Felder mit Komma,
- * Anführungszeichen oder Zeilenumbrüchen werden in doppelte Anführungszeichen
- * eingeschlossen. Bestehende Anführungszeichen werden verdoppelt.</p>
+ * <p>Supports RFC-4180-like formatting: fields containing commas,
+ * quotation marks, or line breaks are enclosed in double quotes.
+ * Existing quotation marks are escaped by doubling them.</p>
  *
- * <p>Diese Klasse ist nicht instanziierbar – alle Methoden sind statisch.</p>
+ * <p>This class cannot be instantiated because all methods are static.</p>
+ *
+ * @author Rajaratnam Tizian, Tüscher Joe, Chamlagai Shramdeep, Schärer Adrian, Locher Andri
+ * @version 1.0
+ * @since 09.03.2026
  */
 public final class CsvUtil {
 
     private CsvUtil() {
-        // Utility-Klasse – keine Instanzierung
+        // Utility class – prevent instantiation
     }
 
     /**
-     * Zerlegt eine CSV-Zeile in ein Array von Feldern.
+     * Splits a CSV line into an array of fields.
      *
-     * <p>Beachtet in Anführungszeichen eingeschlossene Felder, die Kommas
-     * enthalten können. Verdoppelte Anführungszeichen innerhalb von Feldern
-     * werden korrekt dekodiert.</p>
+     * <p>Handles quoted fields that may contain commas.
+     * Escaped quotation marks inside fields are decoded correctly.</p>
      *
-     * @param line eine einzelne CSV-Zeile (darf nicht {@code null} sein)
-     * @return Array der Feldwerte (nie {@code null})
+     * @param line a single CSV line (must not be {@code null})
+     * @return an array of field values (never {@code null})
      */
     public static String[] parseLine(String line) {
         if (line == null || line.isEmpty()) {
@@ -39,12 +42,12 @@ public final class CsvUtil {
 
             if (inQuotes) {
                 if (c == '"') {
-                    // Nächstes Zeichen prüfen: verdoppeltes Anführungszeichen?
+                    // Check next character: escaped quotation mark?
                     if (i + 1 < line.length() && line.charAt(i + 1) == '"') {
                         current.append('"');
-                        i++; // zweites Anführungszeichen überspringen
+                        i++; // Skip second quotation mark
                     } else {
-                        inQuotes = false; // schliessende Anführungszeichen
+                        inQuotes = false; // Closing quotation mark
                     }
                 } else {
                     current.append(c);
@@ -60,43 +63,49 @@ public final class CsvUtil {
                 }
             }
         }
-        fields.add(current.toString()); // letztes Feld hinzufügen
 
+        fields.add(current.toString()); // Add last field
         return fields.toArray(new String[0]);
     }
 
     /**
-     * Kodiert ein einzelnes Feld für die CSV-Ausgabe.
+     * Escapes a single field for CSV output.
      *
-     * <p>Enthält das Feld Kommas, Anführungszeichen oder Zeilenumbrüche,
-     * wird es in doppelte Anführungszeichen eingeschlossen und vorhandene
-     * Anführungszeichen werden verdoppelt.</p>
+     * <p>If the field contains commas, quotation marks, or line breaks,
+     * it is enclosed in double quotes and existing quotation marks
+     * are escaped by doubling them.</p>
      *
-     * @param value der Feldwert (darf {@code null} sein – wird als leerer String behandelt)
-     * @return CSV-kodierter Feldwert
+     * @param value the field value (may be {@code null}, treated as an empty string)
+     * @return the CSV-escaped field value
      */
     public static String escapeField(String value) {
         if (value == null) {
             return "";
         }
+
         if (value.contains(",") || value.contains("\"") || value.contains("\n")) {
             return "\"" + value.replace("\"", "\"\"") + "\"";
         }
+
         return value;
     }
 
     /**
-     * Verbindet mehrere Felder zu einer CSV-Zeile.
+     * Joins multiple fields into a single CSV line.
      *
-     * @param fields Felder der Zeile
-     * @return fertige CSV-Zeile (ohne Zeilenumbruch am Ende)
+     * @param fields the fields of the line
+     * @return the completed CSV line (without a trailing line break)
      */
     public static String buildLine(String... fields) {
         StringBuilder sb = new StringBuilder();
+
         for (int i = 0; i < fields.length; i++) {
-            if (i > 0) sb.append(',');
+            if (i > 0) {
+                sb.append(',');
+            }
             sb.append(escapeField(fields[i]));
         }
+
         return sb.toString();
     }
 }
