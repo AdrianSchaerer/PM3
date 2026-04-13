@@ -1,19 +1,25 @@
 package ch.zhaw.zh.budget.pm3fs26it24ta_winteam5.controller;
 
+import java.net.URL;
+import java.time.LocalDate;
+import java.time.format.DateTimeFormatter;
+import java.util.List;
+import java.util.ResourceBundle;
+
 import ch.zhaw.zh.budget.pm3fs26it24ta_winteam5.model.Transaction;
 import ch.zhaw.zh.budget.pm3fs26it24ta_winteam5.model.TransactionType;
 import ch.zhaw.zh.budget.pm3fs26it24ta_winteam5.service.TransactionService;
 import javafx.collections.FXCollections;
 import javafx.fxml.FXML;
 import javafx.fxml.Initializable;
-import javafx.scene.control.*;
+import javafx.scene.control.ComboBox;
+import javafx.scene.control.DatePicker;
+import javafx.scene.control.Label;
+import javafx.scene.control.TableCell;
+import javafx.scene.control.TableColumn;
+import javafx.scene.control.TableView;
+import javafx.scene.control.TextField;
 import javafx.scene.control.cell.PropertyValueFactory;
-
-import java.net.URL;
-import java.time.LocalDate;
-import java.time.format.DateTimeFormatter;
-import java.util.List;
-import java.util.ResourceBundle;
 
 /**
  * JavaFX controller for UC-02 "Ausgabe erfassen".
@@ -94,7 +100,20 @@ public class ExpenseController implements Initializable {
     // Service
     // -------------------------------------------------------------------------
 
-    private final TransactionService transactionService = new TransactionService();
+    private final TransactionService transactionService;
+
+    // -------------------------------------------------------------------------
+    // Constructor
+    // -------------------------------------------------------------------------
+
+    /**
+     * Constructor for dependency injection.
+     *
+     * @param transactionService the service to handle transaction persistence
+     */
+    public ExpenseController(TransactionService transactionService) {
+        this.transactionService = transactionService;
+    }
 
     // -------------------------------------------------------------------------
     // Initialization

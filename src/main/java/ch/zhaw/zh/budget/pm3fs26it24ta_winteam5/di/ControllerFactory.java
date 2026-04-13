@@ -1,0 +1,60 @@
+package ch.zhaw.zh.budget.pm3fs26it24ta_winteam5.di;
+
+import ch.zhaw.zh.budget.pm3fs26it24ta_winteam5.controller.ExpenseController;
+import javafx.util.Callback;
+
+/**
+ * Controller factory for JavaFX dependency injection.
+ * 
+ * <p>This factory is used by FXMLLoader to instantiate controllers
+ * with their required dependencies injected via constructor.</p>
+ * 
+ * <p>Usage example:</p>
+ * <pre>
+ * ServiceContainer container = new ServiceContainer();
+ * FXMLLoader loader = new FXMLLoader(url);
+ * loader.setControllerFactory(new ControllerFactory(container));
+ * </pre>
+ * 
+ * @author Team 5
+ * @version 1.0
+ * @since 13.04.2026
+ */
+public class ControllerFactory implements Callback<Class<?>, Object> {
+    
+    private final ServiceContainer serviceContainer;
+    
+    /**
+     * Creates a new controller factory with the given service container.
+     * 
+     * @param serviceContainer the container providing service dependencies
+     */
+    public ControllerFactory(ServiceContainer serviceContainer) {
+        this.serviceContainer = serviceContainer;
+    }
+    
+    /**
+     * Creates a controller instance with dependencies injected.
+     * 
+     * @param controllerClass the type of controller to create
+     * @return a new controller instance with dependencies
+     * @throws IllegalArgumentException if the controller class is not recognized
+     */
+    @Override
+    public Object call(Class<?> controllerClass) {
+        // Add new controllers here as they are created
+        if (controllerClass == ExpenseController.class) {
+            return new ExpenseController(serviceContainer.getTransactionService());
+        }
+        
+        // Future controllers:
+        // if (controllerClass == LoginController.class) {
+        //     return new LoginController(serviceContainer.getAuthService());
+        // }
+        
+        throw new IllegalArgumentException(
+            "Unexpected controller class: " + controllerClass.getName() + 
+            ". Did you forget to add it to ControllerFactory?"
+        );
+    }
+}
