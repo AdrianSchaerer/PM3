@@ -19,6 +19,7 @@ module ch.zhaw.zh.budget.pm3fs26it24ta_winteam5 {
     // Export model and service
     exports ch.zhaw.zh.budget.pm3fs26it24ta_winteam5.model;
     exports ch.zhaw.zh.budget.pm3fs26it24ta_winteam5.service;
+    exports ch.zhaw.zh.budget.pm3fs26it24ta_winteam5.repository;
     exports ch.zhaw.zh.budget.pm3fs26it24ta_winteam5.util;
     exports ch.zhaw.zh.budget.pm3fs26it24ta_winteam5.di;
 }

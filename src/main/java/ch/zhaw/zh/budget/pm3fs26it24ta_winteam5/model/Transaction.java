@@ -1,7 +1,6 @@
 package ch.zhaw.zh.budget.pm3fs26it24ta_winteam5.model;
 
 import java.time.LocalDate;
-import java.util.UUID;
 
 /**
  * Data model for a financial transaction of a club.
@@ -17,10 +16,7 @@ import java.util.UUID;
  * @since 09.03.2026
  */
 
-public class Transaction {
-
-    /** Unique identifier of the transaction (UUID). */
-    private final String id;
+public class Transaction extends BaseModel {
 
     /** Amount in CHF (always positive; the type determines the direction). */
     private double amount;
@@ -59,23 +55,29 @@ public class Transaction {
      */
     public Transaction(double amount, LocalDate date, String category,
                        String description, String memberId, TransactionType type) {
-        this(UUID.randomUUID().toString(), amount, date, category, description, memberId, type);
+        super();
+        this.amount = amount;
+        this.date = date;
+        this.category = category;
+        this.description = description;
+        this.memberId = memberId;
+        this.type = type;
     }
 
     /**
-     * Full constructor – used when loading from CSV.
+     * Creates a transaction with an existing ID (e.g., when loading from CSV).
      *
-     * @param id          existing UUID (from CSV)
-     * @param amount      amount in CHF
+     * @param id          existing transaction ID
+     * @param amount      amount in CHF (must be &gt; 0)
      * @param date        date of the transaction
-     * @param category    category
+     * @param category    category (e.g. "Events")
      * @param description optional description
-     * @param memberId    ID of the member
-     * @param type        transaction type
+     * @param memberId    ID of the recording member
+     * @param type        transaction type (EXPENSE or INCOME)
      */
     public Transaction(String id, double amount, LocalDate date, String category,
                        String description, String memberId, TransactionType type) {
-        this.id = id;
+        super(id);
         this.amount = amount;
         this.date = date;
         this.category = category;
@@ -87,9 +89,6 @@ public class Transaction {
     // -------------------------------------------------------------------------
     // Getters / Setters
     // -------------------------------------------------------------------------
-
-    /** @return unique ID of the transaction */
-    public String getId() { return id; }
 
     /** @return amount in CHF */
     public double getAmount() { return amount; }
@@ -129,7 +128,7 @@ public class Transaction {
 
     @Override
     public String toString() {
-        return "Transaction{id='" + id + "', amount=" + amount
+        return "Transaction{id='" + getId() + "', amount=" + amount
                 + ", date=" + date + ", category='" + category
                 + "', type=" + type + "}";
     }

@@ -1,13 +1,14 @@
 package ch.zhaw.zh.budget.pm3fs26it24ta_winteam5.di;
 
+import ch.zhaw.zh.budget.pm3fs26it24ta_winteam5.repository.TransactionRepository;
 import ch.zhaw.zh.budget.pm3fs26it24ta_winteam5.service.TransactionService;
 
 /**
  * Simple service container for dependency injection.
  * 
- * <p>Manages the lifecycle of services and provides singleton instances
+ * <p>Manages the lifecycle of services and repositories, providing singleton instances
  * to controllers and other components that need them.</p>
- * <p>If the service must not be a singleton, the getter can be modified to create a new instance on each call.</p>
+ * <p>If a service must not be a singleton, the getter can be modified to create a new instance on each call.</p>
  * 
  * @author Team 5
  * @version 1.0
@@ -15,18 +16,25 @@ import ch.zhaw.zh.budget.pm3fs26it24ta_winteam5.service.TransactionService;
  */
 public class ServiceContainer {
     
-    // Singleton instances (if the initialization is expensive, it could also be lazily initialized if needed)
+    // Repository instances
+    private final TransactionRepository transactionRepository;
+    
+    // Service instances
     private final TransactionService transactionService;
     
     /**
-     * Creates a new service container and initializes all services.
+     * Creates a new service container and initializes all repositories and services.
      */
     public ServiceContainer() {
-        // Initialize services (can add configuration parameters here)
-        this.transactionService = new TransactionService();
+        // Initialize repositories first (data layer)
+        this.transactionRepository = new TransactionRepository();
+        
+        // Then initialize services with their dependencies (business layer)
+        this.transactionService = new TransactionService(transactionRepository);
         
         // Future services can be added here:
-        // this.userService = new UserService();
+        // this.userRepository = new UserRepository();
+        // this.userService = new UserService(userRepository);
         // this.authService = new AuthService(userService);
     }
     
@@ -37,6 +45,15 @@ public class ServiceContainer {
      */
     public TransactionService getTransactionService() {
         return transactionService;
+    }
+    
+    /**
+     * Gets the transaction repository instance.
+     * 
+     * @return singleton instance of TransactionRepository
+     */
+    public TransactionRepository getTransactionRepository() {
+        return transactionRepository;
     }
     
     // Add getters for other services as needed:
