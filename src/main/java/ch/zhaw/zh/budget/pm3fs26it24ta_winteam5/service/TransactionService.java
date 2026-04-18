@@ -43,12 +43,30 @@ public class TransactionService {
     }
 
     /**
+     * Saves a new income transaction.
+     *
+     * @param transaction the income transaction to save (must not be {@code null})
+     */
+    public void createIncome(Transaction transaction) {
+        repository.save(transaction);
+    }
+
+    /**
      * Loads all transactions of type {@link TransactionType#EXPENSE}.
      *
      * @return list of all expenses (oldest first); never {@code null}
      */
     public List<Transaction> loadAllExpenses() {
         return repository.findAllExpenses();
+    }
+
+    /**
+     * Loads all transactions of type {@link TransactionType#INCOME}.
+     *
+     * @return list of all income transactions (oldest first); never {@code null}
+     */
+    public List<Transaction> loadAllIncomes() {
+        return repository.findByType(TransactionType.INCOME);
     }
 
     /**

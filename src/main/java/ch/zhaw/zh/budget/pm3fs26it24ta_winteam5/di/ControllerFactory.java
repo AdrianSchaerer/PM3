@@ -1,6 +1,7 @@
 package ch.zhaw.zh.budget.pm3fs26it24ta_winteam5.di;
 
 import ch.zhaw.zh.budget.pm3fs26it24ta_winteam5.controller.ExpenseController;
+import ch.zhaw.zh.budget.pm3fs26it24ta_winteam5.controller.IncomeController;
 import ch.zhaw.zh.budget.pm3fs26it24ta_winteam5.controller.MainController;
 import javafx.util.Callback;
 
@@ -53,7 +54,11 @@ public class ControllerFactory implements Callback<Class<?>, Object> {
         if (controllerClass == ExpenseController.class) {
             return new ExpenseController(serviceContainer.getTransactionService());
         }
-        
+
+        if (controllerClass == IncomeController.class) {
+            return new IncomeController(serviceContainer.getTransactionService());
+        }
+
         // Future controllers:
         // if (controllerClass == LoginController.class) {
         //     return new LoginController(serviceContainer.getAuthService());

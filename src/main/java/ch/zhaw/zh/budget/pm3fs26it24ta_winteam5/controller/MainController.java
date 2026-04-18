@@ -63,22 +63,35 @@ public class MainController {
      * Lädt die Ausgabe-Erfassen-View in den Content-Container
      */
     @FXML
-    private void loadExpenseView() {
-        try {
-            FXMLLoader fxmlLoader = new FXMLLoader(
-                    getClass().getResource("/ch/zhaw/zh/budget/pm3fs26it24ta_winteam5/expense-view.fxml"));
+    public void loadExpenseView() {
+        loadView("/ch/zhaw/zh/budget/pm3fs26it24ta_winteam5/expense-view.fxml",
+                "Ausgabe erfassen-Ansicht geladen");
+    }
 
-            // Setze den Controller Factory um Dependencies zu injizieren
+    /**
+     * Lädt die Einnahme-Erfassen-View in den Content-Container
+     */
+    @FXML
+    public void loadIncomeView() {
+        loadView("/ch/zhaw/zh/budget/pm3fs26it24ta_winteam5/income-view.fxml",
+                "Einnahme erfassen-Ansicht geladen");
+    }
+
+    /**
+     * Lädt eine FXML-View in den Content-Container
+     *
+     * @param fxmlPath  Pfad zur FXML-Datei
+     * @param statusMsg Statusnachricht nach dem Laden
+     */
+    private void loadView(String fxmlPath, String statusMsg) {
+        try {
+            FXMLLoader fxmlLoader = new FXMLLoader(getClass().getResource(fxmlPath));
             if (controllerFactory != null) {
                 fxmlLoader.setControllerFactory(controllerFactory);
             }
-
-            // Der Controller wird von der ServiceContainer verwaltet,
-            // daher sollte hier der bestehende Controller beibehalten werden
             contentContainer.getChildren().clear();
             contentContainer.getChildren().add(fxmlLoader.load());
-
-            updateStatusBar("Ausgabe erfassen-Ansicht geladen");
+            updateStatusBar(statusMsg);
         } catch (IOException e) {
             updateStatusBar("Fehler beim Laden der Ansicht: " + e.getMessage());
             e.printStackTrace();

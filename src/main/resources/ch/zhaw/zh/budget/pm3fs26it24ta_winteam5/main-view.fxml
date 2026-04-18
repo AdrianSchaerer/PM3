@@ -27,6 +27,16 @@
             <Label text="BudgetPlan"
                    styleClass="app-title"/>
 
+            <!-- Navigation -->
+            <HBox spacing="8" alignment="CENTER_LEFT">
+                <Button text="Ausgabe erfassen"
+                        onAction="#loadExpenseView"
+                        style="-fx-padding: 6 16; -fx-cursor: hand;"/>
+                <Button text="Einnahme erfassen"
+                        onAction="#loadIncomeView"
+                        style="-fx-padding: 6 16; -fx-cursor: hand;"/>
+            </HBox>
+
             <!-- Spacer um Inhalt zu verteilen -->
             <Region HBox.hgrow="ALWAYS"/>
 
