@@ -4,11 +4,6 @@
 <?import javafx.scene.control.*?>
 <?import javafx.scene.layout.*?>
 
-<!--
-    Main Application View
-    Architecture: BorderPane Layout mit Top-Bar (Header) und zentralem Content-Bereich
-    Responsiv und skalierbar für alle Ansichten
--->
 <BorderPane xmlns:fx="http://javafx.com/fxml/1"
             fx:controller="ch.zhaw.zh.budget.pm3fs26it24ta_winteam5.controller.MainController">
 
@@ -16,39 +11,47 @@
     <top>
         <HBox fx:id="topBar"
               styleClass="top-bar"
-              spacing="20"
+              spacing="16"
               alignment="CENTER_LEFT">
 
             <padding>
                 <Insets top="12" right="20" bottom="12" left="20"/>
             </padding>
 
-            <!-- App Title (linke Seite) -->
-            <Label text="BudgetPlan"
-                   styleClass="app-title"/>
+            <!-- Logo: blue icon square + app name + subtitle -->
+            <HBox alignment="CENTER_LEFT" spacing="10"
+                  onMouseClicked="#loadDashboardView"
+                  style="-fx-cursor: hand;">
+                <StackPane styleClass="app-logo-circle">
+                    <Label text="B" styleClass="app-logo-icon"/>
+                </StackPane>
+                <VBox spacing="1" alignment="CENTER_LEFT">
+                    <Label text="BudgetPlan" styleClass="app-title"/>
+                    <Label text="Vereinsverwaltungssystem" styleClass="app-subtitle"/>
+                </VBox>
+            </HBox>
 
-            <!-- Spacer um Inhalt zu verteilen -->
+            <!-- Spacer -->
             <Region HBox.hgrow="ALWAYS"/>
 
-            <!-- User Info (rechte Seite) -->
-            <HBox alignment="CENTER_RIGHT" spacing="20">
-                <!-- Benutzer Informationen (Name + Rolle) -->
+            <!-- User info + icon + Abmelden button -->
+            <HBox alignment="CENTER_RIGHT" spacing="12">
                 <VBox alignment="CENTER_RIGHT" spacing="2">
-                    <!-- Benutzername (fett) -->
                     <Label fx:id="usernameLabel"
                            text="Max Musteruser"
                            styleClass="username-bold"/>
-
-                    <!-- Rolle darunter -->
                     <Label fx:id="roleLabel"
                            text="Mitglied"
                            styleClass="role-text"/>
                 </VBox>
 
-                <!-- Logout Button -->
+                <StackPane styleClass="user-icon-circle">
+                    <Label text="&#9786;" style="-fx-font-size: 14px; -fx-text-fill: #6b7280;"/>
+                </StackPane>
+
                 <Button fx:id="logoutButton"
-                        text="Logout"
-                        styleClass="logout-button"
+                        text="Abmelden"
+                        styleClass="abmelden-button"
                         onAction="#onLogoutClicked"/>
             </HBox>
         </HBox>
@@ -56,35 +59,7 @@
 
     <!-- ===== CENTER / MAIN CONTENT AREA ===== -->
     <center>
-        <StackPane fx:id="contentContainer"
-                   styleClass="main-content">
-            <!-- Der Content wird dynamisch geladen -->
-            <!-- Platzhalter für UC-02: Ausgabe erfassen -->
-            <VBox alignment="CENTER">
-                <Label text="Content wird geladen..."
-                       style="-fx-text-fill: #95a5a6; -fx-font-size: 14px;"/>
-            </VBox>
-        </StackPane>
+        <StackPane fx:id="contentContainer" styleClass="main-content"/>
     </center>
 
-    <!-- ===== BOTTOM / STATUS BAR ===== -->
-    <bottom>
-        <HBox styleClass="top-bar"
-              spacing="20"
-              alignment="CENTER_LEFT">
-
-            <padding>
-                <Insets top="8" right="20" bottom="8" left="20"/>
-            </padding>
-
-            <!-- Status Message -->
-            <Label fx:id="statusBar"
-                   text="Anwendung bereit"
-                   styleClass="top-bar-label"
-                   style="-fx-font-size: 12px;"/>
-        </HBox>
-    </bottom>
-
 </BorderPane>
-
-
