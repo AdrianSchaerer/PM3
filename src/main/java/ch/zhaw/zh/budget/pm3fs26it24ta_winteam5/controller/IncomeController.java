@@ -40,7 +40,7 @@ import javafx.scene.control.cell.PropertyValueFactory;
  * @version 1.0
  * @since 18.04.2026
  */
-public class IncomeController implements Initializable {
+public class IncomeController implements Initializable, Cancellable {
 
     // -------------------------------------------------------------------------
     // FXML fields (form)
@@ -104,6 +104,13 @@ public class IncomeController implements Initializable {
     // -------------------------------------------------------------------------
 
     private final TransactionService transactionService;
+
+    private Runnable onCancel;
+
+    @Override
+    public void setOnCancel(Runnable onCancel) {
+        this.onCancel = onCancel;
+    }
 
     // -------------------------------------------------------------------------
     // Constructor
@@ -180,9 +187,13 @@ public class IncomeController implements Initializable {
      */
     @FXML
     private void onCancelClicked() {
-        resetForm();
-        statusLabel.setText("");
-        statusLabel.setStyle("");
+        if (onCancel != null) {
+            onCancel.run();
+        } else {
+            resetForm();
+            statusLabel.setText("");
+            statusLabel.setStyle("");
+        }
     }
 
     // -------------------------------------------------------------------------

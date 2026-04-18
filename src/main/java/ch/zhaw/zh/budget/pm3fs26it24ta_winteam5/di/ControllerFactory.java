@@ -1,5 +1,6 @@
 package ch.zhaw.zh.budget.pm3fs26it24ta_winteam5.di;
 
+import ch.zhaw.zh.budget.pm3fs26it24ta_winteam5.controller.DashboardController;
 import ch.zhaw.zh.budget.pm3fs26it24ta_winteam5.controller.ExpenseController;
 import ch.zhaw.zh.budget.pm3fs26it24ta_winteam5.controller.IncomeController;
 import ch.zhaw.zh.budget.pm3fs26it24ta_winteam5.controller.MainController;
@@ -49,6 +50,10 @@ public class ControllerFactory implements Callback<Class<?>, Object> {
             MainController mainController = new MainController();
             mainController.setControllerFactory(this);
             return mainController;
+        }
+
+        if (controllerClass == DashboardController.class) {
+            return new DashboardController(serviceContainer.getTransactionService());
         }
 
         if (controllerClass == ExpenseController.class) {
