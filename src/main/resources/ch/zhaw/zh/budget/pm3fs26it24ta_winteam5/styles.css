@@ -1,0 +1,235 @@
+/**
+ * BudgetPlan Application Styles
+ *
+ * Color scheme:
+ * - ZHAW Blue: #2980b9 (primary color)
+ * - Status Green: #27ae60 (success)
+ * - Status Red: #e74c3c (error/warning)
+ * - Light Gray: #ecf0f1 (background)
+ * - Dark Gray: #2c3e50 (text)
+ */
+
+/* ===== Root Configuration ===== */
+.root {
+    -fx-font-family: "Segoe UI", "Arial", sans-serif;
+    -fx-base: #f5f5f5;
+}
+
+/* ===== Top Bar / Header ===== */
+.top-bar {
+    -fx-background-color: #ffffff;
+    -fx-padding: 12 20;
+    -fx-border-color: #ddd;
+    -fx-border-width: 0 0 1 0;
+}
+
+.top-bar-label {
+    -fx-text-fill: #2c3e50;
+    -fx-font-size: 14px;
+}
+
+.app-title {
+    -fx-text-fill: #2980b9;
+    -fx-font-size: 18px;
+    -fx-font-weight: bold;
+}
+
+.user-info {
+    -fx-text-fill: #2c3e50;
+    -fx-font-size: 13px;
+}
+
+.username-bold {
+    -fx-text-fill: #2c3e50;
+    -fx-font-size: 14px;
+    -fx-font-weight: bold;
+}
+
+.role-text {
+    -fx-text-fill: #7f8c8d;
+    -fx-font-size: 12px;
+}
+
+.role-badge {
+    -fx-background-color: #ecf0f1;
+    -fx-text-fill: #2980b9;
+    -fx-padding: 4 12;
+    -fx-border-radius: 12;
+    -fx-background-radius: 12;
+    -fx-border-color: #2980b9;
+    -fx-border-width: 1;
+    -fx-font-size: 12px;
+    -fx-font-weight: bold;
+}
+
+/* ===== Logout Button ===== */
+.logout-button {
+    -fx-background-color: #2980b9;
+    -fx-text-fill: white;
+    -fx-padding: 6 16;
+    -fx-border-radius: 4;
+    -fx-font-size: 12px;
+    -fx-cursor: hand;
+    -fx-font-weight: bold;
+}
+
+.logout-button:hover {
+    -fx-background-color: #1e5fa4;
+}
+
+.logout-button:pressed {
+    -fx-background-color: #1a4a7d;
+}
+
+/* ===== Main Content Area ===== */
+.main-content {
+    -fx-background-color: #ffffff;
+    -fx-padding: 20;
+}
+
+/* ===== Buttons ===== */
+.button {
+    -fx-font-size: 13px;
+    -fx-padding: 8 20;
+    -fx-border-radius: 4;
+    -fx-cursor: hand;
+}
+
+.primary-button {
+    -fx-background-color: #2980b9;
+    -fx-text-fill: white;
+    -fx-font-weight: bold;
+}
+
+.primary-button:hover {
+    -fx-background-color: #1e5fa4;
+}
+
+.primary-button:pressed {
+    -fx-background-color: #1a4a7d;
+}
+
+.success-button {
+    -fx-background-color: #27ae60;
+    -fx-text-fill: white;
+    -fx-font-weight: bold;
+}
+
+.success-button:hover {
+    -fx-background-color: #1f8d49;
+}
+
+.danger-button {
+    -fx-background-color: #e74c3c;
+    -fx-text-fill: white;
+    -fx-font-weight: bold;
+}
+
+.danger-button:hover {
+    -fx-background-color: #c0392b;
+}
+
+/* ===== Status Messages ===== */
+.status-success {
+    -fx-text-fill: #27ae60;
+    -fx-font-size: 12px;
+}
+
+.status-error {
+    -fx-text-fill: #e74c3c;
+    -fx-font-size: 12px;
+}
+
+.status-warning {
+    -fx-text-fill: #f39c12;
+    -fx-font-size: 12px;
+}
+
+/* ===== Labels ===== */
+.label {
+    -fx-text-fill: #2c3e50;
+}
+
+.section-title {
+    -fx-font-size: 18px;
+    -fx-font-weight: bold;
+    -fx-text-fill: #2c3e50;
+}
+
+.section-subtitle {
+    -fx-font-size: 13px;
+    -fx-text-fill: #7f8c8d;
+}
+
+/* ===== Separators ===== */
+.separator {
+    -fx-border-color: #bdc3c7;
+}
+
+/* ===== Text Fields & Areas ===== */
+.text-field,
+.text-area,
+.combo-box,
+.date-picker {
+    -fx-font-size: 13px;
+    -fx-padding: 8 10;
+    -fx-border-color: #bdc3c7;
+    -fx-border-width: 1;
+    -fx-border-radius: 4;
+}
+
+.text-field:focused,
+.text-area:focused,
+.combo-box:focused,
+.date-picker:focused {
+    -fx-border-color: #2980b9;
+    -fx-border-width: 2;
+}
+
+/* ===== Table View ===== */
+.table-view {
+    -fx-font-size: 12px;
+}
+
+.table-view .column-header {
+    -fx-background-color: #ecf0f1;
+    -fx-text-fill: #2c3e50;
+    -fx-font-weight: bold;
+}
+
+.table-view .table-row-cell {
+    -fx-padding: 8;
+}
+
+.table-view .table-row-cell:hover {
+    -fx-background-color: #f0f3f4;
+}
+
+/* ===== Spacing Utilities ===== */
+.spacing-small {
+    -fx-spacing: 8;
+}
+
+.spacing-medium {
+    -fx-spacing: 12;
+}
+
+.spacing-large {
+    -fx-spacing: 20;
+}
+
+.padding-small {
+    -fx-padding: 8;
+}
+
+.padding-medium {
+    -fx-padding: 16;
+}
+
+.padding-large {
+    -fx-padding: 20;
+}
+
+
+
+
