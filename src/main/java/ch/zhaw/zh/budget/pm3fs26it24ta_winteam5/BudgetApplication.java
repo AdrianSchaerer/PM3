@@ -6,6 +6,7 @@ import ch.zhaw.zh.budget.pm3fs26it24ta_winteam5.di.ControllerFactory;
 import ch.zhaw.zh.budget.pm3fs26it24ta_winteam5.di.ServiceContainer;
 import javafx.application.Application;
 import javafx.fxml.FXMLLoader;
+import javafx.scene.Parent;
 import javafx.scene.Scene;
 import javafx.stage.Stage;
 
@@ -31,13 +32,19 @@ public class BudgetApplication extends Application {
         
         // Configure FXML loader with controller factory
         FXMLLoader fxmlLoader = new FXMLLoader(
-                BudgetApplication.class.getResource("expense-view.fxml"));
+                BudgetApplication.class.getResource("main-view.fxml"));
         fxmlLoader.setControllerFactory(new ControllerFactory(serviceContainer));
         
-        Scene scene = new Scene(fxmlLoader.load(), 760, 700);
-        stage.setTitle("BudgetPlan – Ausgabe erfassen");
-        stage.setMinWidth(600);
-        stage.setMinHeight(500);
+        var root = (Parent) fxmlLoader.load();
+        Scene scene = new Scene(root, 1024, 768);
+
+        // Load application styles
+        String stylesheetResource = BudgetApplication.class.getResource("styles.css").toExternalForm();
+        scene.getStylesheets().add(stylesheetResource);
+
+        stage.setTitle("BudgetPlan – Ausgabenverwaltung");
+        stage.setMinWidth(800);
+        stage.setMinHeight(600);
         stage.setScene(scene);
         stage.show();
     }

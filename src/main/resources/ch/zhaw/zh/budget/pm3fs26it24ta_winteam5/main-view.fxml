@@ -1,0 +1,90 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.geometry.Insets?>
+<?import javafx.scene.control.*?>
+<?import javafx.scene.layout.*?>
+
+<!--
+    Main Application View
+    Architecture: BorderPane Layout mit Top-Bar (Header) und zentralem Content-Bereich
+    Responsiv und skalierbar für alle Ansichten
+-->
+<BorderPane xmlns:fx="http://javafx.com/fxml/1"
+            fx:controller="ch.zhaw.zh.budget.pm3fs26it24ta_winteam5.controller.MainController">
+
+    <!-- ===== TOP BAR / HEADER ===== -->
+    <top>
+        <HBox fx:id="topBar"
+              styleClass="top-bar"
+              spacing="20"
+              alignment="CENTER_LEFT">
+
+            <padding>
+                <Insets top="12" right="20" bottom="12" left="20"/>
+            </padding>
+
+            <!-- App Title (linke Seite) -->
+            <Label text="BudgetPlan"
+                   styleClass="app-title"/>
+
+            <!-- Spacer um Inhalt zu verteilen -->
+            <Region HBox.hgrow="ALWAYS"/>
+
+            <!-- User Info (rechte Seite) -->
+            <HBox alignment="CENTER_RIGHT" spacing="20">
+                <!-- Benutzer Informationen (Name + Rolle) -->
+                <VBox alignment="CENTER_RIGHT" spacing="2">
+                    <!-- Benutzername (fett) -->
+                    <Label fx:id="usernameLabel"
+                           text="Max Musteruser"
+                           styleClass="username-bold"/>
+
+                    <!-- Rolle darunter -->
+                    <Label fx:id="roleLabel"
+                           text="Mitglied"
+                           styleClass="role-text"/>
+                </VBox>
+
+                <!-- Logout Button -->
+                <Button fx:id="logoutButton"
+                        text="Logout"
+                        styleClass="logout-button"
+                        onAction="#onLogoutClicked"/>
+            </HBox>
+        </HBox>
+    </top>
+
+    <!-- ===== CENTER / MAIN CONTENT AREA ===== -->
+    <center>
+        <StackPane fx:id="contentContainer"
+                   styleClass="main-content">
+            <!-- Der Content wird dynamisch geladen -->
+            <!-- Platzhalter für UC-02: Ausgabe erfassen -->
+            <VBox alignment="CENTER">
+                <Label text="Content wird geladen..."
+                       style="-fx-text-fill: #95a5a6; -fx-font-size: 14px;"/>
+            </VBox>
+        </StackPane>
+    </center>
+
+    <!-- ===== BOTTOM / STATUS BAR ===== -->
+    <bottom>
+        <HBox styleClass="top-bar"
+              spacing="20"
+              alignment="CENTER_LEFT">
+
+            <padding>
+                <Insets top="8" right="20" bottom="8" left="20"/>
+            </padding>
+
+            <!-- Status Message -->
+            <Label fx:id="statusBar"
+                   text="Anwendung bereit"
+                   styleClass="top-bar-label"
+                   style="-fx-font-size: 12px;"/>
+        </HBox>
+    </bottom>
+
+</BorderPane>
+
+
