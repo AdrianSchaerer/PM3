@@ -27,24 +27,24 @@ public class BudgetApplication extends Application {
 
     @Override
     public void start(Stage stage) throws IOException {
-        // Initialize dependency injection container
+        // Initialize dependency injection container.
         ServiceContainer serviceContainer = new ServiceContainer();
-        
-        // Configure FXML loader with controller factory
-        FXMLLoader fxmlLoader = new FXMLLoader(
-                BudgetApplication.class.getResource("main-view.fxml"));
-        fxmlLoader.setControllerFactory(new ControllerFactory(serviceContainer));
-        
-        var root = (Parent) fxmlLoader.load();
-        Scene scene = new Scene(root, 1024, 768);
 
-        // Load application styles
+        // Configure FXML loader with controller factory.
+        FXMLLoader fxmlLoader = new FXMLLoader(
+                BudgetApplication.class.getResource("login-view.fxml"));
+        fxmlLoader.setControllerFactory(new ControllerFactory(serviceContainer));
+
+        Parent root = fxmlLoader.load();
+        Scene scene = new Scene(root, 460, 420);
+
+        // Load shared application styles.
         String stylesheetResource = BudgetApplication.class.getResource("styles.css").toExternalForm();
         scene.getStylesheets().add(stylesheetResource);
 
-        stage.setTitle("BudgetPlan – Ausgabenverwaltung");
-        stage.setMinWidth(800);
-        stage.setMinHeight(600);
+        stage.setTitle("BudgetPlan – Login");
+        stage.setMinWidth(420);
+        stage.setMinHeight(380);
         stage.setScene(scene);
         stage.show();
     }

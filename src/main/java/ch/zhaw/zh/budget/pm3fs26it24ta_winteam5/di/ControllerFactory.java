@@ -3,9 +3,9 @@ package ch.zhaw.zh.budget.pm3fs26it24ta_winteam5.di;
 import ch.zhaw.zh.budget.pm3fs26it24ta_winteam5.controller.DashboardController;
 import ch.zhaw.zh.budget.pm3fs26it24ta_winteam5.controller.ExpenseController;
 import ch.zhaw.zh.budget.pm3fs26it24ta_winteam5.controller.IncomeController;
+import ch.zhaw.zh.budget.pm3fs26it24ta_winteam5.controller.LoginController;
 import ch.zhaw.zh.budget.pm3fs26it24ta_winteam5.controller.MainController;
 import javafx.util.Callback;
-
 /**
  * Controller factory for JavaFX dependency injection.
  * 
@@ -46,6 +46,11 @@ public class ControllerFactory implements Callback<Class<?>, Object> {
     @Override
     public Object call(Class<?> controllerClass) {
         // Add new controllers here as they are created
+
+        if (controllerClass == LoginController.class) {
+            return new LoginController(serviceContainer.getAuthService(), this);
+        }
+        
         if (controllerClass == MainController.class) {
             MainController mainController = new MainController();
             mainController.setControllerFactory(this);

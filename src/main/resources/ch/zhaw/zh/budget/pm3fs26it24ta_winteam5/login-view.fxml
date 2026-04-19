@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.geometry.Insets?>
+<?import javafx.scene.control.*?>
+<?import javafx.scene.layout.*?>
+
+<VBox xmlns:fx="http://javafx.com/fxml/1"
+      fx:controller="ch.zhaw.zh.budget.pm3fs26it24ta_winteam5.controller.LoginController"
+      alignment="CENTER"
+      spacing="16"
+      styleClass="dashboard-root">
+
+    <padding>
+        <Insets top="30" right="30" bottom="30" left="30"/>
+    </padding>
+
+    <VBox spacing="8" alignment="CENTER" styleClass="card" maxWidth="360">
+        <padding>
+            <Insets top="24" right="24" bottom="24" left="24"/>
+        </padding>
+
+        <Label text="BudgetPlan" styleClass="welcome-title"/>
+        <Label text="Bitte anmelden" styleClass="welcome-subtitle"/>
+
+        <TextField fx:id="usernameField" promptText="Benutzername" maxWidth="Infinity"/>
+        <PasswordField fx:id="passwordField" promptText="Passwort" maxWidth="Infinity"/>
+
+        <Label fx:id="statusLabel" wrapText="true" minHeight="20"/>
+
+        <Button text="Login"
+                onAction="#onLoginClicked"
+                defaultButton="true"
+                maxWidth="Infinity"
+                styleClass="primary-button"/>
+
+        <Separator/>
+
+        <Label text="Demo-Logins:" style="-fx-font-weight: bold;"/>
+        <Label text="Mitglied / mitglied123" styleClass="welcome-subtitle"/>
+        <Label text="Kassierer / kassierer123" styleClass="welcome-subtitle"/>
+        <Label text="Admin / admin123" styleClass="welcome-subtitle"/>
+    </VBox>
+</VBox>

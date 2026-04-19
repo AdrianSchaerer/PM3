@@ -1,24 +1,26 @@
 package ch.zhaw.zh.budget.pm3fs26it24ta_winteam5.controller;
 
-import ch.zhaw.zh.budget.pm3fs26it24ta_winteam5.model.Transaction;
-import ch.zhaw.zh.budget.pm3fs26it24ta_winteam5.model.TransactionType;
-import ch.zhaw.zh.budget.pm3fs26it24ta_winteam5.service.TransactionService;
-import javafx.beans.property.SimpleStringProperty;
-import javafx.collections.FXCollections;
-import javafx.fxml.FXML;
-import javafx.fxml.Initializable;
-import javafx.scene.control.Label;
-import javafx.scene.control.TableCell;
-import javafx.scene.control.TableColumn;
-import javafx.scene.control.TableView;
-import javafx.scene.control.cell.PropertyValueFactory;
-
 import java.net.URL;
 import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
 import java.util.Comparator;
 import java.util.List;
 import java.util.ResourceBundle;
+
+import ch.zhaw.zh.budget.pm3fs26it24ta_winteam5.model.Transaction;
+import ch.zhaw.zh.budget.pm3fs26it24ta_winteam5.model.TransactionType;
+import ch.zhaw.zh.budget.pm3fs26it24ta_winteam5.model.UserRole;
+import ch.zhaw.zh.budget.pm3fs26it24ta_winteam5.service.TransactionService;
+import javafx.beans.property.SimpleStringProperty;
+import javafx.collections.FXCollections;
+import javafx.fxml.FXML;
+import javafx.fxml.Initializable;
+import javafx.scene.control.Button;
+import javafx.scene.control.Label;
+import javafx.scene.control.TableCell;
+import javafx.scene.control.TableColumn;
+import javafx.scene.control.TableView;
+import javafx.scene.control.cell.PropertyValueFactory;
 
 /**
  * Controller for the main dashboard view (UC-02 / UC-03 entry point).
@@ -38,12 +40,19 @@ public class DashboardController implements Initializable {
     @FXML private TableColumn<Transaction, String>    categoryColumn;
     @FXML private TableColumn<Transaction, String>    eventColumn;
     @FXML private TableColumn<Transaction, Double>    amountColumn;
+    @FXML private Label welcomeTitleLabel;
+    @FXML private Label welcomeSubtitleLabel;
+    @FXML private Button expenseButton;
+    @FXML private Button incomeButton;
+    @FXML private Button csvImportButton;
 
     private static final DateTimeFormatter DATE_FORMAT = DateTimeFormatter.ofPattern("d.M.yyyy");
     private static final String PROJECT_SEPARATOR = " | Projekt: ";
 
     private final TransactionService transactionService;
     private MainController mainController;
+    private String username = "";
+    private UserRole userRole = UserRole.MITGLIED;
 
     public DashboardController(TransactionService transactionService) {
         this.transactionService = transactionService;
@@ -53,6 +62,13 @@ public class DashboardController implements Initializable {
     public void initialize(URL location, ResourceBundle resources) {
         initializeTableColumns();
         loadTransactions();
+        applyRoleView();
+    }
+    
+    public void setUserContext(String username, UserRole userRole) {
+        this.username = username;
+        this.userRole = userRole;
+        applyRoleView();
     }
 
     public void setMainController(MainController mainController) {
@@ -134,6 +150,42 @@ public class DashboardController implements Initializable {
             }
         });
     }
+
+    private void applyRoleView() {
+        if (welcomeTitleLabel != null) {
+            String displayName = (username == null || username.isBlank()) ? userRole.getDisplayName() : username;
+            welcomeTitleLabel.setText("Willkommen, " + displayName);
+        }
+        if (welcomeSubtitleLabel != null) {
+            welcomeSubtitleLabel.setText(getSubtitleForRole());
+        }
+        if (expenseButton != null) {
+            boolean allowed = userRole == UserRole.MITGLIED || userRole == UserRole.ADMIN;
+            expenseButton.setDisable(!allowed);
+            expenseButton.setVisible(true);
+            expenseButton.setManaged(true);
+        }
+        if (incomeButton != null) {
+            boolean allowed = userRole == UserRole.KASSIERER || userRole == UserRole.ADMIN;
+            incomeButton.setDisable(!allowed);
+            incomeButton.setVisible(true);
+            incomeButton.setManaged(true);
+        }
+        if (csvImportButton != null) {
+            boolean allowed = userRole == UserRole.ADMIN;
+            csvImportButton.setDisable(!allowed);
+            csvImportButton.setVisible(true);
+            csvImportButton.setManaged(true);
+        }
+    }
+
+    private String getSubtitleForRole() {
+    return switch (userRole) {
+        case MITGLIED -> "Sie können Ausgaben erfassen.";
+        case KASSIERER -> "Sie können Einnahmen verwalten.";
+        case ADMIN -> "Sie haben Zugriff auf alle Funktionen.";
+    };
+}
 
     private void loadTransactions() {
         List<Transaction> all = transactionService.loadAll();
