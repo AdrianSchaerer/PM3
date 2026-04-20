@@ -129,10 +129,9 @@
             <graphic>
                 <Label text="P" styleClass="action-btn-icon"/>
             </graphic>
-        </Button>
+         </Button>
 
-    </HBox>
-            </HBox>
+             </HBox>
 
             <VBox styleClass="card" VBox.vgrow="ALWAYS" spacing="12">
                 <padding>

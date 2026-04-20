@@ -1,60 +1,84 @@
 package ch.zhaw.zh.budget.pm3fs26it24ta_winteam5.controller;
 
+import java.time.LocalDate;
 import java.time.LocalDateTime;
-import java.time.format.DateTimeFormatter;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
 import ch.zhaw.zh.budget.pm3fs26it24ta_winteam5.model.BudgetPlanSubmission;
 import ch.zhaw.zh.budget.pm3fs26it24ta_winteam5.service.BudgetPlanService;
+import ch.zhaw.zh.budget.pm3fs26it24ta_winteam5.service.CategoryService;
 import javafx.fxml.FXML;
+import javafx.scene.control.DatePicker;
 import javafx.scene.control.Label;
 import javafx.scene.control.TextArea;
 import javafx.scene.control.TextField;
+import javafx.scene.layout.GridPane;
 import javafx.stage.Stage;
-import javafx.beans.value.ChangeListener;
 
 /**
  * Controller for the modal budget submission dialog.
+ * Creates dynamic rows for each active category.
  */
 public class BudgetDialogController {
 
-    private static final DateTimeFormatter PERIOD_FORMAT = DateTimeFormatter.ofPattern("MM/yyyy");
-
     @FXML private TextField planNameField;
-    @FXML private TextField periodField;
+    @FXML private DatePicker startDateField;
+    @FXML private DatePicker endDateField;
     @FXML private TextArea noteArea;
-    @FXML private TextField eventsField;
-    @FXML private TextField materialField;
-    @FXML private TextField marketingField;
-    @FXML private TextField verpflegungField;
-    @FXML private TextField sonstigesField;
+    @FXML private GridPane categoriesGridPane;
     @FXML private Label statusLabel;
     @FXML private Label totalBudgetLabel;
 
     private final BudgetPlanService budgetPlanService;
+    private final CategoryService categoryService;
+    private final Map<String, TextField> categoryFields = new LinkedHashMap<>();
 
-    public BudgetDialogController(BudgetPlanService budgetPlanService) {
+    public BudgetDialogController(BudgetPlanService budgetPlanService, CategoryService categoryService) {
         this.budgetPlanService = budgetPlanService;
+        this.categoryService = categoryService;
     }
 
     @FXML
     public void initialize() {
-        BudgetPlanSubmission plan = budgetPlanService.getActivePlan();
-        planNameField.setText(plan.planName());
-        periodField.setText(plan.period().isBlank() ? LocalDateTime.now().format(PERIOD_FORMAT) : plan.period());
-        noteArea.setText(plan.note());
+        // Load active categories and create text fields
+        List<String> categoryNames = categoryService.loadActiveNames();
+        int rowIndex = 0;
+        for (String categoryName : categoryNames) {
+            Label label = new Label(categoryName);
+            label.getStyleClass().add("form-label");
+            TextField field = new TextField();
+            field.setPromptText("0.00");
+            Label currencyLabel = new Label("CHF");
+            currencyLabel.getStyleClass().add("currency-suffix-label");
 
-        Map<String, TextField> fields = getCategoryFields();
-        for (Map.Entry<String, TextField> entry : fields.entrySet()) {
-            double amount = plan.allocations().getOrDefault(entry.getKey(), 0.0);
-            entry.getValue().setText(formatAmount(amount));
+            // Add listener for live total update
+            field.textProperty().addListener((obs, oldVal, newVal) -> updateTotalLabel());
+
+            categoriesGridPane.add(label, 0, rowIndex);
+            categoriesGridPane.add(field, 1, rowIndex);
+            categoriesGridPane.add(currencyLabel, 2, rowIndex);
+
+            categoryFields.put(categoryName, field);
+            rowIndex++;
         }
 
-        ChangeListener<String> listener = (obs, oldValue, newValue) -> updateTotalLabel();
-        for (TextField field : fields.values()) {
-            field.textProperty().addListener(listener);
+        // Load active plan data
+        BudgetPlanSubmission plan = budgetPlanService.getActivePlan();
+        planNameField.setText(plan.planName());
+        startDateField.setValue(plan.startDate() != null ? plan.startDate() : LocalDate.now());
+        endDateField.setValue(plan.endDate() != null ? plan.endDate() : LocalDate.now().plusMonths(1));
+        noteArea.setText(plan.note());
+
+        // Fill in existing allocations
+        if (plan.allocations() != null) {
+            for (Map.Entry<String, Double> entry : plan.allocations().entrySet()) {
+                TextField field = categoryFields.get(entry.getKey());
+                if (field != null) {
+                    field.setText(formatAmount(entry.getValue()));
+                }
+            }
         }
 
         updateTotalLabel();
@@ -63,13 +87,34 @@ public class BudgetDialogController {
     @FXML
     private void onSaveClicked() {
         try {
+            LocalDate startDate = startDateField.getValue();
+            LocalDate endDate = endDateField.getValue();
+
+            if (startDate == null) {
+                throw new IllegalArgumentException("Bitte ein Startdatum eingeben.");
+            }
+            if (endDate == null) {
+                throw new IllegalArgumentException("Bitte ein Enddatum eingeben.");
+            }
+            if (startDate.isAfter(endDate)) {
+                throw new IllegalArgumentException("Das Startdatum muss vor oder gleich dem Enddatum sein.");
+            }
+
+            String planName = planNameField.getText().trim();
+            if (planName.isBlank()) {
+                throw new IllegalArgumentException("Bitte einen Budgetnamen eingeben.");
+            }
+
             Map<String, Double> allocations = readAllocations();
+
             BudgetPlanSubmission submission = new BudgetPlanSubmission(
-                    planNameField.getText(),
-                    periodField.getText(),
+                    planName,
+                    startDate,
+                    endDate,
                     noteArea.getText(),
                     LocalDateTime.now(),
                     allocations);
+
             budgetPlanService.submitBudgetPlan(submission);
             showSuccess("Budgetplan wurde eingereicht und ist nun als offener Antrag markiert.");
             closeWindow();
@@ -85,22 +130,11 @@ public class BudgetDialogController {
 
     private Map<String, Double> readAllocations() {
         Map<String, Double> allocations = new LinkedHashMap<>();
-        allocations.put("Events", parseAmount(eventsField.getText(), "Events"));
-        allocations.put("Material", parseAmount(materialField.getText(), "Material"));
-        allocations.put("Marketing", parseAmount(marketingField.getText(), "Marketing"));
-        allocations.put("Verpflegung", parseAmount(verpflegungField.getText(), "Verpflegung"));
-        allocations.put("Sonstiges", parseAmount(sonstigesField.getText(), "Sonstiges"));
+        for (Map.Entry<String, TextField> entry : categoryFields.entrySet()) {
+            double amount = parseAmount(entry.getValue().getText(), entry.getKey());
+            allocations.put(entry.getKey(), amount);
+        }
         return allocations;
-    }
-
-    private Map<String, TextField> getCategoryFields() {
-        Map<String, TextField> fields = new LinkedHashMap<>();
-        fields.put("Events", eventsField);
-        fields.put("Material", materialField);
-        fields.put("Marketing", marketingField);
-        fields.put("Verpflegung", verpflegungField);
-        fields.put("Sonstiges", sonstigesField);
-        return fields;
     }
 
     private double parseAmount(String value, String categoryName) {
@@ -124,13 +158,8 @@ public class BudgetDialogController {
     }
 
     private void updateTotalLabel() {
-        double total = readCurrentFieldValues();
-        totalBudgetLabel.setText(String.format("Gesamtbudget: CHF %.2f", total));
-    }
-
-    private double readCurrentFieldValues() {
         double total = 0.0;
-        for (TextField field : List.of(eventsField, materialField, marketingField, verpflegungField, sonstigesField)) {
+        for (TextField field : categoryFields.values()) {
             String text = field.getText();
             String normalized = text == null ? "" : text.trim().replace(',', '.');
             if (normalized.isBlank()) {
@@ -142,7 +171,7 @@ public class BudgetDialogController {
                 // keep total stable while user is typing invalid input
             }
         }
-        return total;
+        totalBudgetLabel.setText(String.format("Gesamtbudget: CHF %.2f", total));
     }
 
     private void showError(String message) {
@@ -166,5 +195,4 @@ public class BudgetDialogController {
         stage.close();
     }
 }
-
 

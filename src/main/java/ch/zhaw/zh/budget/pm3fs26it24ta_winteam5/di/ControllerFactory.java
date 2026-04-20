@@ -68,7 +68,9 @@ public class ControllerFactory implements Callback<Class<?>, Object> {
         }
 
         if (controllerClass == BudgetDialogController.class) {
-            return new BudgetDialogController(serviceContainer.getBudgetPlanService());
+            return new BudgetDialogController(
+                    serviceContainer.getBudgetPlanService(),
+                    serviceContainer.getCategoryService());
         }
 
         if (controllerClass == ExpenseController.class) {

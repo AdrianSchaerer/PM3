@@ -183,8 +183,31 @@ public class MainController {
         return currentRole;
     }
 
+    /**
+     * Opens a modal dialog for budget plan submission.
+     */
+    public void openBudgetDialog() {
+        try {
+            FXMLLoader loader = new FXMLLoader(getClass().getResource(
+                    "/ch/zhaw/zh/budget/pm3fs26it24ta_winteam5/budget-dialog-view.fxml"));
+            if (controllerFactory != null) {
+                loader.setControllerFactory(controllerFactory);
+            }
+            Stage dialogStage = new Stage();
+            dialogStage.setTitle("Budgetplan einreichen");
+            dialogStage.initModality(Modality.APPLICATION_MODAL);
+            dialogStage.initOwner(getCurrentStage());
+            Scene scene = new Scene(loader.load());
+            String stylesheetResource = BudgetApplication.class.getResource("styles.css").toExternalForm();
+            scene.getStylesheets().add(stylesheetResource);
+            dialogStage.setScene(scene);
+            dialogStage.showAndWait();
+        } catch (IOException e) {
+            e.printStackTrace();
+        }
+    }
 
-     private void updateHeader() {
+    private void updateHeader() {
         if (usernameLabel != null) {
             usernameLabel.setText(currentUsername == null || currentUsername.isBlank() ? "" : currentUsername);
         }

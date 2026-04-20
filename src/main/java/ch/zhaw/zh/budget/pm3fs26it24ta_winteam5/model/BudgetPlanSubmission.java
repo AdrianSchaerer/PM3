@@ -1,5 +1,6 @@
 package ch.zhaw.zh.budget.pm3fs26it24ta_winteam5.model;
 
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.Map;
 
@@ -8,7 +9,8 @@ import java.util.Map;
  */
 public record BudgetPlanSubmission(
         String planName,
-        String period,
+        LocalDate startDate,
+        LocalDate endDate,
         String note,
         LocalDateTime submittedAt,
         Map<String, Double> allocations) {

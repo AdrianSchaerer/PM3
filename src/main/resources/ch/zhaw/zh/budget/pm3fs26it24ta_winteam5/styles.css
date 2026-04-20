@@ -328,6 +328,12 @@
     -fx-text-fill: #111827;
 }
 
+.currency-suffix-label {
+    -fx-font-size: 13px;
+    -fx-font-weight: bold;
+    -fx-text-fill: #374151;
+}
+
 .budget-breakdown-card {
     -fx-padding: 16;
 }

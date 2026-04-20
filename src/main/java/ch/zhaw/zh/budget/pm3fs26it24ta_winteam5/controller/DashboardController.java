@@ -47,6 +47,9 @@ public class DashboardController implements Initializable {
     @FXML private Button incomeButton;
     @FXML private Button csvImportButton;
     @FXML private Button budgetButton;
+    @FXML private Button budgetPlanButton;
+    @FXML private Button categoryButton;
+    @FXML private Button budgetOverviewButton;
     @FXML private FlowPane kpiCardsPane;
     @FXML private VBox budgetRowsContainer;
     @FXML private TableView<Transaction> transactionTable;
@@ -55,18 +58,6 @@ public class DashboardController implements Initializable {
     @FXML private TableColumn<Transaction, String>    categoryColumn;
     @FXML private TableColumn<Transaction, String>    eventColumn;
     @FXML private TableColumn<Transaction, Double>    amountColumn;
-    @FXML private Label welcomeTitleLabel;
-    @FXML private Label welcomeSubtitleLabel;
-    @FXML private Button expenseButton;
-    @FXML private Button incomeButton;
-    @FXML private Button csvImportButton;
-    @FXML private Button budgetPlanButton;
-    @FXML private Button categoryButton;
-    @FXML private Button budgetOverviewButton;
-    @FXML private TableColumn<Transaction, String> descriptionColumn;
-    @FXML private TableColumn<Transaction, String> categoryColumn;
-    @FXML private TableColumn<Transaction, String> eventColumn;
-    @FXML private TableColumn<Transaction, Double> amountColumn;
 
     private static final DateTimeFormatter DATE_FORMAT = DateTimeFormatter.ofPattern("d.M.yyyy");
     private static final String PROJECT_SEPARATOR = " | Projekt: ";
