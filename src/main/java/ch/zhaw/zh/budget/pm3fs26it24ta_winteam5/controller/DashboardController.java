@@ -45,6 +45,9 @@ public class DashboardController implements Initializable {
     @FXML private Button expenseButton;
     @FXML private Button incomeButton;
     @FXML private Button csvImportButton;
+    @FXML private Button budgetPlanButton;
+    @FXML private Button categoryButton;
+    @FXML private Button budgetOverviewButton;
 
     private static final DateTimeFormatter DATE_FORMAT = DateTimeFormatter.ofPattern("d.M.yyyy");
     private static final String PROJECT_SEPARATOR = " | Projekt: ";
@@ -88,6 +91,21 @@ public class DashboardController implements Initializable {
     @FXML
     private void onCsvImport() {
         // CSV import not yet implemented
+    }
+
+    @FXML
+    private void onLoadBudgetPlanView() {
+        if (mainController != null) mainController.loadBudgetPlanView();
+    }
+
+    @FXML
+    private void onLoadCategoryView() {
+        if (mainController != null) mainController.loadCategoryView();
+    }
+
+    @FXML
+    private void onLoadBudgetOverviewView() {
+        if (mainController != null) mainController.loadBudgetPlanOverviewView();
     }
 
     private void initializeTableColumns() {
@@ -177,15 +195,34 @@ public class DashboardController implements Initializable {
             csvImportButton.setVisible(true);
             csvImportButton.setManaged(true);
         }
+        if (budgetPlanButton != null) {
+            boolean allowed = userRole == UserRole.KASSIERER || userRole == UserRole.ADMIN;
+            budgetPlanButton.setDisable(!allowed);
+            budgetPlanButton.setVisible(true);
+            budgetPlanButton.setManaged(true);
+        }
+        if (categoryButton != null) {
+            boolean allowed = userRole == UserRole.KASSIERER || userRole == UserRole.ADMIN;
+            categoryButton.setDisable(!allowed);
+            categoryButton.setVisible(true);
+            categoryButton.setManaged(true);
+        }
+        if (budgetOverviewButton != null) {
+            boolean allowed = userRole == UserRole.PRAESIDENT || userRole == UserRole.ADMIN;
+            budgetOverviewButton.setDisable(!allowed);
+            budgetOverviewButton.setVisible(true);
+            budgetOverviewButton.setManaged(true);
+        }
     }
 
     private String getSubtitleForRole() {
-    return switch (userRole) {
-        case MITGLIED -> "Sie können Ausgaben erfassen.";
-        case KASSIERER -> "Sie können Einnahmen verwalten.";
-        case ADMIN -> "Sie haben Zugriff auf alle Funktionen.";
-    };
-}
+        return switch (userRole) {
+            case MITGLIED -> "Sie können Ausgaben erfassen.";
+            case KASSIERER -> "Sie können Einnahmen, Kategorien und Budgetpläne verwalten.";
+            case ADMIN -> "Sie haben Zugriff auf alle Funktionen.";
+            case PRAESIDENT -> "Sie können Budgetpläne prüfen und genehmigen.";
+        };
+    }
 
     private void loadTransactions() {
         List<Transaction> all = transactionService.loadAll();

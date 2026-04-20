@@ -39,5 +39,6 @@
         <Label text="Mitglied / mitglied123" styleClass="welcome-subtitle"/>
         <Label text="Kassierer / kassierer123" styleClass="welcome-subtitle"/>
         <Label text="Admin / admin123" styleClass="welcome-subtitle"/>
+        <Label text="Praesident / praesident123" styleClass="welcome-subtitle"/>
     </VBox>
 </VBox>

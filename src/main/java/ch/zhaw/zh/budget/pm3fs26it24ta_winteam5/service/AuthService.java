@@ -47,6 +47,9 @@ public class AuthService {
         if ("admin".equals(normalizedUsername) && "admin123".equals(normalizedPassword)) {
             return new AuthenticatedUser("Admin", UserRole.ADMIN);
         }
+        if ("praesident".equals(normalizedUsername) && "praesident123".equals(normalizedPassword)) {
+            return new AuthenticatedUser("Präsident", UserRole.PRAESIDENT);
+        }
 
         return null;
     }

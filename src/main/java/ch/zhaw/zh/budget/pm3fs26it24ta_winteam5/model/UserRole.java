@@ -24,7 +24,10 @@ public enum UserRole {
     KASSIERER("Kassierer"),
 
     /** Administrative role with access to all actions. */
-    ADMIN("Admin");
+    ADMIN("Admin"),
+
+    /** President role: receives budget plan notifications and approves/rejects plans. */
+    PRAESIDENT("Präsident");
 
     /** Human-readable label shown in the UI. */
     private final String displayName;

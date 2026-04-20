@@ -64,13 +64,24 @@ public abstract class AbstractRepository<T extends BaseModel> {
      */
     public AbstractRepository() {
         this.entityName = getClass().getSimpleName().replace("Repository", "");
-        
+
         Path directory = Paths.get(System.getProperty("user.dir"),
                 "src", "main", "resources",
                 "ch", "zhaw", "zh", "budget", "pm3fs26it24ta_winteam5");
         this.csvPath = directory.resolve(entityName.toLowerCase() + ".csv");
 
         initializeCsvFile(directory);
+    }
+
+    /**
+     * Constructor for unit tests that bypasses CSV file initialization.
+     * Subclasses used as test stubs should call {@code super(true)}.
+     *
+     * @param skipFileInit if true, skips CSV file creation
+     */
+    protected AbstractRepository(boolean skipFileInit) {
+        this.entityName = getClass().getSimpleName().replace("Repository", "");
+        this.csvPath = null;
     }
     
     /**
@@ -111,6 +122,29 @@ public abstract class AbstractRepository<T extends BaseModel> {
     }
 
     /**
+     * Updates an existing entity in the CSV file by replacing the row with matching ID.
+     *
+     * @param entity the entity with updated values (must already exist)
+     * @throws IllegalArgumentException if no entity with this ID exists
+     */
+    public void update(T entity) {
+        List<T> all = findAll();
+        boolean found = false;
+        for (int i = 0; i < all.size(); i++) {
+            if (all.get(i).getId().equals(entity.getId())) {
+                all.set(i, entity);
+                found = true;
+                break;
+            }
+        }
+        if (!found) {
+            throw new IllegalArgumentException(entityName + " with id " + entity.getId() + " not found.");
+        }
+        rewriteAll(all);
+        logOperation("updated", entity);
+    }
+
+    /**
      * Deletes an entity from the CSV file.
      *
      * <p>This rewrites the entire file without the deleted entity.</p>
@@ -124,21 +158,22 @@ public abstract class AbstractRepository<T extends BaseModel> {
 
         List<T> allEntities = findAll();
         allEntities.removeIf(e -> e.getId().equals(entity.getId()));
+        rewriteAll(allEntities);
+        logOperation("deleted", entity);
+    }
 
-        // Rewrite the file
+    private void rewriteAll(List<T> entities) {
         try (BufferedWriter writer = Files.newBufferedWriter(
                 csvPath, StandardCharsets.UTF_8,
                 StandardOpenOption.TRUNCATE_EXISTING)) {
             writer.write(getCsvHeader());
             writer.newLine();
-
-            for (T e : allEntities) {
+            for (T e : entities) {
                 writer.write(serializeToCsv(e));
                 writer.newLine();
             }
-            logOperation("deleted", entity);
         } catch (IOException e) {
-            throw new UncheckedIOException(entityName + " could not be deleted.", e);
+            throw new UncheckedIOException(entityName + " could not be rewritten.", e);
         }
     }
 
