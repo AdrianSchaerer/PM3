@@ -59,6 +59,42 @@
             </graphic>
         </Button>
 
+        <Button fx:id="budgetPlanButton"
+                text="Budgetplan erfassen"
+                onAction="#onLoadBudgetPlanView"
+                styleClass="action-btn action-btn-blue"
+                HBox.hgrow="ALWAYS"
+                maxWidth="Infinity"
+                contentDisplay="TOP">
+            <graphic>
+                <Label text="B" styleClass="action-btn-icon"/>
+            </graphic>
+        </Button>
+
+        <Button fx:id="categoryButton"
+                text="Kategorien verwalten"
+                onAction="#onLoadCategoryView"
+                styleClass="action-btn action-btn-green"
+                HBox.hgrow="ALWAYS"
+                maxWidth="Infinity"
+                contentDisplay="TOP">
+            <graphic>
+                <Label text="K" styleClass="action-btn-icon"/>
+            </graphic>
+        </Button>
+
+        <Button fx:id="budgetOverviewButton"
+                text="Budgetpläne prüfen"
+                onAction="#onLoadBudgetOverviewView"
+                styleClass="action-btn action-btn-dark"
+                HBox.hgrow="ALWAYS"
+                maxWidth="Infinity"
+                contentDisplay="TOP">
+            <graphic>
+                <Label text="P" styleClass="action-btn-icon"/>
+            </graphic>
+        </Button>
+
     </HBox>
 
     <!-- Recent Transactions Card -->

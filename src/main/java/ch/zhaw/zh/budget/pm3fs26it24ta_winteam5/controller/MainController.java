@@ -74,6 +74,53 @@ public class MainController {
         loadView("/ch/zhaw/zh/budget/pm3fs26it24ta_winteam5/income-view.fxml");
     }
 
+    @FXML
+    public void loadCategoryView() {
+        try {
+            FXMLLoader loader = new FXMLLoader(getClass().getResource(
+                    "/ch/zhaw/zh/budget/pm3fs26it24ta_winteam5/category-view.fxml"));
+            if (controllerFactory != null) loader.setControllerFactory(controllerFactory);
+            contentContainer.getChildren().clear();
+            contentContainer.getChildren().add(loader.load());
+            CategoryController controller = loader.getController();
+            controller.setUserRole(currentRole);
+            controller.setOnCancel(this::loadDashboardView);
+        } catch (IOException e) {
+            e.printStackTrace();
+        }
+    }
+
+    @FXML
+    public void loadBudgetPlanView() {
+        try {
+            FXMLLoader loader = new FXMLLoader(getClass().getResource(
+                    "/ch/zhaw/zh/budget/pm3fs26it24ta_winteam5/budget-plan-view.fxml"));
+            if (controllerFactory != null) loader.setControllerFactory(controllerFactory);
+            contentContainer.getChildren().clear();
+            contentContainer.getChildren().add(loader.load());
+            BudgetPlanController controller = loader.getController();
+            controller.setUserContext(currentUsername, currentRole);
+            controller.setOnCancel(this::loadDashboardView);
+        } catch (IOException e) {
+            e.printStackTrace();
+        }
+    }
+
+    @FXML
+    public void loadBudgetPlanOverviewView() {
+        try {
+            FXMLLoader loader = new FXMLLoader(getClass().getResource(
+                    "/ch/zhaw/zh/budget/pm3fs26it24ta_winteam5/budget-plan-overview-view.fxml"));
+            if (controllerFactory != null) loader.setControllerFactory(controllerFactory);
+            contentContainer.getChildren().clear();
+            contentContainer.getChildren().add(loader.load());
+            BudgetPlanOverviewController controller = loader.getController();
+            controller.setOnCancel(this::loadDashboardView);
+        } catch (IOException e) {
+            e.printStackTrace();
+        }
+    }
+
     private void loadView(String fxmlPath) {
         try {
             FXMLLoader loader = new FXMLLoader(getClass().getResource(fxmlPath));
