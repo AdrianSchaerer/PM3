@@ -1,8 +1,12 @@
 package ch.zhaw.zh.budget.pm3fs26it24ta_winteam5.di;
 
+import ch.zhaw.zh.budget.pm3fs26it24ta_winteam5.repository.BudgetPlanRepository;
+import ch.zhaw.zh.budget.pm3fs26it24ta_winteam5.repository.CategoryRepository;
 import ch.zhaw.zh.budget.pm3fs26it24ta_winteam5.repository.TransactionRepository;
 import ch.zhaw.zh.budget.pm3fs26it24ta_winteam5.service.BudgetPlanService;
 import ch.zhaw.zh.budget.pm3fs26it24ta_winteam5.service.AuthService;
+import ch.zhaw.zh.budget.pm3fs26it24ta_winteam5.service.BudgetPlanService;
+import ch.zhaw.zh.budget.pm3fs26it24ta_winteam5.service.CategoryService;
 import ch.zhaw.zh.budget.pm3fs26it24ta_winteam5.service.TransactionService;
 
 /**
@@ -20,30 +24,29 @@ public class ServiceContainer {
     
     // Repository instances
     private final TransactionRepository transactionRepository;
-    
+    private final CategoryRepository categoryRepository;
+    private final BudgetPlanRepository budgetPlanRepository;
+
     // Service instances
     private final TransactionService transactionService;
+    private final CategoryService categoryService;
     private final BudgetPlanService budgetPlanService;
 
     /** Service handling minimal login authentication. */
     private final AuthService authService;
-    
+
     /**
      * Creates a new service container and initializes all repositories and services.
      */
     public ServiceContainer() {
-        // Initialize repositories first (data layer)
         this.transactionRepository = new TransactionRepository();
-        
-        // Then initialize services with their dependencies (business layer)
+        this.categoryRepository = new CategoryRepository();
+        this.budgetPlanRepository = new BudgetPlanRepository();
+
         this.transactionService = new TransactionService(transactionRepository);
-        this.budgetPlanService = new BudgetPlanService(transactionService);
+        this.categoryService = new CategoryService(categoryRepository);
+        this.budgetPlanService = new BudgetPlanService(budgetPlanRepository);
         this.authService = new AuthService();
-        
-        // Future services can be added here:
-        // this.userRepository = new UserRepository();
-        // this.userService = new UserService(userRepository);
-        // this.authService = new AuthService(userService);
     }
     
     /**
@@ -82,7 +85,11 @@ public class ServiceContainer {
         return authService;
     }
     
-    // Add getters for other services as needed:
-    // public UserService getUserService() { return userService; }
-    // public AuthService getAuthService() { return authService; }
+    public CategoryService getCategoryService() {
+        return categoryService;
+    }
+
+    public BudgetPlanService getBudgetPlanService() {
+        return budgetPlanService;
+    }
 }

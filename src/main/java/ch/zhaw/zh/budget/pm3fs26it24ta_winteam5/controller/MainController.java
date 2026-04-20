@@ -76,31 +76,48 @@ public class MainController {
         loadView("/ch/zhaw/zh/budget/pm3fs26it24ta_winteam5/income-view.fxml");
     }
 
-    /**
-     * Opens the modal budget submission dialog.
-     */
-    public void openBudgetDialog() {
+    @FXML
+    public void loadCategoryView() {
         try {
-            FXMLLoader loader = new FXMLLoader(BudgetApplication.class.getResource("budget-dialog-view.fxml"));
-            if (controllerFactory != null) {
-                loader.setControllerFactory(controllerFactory);
-            }
+            FXMLLoader loader = new FXMLLoader(getClass().getResource(
+                    "/ch/zhaw/zh/budget/pm3fs26it24ta_winteam5/category-view.fxml"));
+            if (controllerFactory != null) loader.setControllerFactory(controllerFactory);
+            contentContainer.getChildren().clear();
+            contentContainer.getChildren().add(loader.load());
+            CategoryController controller = loader.getController();
+            controller.setUserRole(currentRole);
+            controller.setOnCancel(this::loadDashboardView);
+        } catch (IOException e) {
+            e.printStackTrace();
+        }
+    }
 
-            Scene dialogScene = new Scene(loader.load(), 760, 680);
-            String stylesheetResource = BudgetApplication.class.getResource("styles.css").toExternalForm();
-            dialogScene.getStylesheets().add(stylesheetResource);
+    @FXML
+    public void loadBudgetPlanView() {
+        try {
+            FXMLLoader loader = new FXMLLoader(getClass().getResource(
+                    "/ch/zhaw/zh/budget/pm3fs26it24ta_winteam5/budget-plan-view.fxml"));
+            if (controllerFactory != null) loader.setControllerFactory(controllerFactory);
+            contentContainer.getChildren().clear();
+            contentContainer.getChildren().add(loader.load());
+            BudgetPlanController controller = loader.getController();
+            controller.setUserContext(currentUsername, currentRole);
+            controller.setOnCancel(this::loadDashboardView);
+        } catch (IOException e) {
+            e.printStackTrace();
+        }
+    }
 
-            Stage dialogStage = new Stage();
-            Stage owner = getCurrentStage();
-            if (owner != null) {
-                dialogStage.initOwner(owner);
-            }
-            dialogStage.initModality(Modality.APPLICATION_MODAL);
-            dialogStage.setTitle("BudgetPlan – Neues Budget einreichen");
-            dialogStage.setScene(dialogScene);
-            dialogStage.showAndWait();
-
-            loadDashboardView();
+    @FXML
+    public void loadBudgetPlanOverviewView() {
+        try {
+            FXMLLoader loader = new FXMLLoader(getClass().getResource(
+                    "/ch/zhaw/zh/budget/pm3fs26it24ta_winteam5/budget-plan-overview-view.fxml"));
+            if (controllerFactory != null) loader.setControllerFactory(controllerFactory);
+            contentContainer.getChildren().clear();
+            contentContainer.getChildren().add(loader.load());
+            BudgetPlanOverviewController controller = loader.getController();
+            controller.setOnCancel(this::loadDashboardView);
         } catch (IOException e) {
             e.printStackTrace();
         }

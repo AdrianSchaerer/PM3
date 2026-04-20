@@ -2,7 +2,9 @@
   "permissions": {
     "allow": [
       "Bash(mvn compile *)",
-      "Bash(./mvnw compile *)"
+      "Bash(./mvnw compile *)",
+      "Bash(git checkout *)",
+      "Bash(./mvnw test *)"
     ]
   }
 }

@@ -1,5 +1,8 @@
 package ch.zhaw.zh.budget.pm3fs26it24ta_winteam5.di;
 
+import ch.zhaw.zh.budget.pm3fs26it24ta_winteam5.controller.BudgetPlanController;
+import ch.zhaw.zh.budget.pm3fs26it24ta_winteam5.controller.BudgetPlanOverviewController;
+import ch.zhaw.zh.budget.pm3fs26it24ta_winteam5.controller.CategoryController;
 import ch.zhaw.zh.budget.pm3fs26it24ta_winteam5.controller.DashboardController;
 import ch.zhaw.zh.budget.pm3fs26it24ta_winteam5.controller.ExpenseController;
 import ch.zhaw.zh.budget.pm3fs26it24ta_winteam5.controller.IncomeController;
@@ -76,11 +79,18 @@ public class ControllerFactory implements Callback<Class<?>, Object> {
             return new IncomeController(serviceContainer.getTransactionService());
         }
 
-        // Future controllers:
-        // if (controllerClass == LoginController.class) {
-        //     return new LoginController(serviceContainer.getAuthService());
-        // }
-        
+        if (controllerClass == CategoryController.class) {
+            return new CategoryController(serviceContainer.getCategoryService());
+        }
+
+        if (controllerClass == BudgetPlanController.class) {
+            return new BudgetPlanController(serviceContainer.getBudgetPlanService(), serviceContainer.getCategoryService());
+        }
+
+        if (controllerClass == BudgetPlanOverviewController.class) {
+            return new BudgetPlanOverviewController(serviceContainer.getBudgetPlanService());
+        }
+
         throw new IllegalArgumentException(
             "Unexpected controller class: " + controllerClass.getName() + 
             ". Did you forget to add it to ControllerFactory?"
