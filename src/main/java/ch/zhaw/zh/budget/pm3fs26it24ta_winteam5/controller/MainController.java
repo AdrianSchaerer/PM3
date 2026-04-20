@@ -13,7 +13,9 @@ import javafx.scene.Scene;
 import javafx.scene.control.Button;
 import javafx.scene.control.Label;
 import javafx.scene.layout.StackPane;
+import javafx.stage.Modality;
 import javafx.stage.Stage;
+import javafx.stage.Window;
 
 /**
  * Main Application Controller.
@@ -74,6 +76,36 @@ public class MainController {
         loadView("/ch/zhaw/zh/budget/pm3fs26it24ta_winteam5/income-view.fxml");
     }
 
+    /**
+     * Opens the modal budget submission dialog.
+     */
+    public void openBudgetDialog() {
+        try {
+            FXMLLoader loader = new FXMLLoader(BudgetApplication.class.getResource("budget-dialog-view.fxml"));
+            if (controllerFactory != null) {
+                loader.setControllerFactory(controllerFactory);
+            }
+
+            Scene dialogScene = new Scene(loader.load(), 760, 680);
+            String stylesheetResource = BudgetApplication.class.getResource("styles.css").toExternalForm();
+            dialogScene.getStylesheets().add(stylesheetResource);
+
+            Stage dialogStage = new Stage();
+            Stage owner = getCurrentStage();
+            if (owner != null) {
+                dialogStage.initOwner(owner);
+            }
+            dialogStage.initModality(Modality.APPLICATION_MODAL);
+            dialogStage.setTitle("BudgetPlan – Neues Budget einreichen");
+            dialogStage.setScene(dialogScene);
+            dialogStage.showAndWait();
+
+            loadDashboardView();
+        } catch (IOException e) {
+            e.printStackTrace();
+        }
+    }
+
     private void loadView(String fxmlPath) {
         try {
             FXMLLoader loader = new FXMLLoader(getClass().getResource(fxmlPath));
@@ -89,6 +121,11 @@ public class MainController {
         } catch (IOException e) {
             e.printStackTrace();
         }
+    }
+
+    private Stage getCurrentStage() {
+        Window window = logoutButton != null ? logoutButton.getScene().getWindow() : null;
+        return window instanceof Stage stage ? stage : null;
     }
 
     @FXML

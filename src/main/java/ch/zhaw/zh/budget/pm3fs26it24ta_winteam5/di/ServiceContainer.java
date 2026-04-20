@@ -1,6 +1,7 @@
 package ch.zhaw.zh.budget.pm3fs26it24ta_winteam5.di;
 
 import ch.zhaw.zh.budget.pm3fs26it24ta_winteam5.repository.TransactionRepository;
+import ch.zhaw.zh.budget.pm3fs26it24ta_winteam5.service.BudgetPlanService;
 import ch.zhaw.zh.budget.pm3fs26it24ta_winteam5.service.AuthService;
 import ch.zhaw.zh.budget.pm3fs26it24ta_winteam5.service.TransactionService;
 
@@ -22,6 +23,7 @@ public class ServiceContainer {
     
     // Service instances
     private final TransactionService transactionService;
+    private final BudgetPlanService budgetPlanService;
 
     /** Service handling minimal login authentication. */
     private final AuthService authService;
@@ -35,6 +37,7 @@ public class ServiceContainer {
         
         // Then initialize services with their dependencies (business layer)
         this.transactionService = new TransactionService(transactionRepository);
+        this.budgetPlanService = new BudgetPlanService(transactionService);
         this.authService = new AuthService();
         
         // Future services can be added here:
@@ -51,7 +54,16 @@ public class ServiceContainer {
     public TransactionService getTransactionService() {
         return transactionService;
     }
-    
+
+    /**
+     * Gets the finance overview and budget submission service.
+     *
+     * @return singleton instance of {@link BudgetPlanService}
+     */
+    public BudgetPlanService getBudgetPlanService() {
+        return budgetPlanService;
+    }
+
     /**
      * Gets the transaction repository instance.
      * 
@@ -61,7 +73,7 @@ public class ServiceContainer {
         return transactionRepository;
     }
     
-     /**
+    /**
      * Gets the authentication service instance.
      *
      * @return singleton instance of {@link AuthService}

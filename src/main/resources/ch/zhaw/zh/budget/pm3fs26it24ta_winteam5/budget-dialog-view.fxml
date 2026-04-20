@@ -1,0 +1,79 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.geometry.Insets?>
+<?import javafx.scene.control.*?>
+<?import javafx.scene.layout.*?>
+
+<VBox xmlns:fx="http://javafx.com/fxml/1"
+      fx:controller="ch.zhaw.zh.budget.pm3fs26it24ta_winteam5.controller.BudgetDialogController"
+      spacing="16"
+      prefWidth="760"
+      prefHeight="680"
+      styleClass="budget-dialog-root">
+
+    <padding>
+        <Insets top="24" right="24" bottom="24" left="24"/>
+    </padding>
+
+    <VBox spacing="4" styleClass="dialog-header">
+        <Label text="Neues Budget einreichen" styleClass="section-title"/>
+        <Label text="Erfassen Sie die Budgetverteilung pro Kategorie. Überschreitungen werden im Dashboard rot markiert." styleClass="section-subtitle" wrapText="true"/>
+    </VBox>
+
+    <Separator/>
+
+    <GridPane hgap="12" vgap="12">
+        <columnConstraints>
+            <ColumnConstraints minWidth="160" prefWidth="160"/>
+            <ColumnConstraints hgrow="ALWAYS" prefWidth="260"/>
+            <ColumnConstraints minWidth="160" prefWidth="160"/>
+            <ColumnConstraints hgrow="ALWAYS" prefWidth="260"/>
+        </columnConstraints>
+
+        <Label text="Budgetname *" styleClass="form-label" GridPane.rowIndex="0" GridPane.columnIndex="0"/>
+        <TextField fx:id="planNameField" promptText="z.B. Budgetplan 2026" GridPane.rowIndex="0" GridPane.columnIndex="1" GridPane.columnSpan="3"/>
+
+        <Label text="Zeitraum *" styleClass="form-label" GridPane.rowIndex="1" GridPane.columnIndex="0"/>
+        <TextField fx:id="periodField" promptText="z.B. 04/2026" GridPane.rowIndex="1" GridPane.columnIndex="1"/>
+
+        <Label text="Hinweis" styleClass="form-label" GridPane.rowIndex="1" GridPane.columnIndex="2"/>
+        <TextArea fx:id="noteArea" promptText="Optionaler Kommentar für den Präsidenten" prefRowCount="2" wrapText="true" GridPane.rowIndex="1" GridPane.columnIndex="3"/>
+    </GridPane>
+
+    <VBox spacing="8" styleClass="card budget-breakdown-card">
+        <Label text="Kategorien-Aufschlüsselung" styleClass="card-title"/>
+        <Label fx:id="totalBudgetLabel" text="Gesamtbudget: CHF 0.00" styleClass="section-subtitle"/>
+
+        <GridPane hgap="12" vgap="12">
+            <columnConstraints>
+                <ColumnConstraints minWidth="180" prefWidth="180"/>
+                <ColumnConstraints hgrow="ALWAYS"/>
+                <ColumnConstraints minWidth="180" prefWidth="180"/>
+                <ColumnConstraints hgrow="ALWAYS"/>
+            </columnConstraints>
+
+            <Label text="Events" styleClass="form-label" GridPane.rowIndex="0" GridPane.columnIndex="0"/>
+            <TextField fx:id="eventsField" promptText="0.00" GridPane.rowIndex="0" GridPane.columnIndex="1"/>
+
+            <Label text="Material" styleClass="form-label" GridPane.rowIndex="0" GridPane.columnIndex="2"/>
+            <TextField fx:id="materialField" promptText="0.00" GridPane.rowIndex="0" GridPane.columnIndex="3"/>
+
+            <Label text="Marketing" styleClass="form-label" GridPane.rowIndex="1" GridPane.columnIndex="0"/>
+            <TextField fx:id="marketingField" promptText="0.00" GridPane.rowIndex="1" GridPane.columnIndex="1"/>
+
+            <Label text="Verpflegung" styleClass="form-label" GridPane.rowIndex="1" GridPane.columnIndex="2"/>
+            <TextField fx:id="verpflegungField" promptText="0.00" GridPane.rowIndex="1" GridPane.columnIndex="3"/>
+
+            <Label text="Sonstiges" styleClass="form-label" GridPane.rowIndex="2" GridPane.columnIndex="0"/>
+            <TextField fx:id="sonstigesField" promptText="0.00" GridPane.rowIndex="2" GridPane.columnIndex="1"/>
+        </GridPane>
+    </VBox>
+
+    <Label fx:id="statusLabel" wrapText="true" minHeight="20"/>
+
+    <HBox spacing="10" alignment="CENTER_RIGHT">
+        <Button text="Abbrechen" onAction="#onCancelClicked" cancelButton="true" styleClass="secondary-button"/>
+        <Button text="Budget einreichen" onAction="#onSaveClicked" defaultButton="true" styleClass="primary-button"/>
+    </HBox>
+</VBox>
+

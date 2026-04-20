@@ -4,6 +4,15 @@
     -fx-base: #f3f4f6;
 }
 
+.dashboard-scroll {
+    -fx-background-color: transparent;
+    -fx-background: transparent;
+}
+
+.dashboard-scroll > .viewport {
+    -fx-background-color: transparent;
+}
+
 /* ===== Top Bar / Header ===== */
 .top-bar {
     -fx-background-color: #ffffff;
@@ -165,6 +174,18 @@
     -fx-background-color: #1f2937;
 }
 
+.action-btn-orange {
+    -fx-background-color: #f59e0b;
+}
+
+.action-btn-orange:hover {
+    -fx-background-color: #d97706;
+}
+
+.action-btn-orange:pressed {
+    -fx-background-color: #b45309;
+}
+
 .action-btn-icon {
     -fx-text-fill: white;
     -fx-font-size: 22px;
@@ -176,6 +197,153 @@
     -fx-font-size: 16px;
     -fx-font-weight: bold;
     -fx-text-fill: #111827;
+}
+
+/* ===== KPI Cards ===== */
+.kpi-card {
+    -fx-min-width: 220;
+    -fx-pref-width: 240;
+    -fx-background-radius: 10;
+    -fx-border-radius: 10;
+}
+
+.kpi-card-budget {
+    -fx-border-color: #dbeafe;
+    -fx-background-color: linear-gradient(to bottom right, #ffffff, #eff6ff);
+}
+
+.kpi-card-success {
+    -fx-border-color: #dcfce7;
+    -fx-background-color: linear-gradient(to bottom right, #ffffff, #f0fdf4);
+}
+
+.kpi-card-warning {
+    -fx-border-color: #fef3c7;
+    -fx-background-color: linear-gradient(to bottom right, #ffffff, #fffbeb);
+}
+
+.kpi-card-danger {
+    -fx-border-color: #fee2e2;
+    -fx-background-color: linear-gradient(to bottom right, #ffffff, #fef2f2);
+}
+
+.kpi-title {
+    -fx-font-size: 12px;
+    -fx-text-fill: #6b7280;
+    -fx-font-weight: bold;
+    -fx-text-transform: uppercase;
+}
+
+.kpi-value {
+    -fx-font-size: 26px;
+    -fx-font-weight: bold;
+    -fx-text-fill: #111827;
+}
+
+.kpi-value-warning {
+    -fx-text-fill: #d97706;
+}
+
+.kpi-value-danger {
+    -fx-text-fill: #dc2626;
+}
+
+.kpi-detail {
+    -fx-font-size: 12px;
+    -fx-text-fill: #6b7280;
+}
+
+/* ===== Budget Progress ===== */
+.budget-progress-row {
+    -fx-background-color: #f9fafb;
+    -fx-background-radius: 10;
+    -fx-border-color: #e5e7eb;
+    -fx-border-radius: 10;
+    -fx-border-width: 1;
+    -fx-padding: 12 14;
+}
+
+.budget-row-title {
+    -fx-font-size: 14px;
+    -fx-font-weight: bold;
+    -fx-text-fill: #111827;
+}
+
+.budget-row-amount {
+    -fx-font-size: 12px;
+    -fx-text-fill: #6b7280;
+}
+
+.budget-progress-bar {
+    -fx-pref-height: 14;
+}
+
+.budget-progress-bar > .track {
+    -fx-background-color: #e5e7eb;
+    -fx-background-radius: 8;
+}
+
+.budget-progress-bar.within-budget > .bar {
+    -fx-background-color: #16a34a;
+    -fx-background-radius: 8;
+}
+
+.budget-progress-bar.over-budget > .bar {
+    -fx-background-color: #dc2626;
+    -fx-background-radius: 8;
+}
+
+.budget-normal-label {
+    -fx-font-size: 12px;
+    -fx-text-fill: #16a34a;
+    -fx-font-weight: bold;
+}
+
+.budget-over-budget-label {
+    -fx-font-size: 12px;
+    -fx-text-fill: #dc2626;
+    -fx-font-weight: bold;
+}
+
+.category-badge {
+    -fx-background-color: #e0f2fe;
+    -fx-text-fill: #0369a1;
+    -fx-background-radius: 999;
+    -fx-padding: 2 8;
+    -fx-font-size: 11px;
+    -fx-font-weight: bold;
+}
+
+/* ===== Budget Dialog ===== */
+.budget-dialog-root {
+    -fx-background-color: #f3f4f6;
+}
+
+.dialog-header {
+    -fx-padding: 0 0 2 0;
+}
+
+.form-label {
+    -fx-font-weight: bold;
+    -fx-text-fill: #111827;
+}
+
+.budget-breakdown-card {
+    -fx-padding: 16;
+}
+
+.secondary-button {
+    -fx-background-color: transparent;
+    -fx-border-color: #d1d5db;
+    -fx-border-width: 1;
+    -fx-border-radius: 4;
+    -fx-background-radius: 4;
+    -fx-text-fill: #374151;
+    -fx-font-weight: bold;
+}
+
+.secondary-button:hover {
+    -fx-background-color: #f9fafb;
 }
 
 /* ===== Dashboard Table ===== */
