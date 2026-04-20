@@ -1,0 +1,68 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.geometry.Insets?>
+<?import javafx.scene.control.*?>
+<?import javafx.scene.layout.*?>
+
+<VBox xmlns:fx="http://javafx.com/fxml/1"
+      fx:controller="ch.zhaw.zh.budget.pm3fs26it24ta_winteam5.controller.RegistrationController"
+      alignment="CENTER"
+      spacing="16"
+      styleClass="dashboard-root">
+
+    <padding>
+        <Insets top="30" right="30" bottom="30" left="30"/>
+    </padding>
+
+    <VBox spacing="12" alignment="CENTER" styleClass="card" maxWidth="400">
+        <padding>
+            <Insets top="24" right="24" bottom="24" left="24"/>
+        </padding>
+
+        <Label text="BudgetPlan" styleClass="welcome-title"/>
+        <Label text="Neues Konto registrieren" styleClass="welcome-subtitle"/>
+
+        <!-- Name fields -->
+        <GridPane hgap="8" vgap="8">
+            <columnConstraints>
+                <ColumnConstraints percentWidth="50"/>
+                <ColumnConstraints percentWidth="50"/>
+            </columnConstraints>
+
+            <TextField fx:id="firstNameField" promptText="Vorname" GridPane.columnIndex="0" GridPane.rowIndex="0"/>
+            <TextField fx:id="lastNameField" promptText="Nachname" GridPane.columnIndex="1" GridPane.rowIndex="0"/>
+        </GridPane>
+
+        <!-- Login credentials -->
+        <TextField fx:id="usernameField" promptText="Benutzername (3-20 Zeichen)" maxWidth="Infinity"/>
+        <PasswordField fx:id="passwordField" promptText="Passwort (min. 8 Zeichen)" maxWidth="Infinity"/>
+        <PasswordField fx:id="confirmPasswordField" promptText="Passwort wiederholen" maxWidth="Infinity"/>
+
+        <!-- Role selection -->
+        <HBox spacing="8" alignment="CENTER_LEFT">
+            <Label text="Rolle:" minWidth="80"/>
+            <ComboBox fx:id="roleComboBox" maxWidth="Infinity" HBox.hgrow="ALWAYS"/>
+        </HBox>
+
+        <Label fx:id="statusLabel" wrapText="true" minHeight="20"/>
+
+        <!-- Action buttons -->
+        <HBox spacing="12" alignment="CENTER">
+            <Button text="Registrieren"
+                    onAction="#onRegister"
+                    defaultButton="true"
+                    styleClass="primary-button"
+                    prefWidth="140"/>
+            <Button text="Abbrechen"
+                    onAction="#onCancel"
+                    prefWidth="120"/>
+        </HBox>
+
+        <Separator/>
+
+        <Label text="Sie haben bereits ein Konto?" styleClass="welcome-subtitle"/>
+        <Hyperlink text="Zurück zum Login"
+                   onAction="#onNavigateToLogin"
+                   styleClass="link"/>
+    </VBox>
+</VBox>

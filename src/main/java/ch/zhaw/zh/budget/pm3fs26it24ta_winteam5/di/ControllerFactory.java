@@ -8,6 +8,7 @@ import ch.zhaw.zh.budget.pm3fs26it24ta_winteam5.controller.ExpenseController;
 import ch.zhaw.zh.budget.pm3fs26it24ta_winteam5.controller.IncomeController;
 import ch.zhaw.zh.budget.pm3fs26it24ta_winteam5.controller.LoginController;
 import ch.zhaw.zh.budget.pm3fs26it24ta_winteam5.controller.MainController;
+import ch.zhaw.zh.budget.pm3fs26it24ta_winteam5.controller.RegistrationController;
 import javafx.util.Callback;
 /**
  * Controller factory for JavaFX dependency injection.
@@ -82,6 +83,10 @@ public class ControllerFactory implements Callback<Class<?>, Object> {
 
         if (controllerClass == BudgetPlanOverviewController.class) {
             return new BudgetPlanOverviewController(serviceContainer.getBudgetPlanService());
+        }
+
+        if (controllerClass == RegistrationController.class) {
+            return new RegistrationController(serviceContainer.getUserService(), this);
         }
 
         throw new IllegalArgumentException(

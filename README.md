@@ -12,10 +12,10 @@ BudgetPlan is a JavaFX application for recording and managing expenses.
 
 ## Project Structure
 
-- `controller` – JavaFX controller logic
-- `model` – domain classes such as `Transaction`
-- `service` – persistence logic for CSV storage
-- `util` – helper classes such as `CsvUtil`
+- `controller` - JavaFX controller logic
+- `model` - domain classes such as `Transaction`
+- `service` - persistence logic for CSV storage
+- `util` - helper classes such as `CsvUtil`
 - `di` - custom dependency injection implementation
 
 ## Dependency injection

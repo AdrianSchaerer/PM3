@@ -117,4 +117,31 @@ public class LoginController {
         statusLabel.setText(message);
         statusLabel.setStyle("-fx-text-fill: #dc2626; -fx-font-weight: bold;");
     }
+
+    /**
+     * Navigates to the registration screen.
+     *
+     * <p>Called when the user clicks the "Jetzt registrieren" link.</p>
+     */
+    @FXML
+    private void onNavigateToRegistration() {
+        try {
+            FXMLLoader loader = new FXMLLoader(
+                    BudgetApplication.class.getResource("registration-view.fxml"));
+            loader.setControllerFactory(controllerFactory);
+            Parent root = loader.load();
+
+            Scene scene = new Scene(root, 460, 540);
+            String stylesheetResource = BudgetApplication.class.getResource("styles.css").toExternalForm();
+            scene.getStylesheets().add(stylesheetResource);
+
+            Stage stage = (Stage) usernameField.getScene().getWindow();
+            stage.setTitle("BudgetPlan - Registrierung");
+            stage.setScene(scene);
+            stage.show();
+        } catch (IOException e) {
+            showError("Die Registrierung konnte nicht geladen werden.");
+            e.printStackTrace();
+        }
+    }
 }
