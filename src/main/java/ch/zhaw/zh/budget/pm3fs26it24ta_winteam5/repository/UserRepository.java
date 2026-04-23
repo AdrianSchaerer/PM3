@@ -25,6 +25,22 @@ public class UserRepository extends AbstractRepository<User> {
 
     private static final Logger LOG = Logger.getLogger(UserRepository.class.getName());
 
+    /**
+     * Creates a repository with normal CSV initialization.
+     */
+    public UserRepository() {
+        super();
+    }
+
+    /**
+     * Constructor for unit tests that should not touch CSV files.
+     *
+     * @param skipFileInit if true, skips file initialization
+     */
+    protected UserRepository(boolean skipFileInit) {
+        super(skipFileInit);
+    }
+
     @Override
     protected String getCsvHeader() {
         return "id,username,passwordHash,salt,firstName,lastName,role";
