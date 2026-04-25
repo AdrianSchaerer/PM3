@@ -4,12 +4,16 @@ import java.net.URL;
 import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
 import java.util.Comparator;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.ResourceBundle;
 
+import ch.zhaw.zh.budget.pm3fs26it24ta_winteam5.model.BudgetPlan;
 import ch.zhaw.zh.budget.pm3fs26it24ta_winteam5.model.Transaction;
 import ch.zhaw.zh.budget.pm3fs26it24ta_winteam5.model.TransactionType;
 import ch.zhaw.zh.budget.pm3fs26it24ta_winteam5.model.UserRole;
+import ch.zhaw.zh.budget.pm3fs26it24ta_winteam5.service.BudgetPlanService;
 import ch.zhaw.zh.budget.pm3fs26it24ta_winteam5.service.TransactionService;
 import javafx.beans.property.SimpleStringProperty;
 import javafx.collections.FXCollections;
@@ -53,19 +57,35 @@ public class DashboardController implements Initializable {
     private static final String PROJECT_SEPARATOR = " | Projekt: ";
 
     private final TransactionService transactionService;
+    private final BudgetPlanService  budgetPlanService;
     private MainController mainController;
     private String username = "";
     private UserRole userRole = UserRole.MITGLIED;
 
-    public DashboardController(TransactionService transactionService) {
+    /** Plan-ID → Anzeigename (für die Event-Spalte). */
+    private final Map<String, String> planIdToDisplay = new HashMap<>();
+
+    public DashboardController(TransactionService transactionService,
+                               BudgetPlanService budgetPlanService) {
         this.transactionService = transactionService;
+        this.budgetPlanService  = budgetPlanService;
     }
 
     @Override
     public void initialize(URL location, ResourceBundle resources) {
+        loadPlanIndex();
         initializeTableColumns();
         loadTransactions();
         applyRoleView();
+    }
+
+    private void loadPlanIndex() {
+        planIdToDisplay.clear();
+        for (BudgetPlan plan : budgetPlanService.loadAll()) {
+            String display = (plan.getEvent() != null && !plan.getEvent().isBlank())
+                    ? plan.getEvent() : plan.getTitle();
+            planIdToDisplay.put(plan.getId(), display);
+        }
     }
     
     public void setUserContext(String username, UserRole userRole) {
@@ -240,8 +260,14 @@ public class DashboardController implements Initializable {
     }
 
     private String extractEvent(Transaction t) {
+        // Formal link via budgetPlanId (UC-02 Schritt 4)
+        String planId = t.getBudgetPlanId();
+        if (planId != null && !planId.isBlank()) {
+            return planIdToDisplay.getOrDefault(planId, "-");
+        }
+        // Legacy fallback: income stores event in description ("source | Projekt: event")
         String desc = t.getDescription();
-        if (desc != null && t.getType() == TransactionType.INCOME && desc.contains(PROJECT_SEPARATOR)) {
+        if (desc != null && desc.contains(PROJECT_SEPARATOR)) {
             return desc.substring(desc.indexOf(PROJECT_SEPARATOR) + PROJECT_SEPARATOR.length());
         }
         return "-";

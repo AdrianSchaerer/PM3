@@ -25,7 +25,7 @@ public class TransactionRepository extends AbstractRepository<Transaction> {
 
     @Override
     protected String getCsvHeader() {
-        return "id,amount,date,category,description,memberId,type";
+        return "id,amount,date,category,description,memberId,type,budgetPlanId";
     }
 
     @Override
@@ -37,7 +37,8 @@ public class TransactionRepository extends AbstractRepository<Transaction> {
                 entity.getCategory(),
                 entity.getDescription() == null ? "" : entity.getDescription(),
                 entity.getMemberId(),
-                entity.getType().name()
+                entity.getType().name(),
+                entity.getBudgetPlanId()
         );
     }
 
@@ -57,8 +58,11 @@ public class TransactionRepository extends AbstractRepository<Transaction> {
         String description = fields[4];
         String memberId = fields[5];
         TransactionType type = TransactionType.valueOf(fields[6]);
+        String budgetPlanId = fields.length >= 8 ? fields[7] : "";
 
-        return new Transaction(id, amount, date, category, description, memberId, type);
+        Transaction t = new Transaction(id, amount, date, category, description, memberId, type);
+        t.setBudgetPlanId(budgetPlanId);
+        return t;
     }
 
     // -------------------------------------------------------------------------

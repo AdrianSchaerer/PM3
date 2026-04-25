@@ -69,8 +69,10 @@
                 <TableView fx:constant="CONSTRAINED_RESIZE_POLICY"/>
             </columnResizePolicy>
             <columns>
-                <TableColumn fx:id="posCategoryColumn" text="KATEGORIE"   minWidth="220"/>
-                <TableColumn fx:id="posAmountColumn"   text="SOLL-BETRAG" minWidth="160"/>
+                <TableColumn fx:id="posCategoryColumn" text="KATEGORIE"   minWidth="160"/>
+                <TableColumn fx:id="posAmountColumn"   text="SOLL (CHF)"  minWidth="110"/>
+                <TableColumn fx:id="posIstColumn"      text="IST (CHF)"   minWidth="110"/>
+                <TableColumn fx:id="posDiffColumn"     text="DIFFERENZ"   minWidth="120"/>
             </columns>
             <placeholder>
                 <Label text="Keine Positionen vorhanden."/>

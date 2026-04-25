@@ -61,11 +61,16 @@ public class ControllerFactory implements Callback<Class<?>, Object> {
         }
 
         if (controllerClass == DashboardController.class) {
-            return new DashboardController(serviceContainer.getTransactionService());
+            return new DashboardController(
+                    serviceContainer.getTransactionService(),
+                    serviceContainer.getBudgetPlanService());
         }
 
         if (controllerClass == ExpenseController.class) {
-            return new ExpenseController(serviceContainer.getTransactionService());
+            return new ExpenseController(
+                    serviceContainer.getTransactionService(),
+                    serviceContainer.getCategoryService(),
+                    serviceContainer.getBudgetPlanService());
         }
 
         if (controllerClass == IncomeController.class) {
@@ -81,7 +86,9 @@ public class ControllerFactory implements Callback<Class<?>, Object> {
         }
 
         if (controllerClass == BudgetPlanOverviewController.class) {
-            return new BudgetPlanOverviewController(serviceContainer.getBudgetPlanService());
+            return new BudgetPlanOverviewController(
+                    serviceContainer.getBudgetPlanService(),
+                    serviceContainer.getTransactionService());
         }
 
         throw new IllegalArgumentException(

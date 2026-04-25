@@ -39,6 +39,9 @@ public class Transaction extends BaseModel {
     /** Type of the transaction (EXPENSE or INCOME). */
     private TransactionType type;
 
+    /** ID of the budget plan this expense is assigned to; empty string if unassigned. */
+    private String budgetPlanId;
+
     // -------------------------------------------------------------------------
     // Constructors
     // -------------------------------------------------------------------------
@@ -62,6 +65,7 @@ public class Transaction extends BaseModel {
         this.description = description;
         this.memberId = memberId;
         this.type = type;
+        this.budgetPlanId = "";
     }
 
     /**
@@ -84,6 +88,7 @@ public class Transaction extends BaseModel {
         this.description = description;
         this.memberId = memberId;
         this.type = type;
+        this.budgetPlanId = "";
     }
 
     // -------------------------------------------------------------------------
@@ -125,6 +130,12 @@ public class Transaction extends BaseModel {
 
     /** @param type new transaction type */
     public void setType(TransactionType type) { this.type = type; }
+
+    /** @return ID of the assigned budget plan, or empty string if none */
+    public String getBudgetPlanId() { return budgetPlanId != null ? budgetPlanId : ""; }
+
+    /** @param budgetPlanId ID of the budget plan, or empty string to clear */
+    public void setBudgetPlanId(String budgetPlanId) { this.budgetPlanId = budgetPlanId != null ? budgetPlanId : ""; }
 
     @Override
     public String toString() {

@@ -96,6 +96,10 @@ public class BudgetPlanService {
         return budgetPlanRepository.findAll();
     }
 
+    public BudgetPlan loadById(String id) {
+        return budgetPlanRepository.findById(id);
+    }
+
     private void validate(BudgetPlan plan) {
         if (plan.getTitle() == null || plan.getTitle().isBlank()) {
             throw new IllegalArgumentException("Titel darf nicht leer sein.");

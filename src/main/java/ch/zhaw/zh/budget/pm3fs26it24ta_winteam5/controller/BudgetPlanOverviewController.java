@@ -3,8 +3,11 @@ package ch.zhaw.zh.budget.pm3fs26it24ta_winteam5.controller;
 import ch.zhaw.zh.budget.pm3fs26it24ta_winteam5.model.BudgetPlan;
 import ch.zhaw.zh.budget.pm3fs26it24ta_winteam5.model.BudgetPosition;
 import ch.zhaw.zh.budget.pm3fs26it24ta_winteam5.model.BudgetStatus;
+import ch.zhaw.zh.budget.pm3fs26it24ta_winteam5.model.Transaction;
+import ch.zhaw.zh.budget.pm3fs26it24ta_winteam5.model.TransactionType;
 import ch.zhaw.zh.budget.pm3fs26it24ta_winteam5.model.UserRole;
 import ch.zhaw.zh.budget.pm3fs26it24ta_winteam5.service.BudgetPlanService;
+import ch.zhaw.zh.budget.pm3fs26it24ta_winteam5.service.TransactionService;
 import javafx.beans.property.SimpleStringProperty;
 import javafx.collections.FXCollections;
 import javafx.fxml.FXML;
@@ -47,13 +50,15 @@ public class BudgetPlanOverviewController implements Cancellable, Initializable 
     @FXML private TableColumn<BudgetPlan, String> createdByColumn;
     @FXML private TableColumn<BudgetPlan, Void>   actionsColumn;
 
-    // --- Detail panel (positions of selected plan) ---
-    @FXML private VBox                                 detailPanel;
-    @FXML private Label                                detailTitleLabel;
-    @FXML private TableView<BudgetPosition>            positionsTable;
-    @FXML private TableColumn<BudgetPosition, String>  posCategoryColumn;
-    @FXML private TableColumn<BudgetPosition, String>  posAmountColumn;
-    @FXML private Label                                detailCommentLabel;
+    // --- Detail panel (Ist-Soll-Vergleich des selektierten Plans) ---
+    @FXML private VBox   detailPanel;
+    @FXML private Label  detailTitleLabel;
+    @FXML private TableView<PositionRow>           positionsTable;
+    @FXML private TableColumn<PositionRow, String> posCategoryColumn;
+    @FXML private TableColumn<PositionRow, String> posAmountColumn;   // SOLL
+    @FXML private TableColumn<PositionRow, String> posIstColumn;      // IST
+    @FXML private TableColumn<PositionRow, String> posDiffColumn;     // DIFFERENZ
+    @FXML private Label  detailCommentLabel;
 
     // --- Rejection panel ---
     @FXML private VBox     rejectionPanel;
@@ -67,14 +72,22 @@ public class BudgetPlanOverviewController implements Cancellable, Initializable 
 
     private static final DateTimeFormatter DATE_FMT = DateTimeFormatter.ofPattern("dd.MM.yyyy");
 
-    private final BudgetPlanService budgetPlanService;
+    /** View-Modell für eine Zeile im Ist-Soll-Vergleich. */
+    private record PositionRow(String category, double target, double actual) {
+        double diff() { return target - actual; }
+    }
+
+    private final BudgetPlanService  budgetPlanService;
+    private final TransactionService transactionService;
     private Runnable onCancel;
     private UserRole userRole = UserRole.KASSIERER;
     private String reviewerUsername = "";
     private BudgetPlan planToReject = null;
 
-    public BudgetPlanOverviewController(BudgetPlanService budgetPlanService) {
-        this.budgetPlanService = budgetPlanService;
+    public BudgetPlanOverviewController(BudgetPlanService budgetPlanService,
+                                        TransactionService transactionService) {
+        this.budgetPlanService  = budgetPlanService;
+        this.transactionService = transactionService;
     }
 
     @Override
@@ -260,12 +273,41 @@ public class BudgetPlanOverviewController implements Cancellable, Initializable 
     private void initPositionsTable() {
         if (posCategoryColumn != null) {
             posCategoryColumn.setCellValueFactory(data ->
-                    new SimpleStringProperty(data.getValue().getCategory()));
+                    new SimpleStringProperty(data.getValue().category()));
         }
         if (posAmountColumn != null) {
             posAmountColumn.setCellValueFactory(data ->
-                    new SimpleStringProperty(String.format("CHF %.2f", data.getValue().getTargetAmount())));
+                    new SimpleStringProperty(String.format("CHF %.2f", data.getValue().target())));
         }
+        if (posIstColumn != null) {
+            posIstColumn.setCellValueFactory(data ->
+                    new SimpleStringProperty(String.format("CHF %.2f", data.getValue().actual())));
+        }
+        if (posDiffColumn != null) {
+            posDiffColumn.setCellValueFactory(data ->
+                    new SimpleStringProperty(formatDiff(data.getValue().diff())));
+            posDiffColumn.setCellFactory(col -> new TableCell<>() {
+                @Override
+                protected void updateItem(String item, boolean empty) {
+                    super.updateItem(item, empty);
+                    if (empty || item == null) { setText(null); setStyle(""); return; }
+                    int i = getIndex();
+                    if (i < 0 || i >= getTableView().getItems().size()) { setText(null); return; }
+                    double diff = getTableView().getItems().get(i).diff();
+                    setText(item);
+                    // Positiv = noch Budget übrig (grün), Negativ = überschritten (rot)
+                    setStyle(diff >= 0
+                            ? "-fx-text-fill: #27ae60; -fx-font-weight: bold;"
+                            : "-fx-text-fill: #e74c3c; -fx-font-weight: bold;");
+                }
+            });
+        }
+    }
+
+    private String formatDiff(double diff) {
+        return diff >= 0
+                ? String.format("+CHF %.2f", diff)
+                : String.format("-CHF %.2f", Math.abs(diff));
     }
 
     private void initSelectionListener() {
@@ -299,9 +341,29 @@ public class BudgetPlanOverviewController implements Cancellable, Initializable 
 
     private void showDetailPanel(BudgetPlan plan) {
         if (detailPanel == null) return;
+
+        // Alle Ausgaben, die diesem Budgetplan zugeordnet sind
+        List<Transaction> expenses = transactionService.loadAll().stream()
+                .filter(t -> t.getType() == TransactionType.EXPENSE
+                        && plan.getId().equals(t.getBudgetPlanId()))
+                .toList();
+
+        // Ist-Soll pro Kategorie aufbauen
+        List<PositionRow> rows = plan.getPositions().stream().map(pos -> {
+            double actual = expenses.stream()
+                    .filter(t -> t.getCategory().equals(pos.getCategory()))
+                    .mapToDouble(Transaction::getAmount)
+                    .sum();
+            return new PositionRow(pos.getCategory(), pos.getTargetAmount(), actual);
+        }).toList();
+
+        double totalSoll = plan.computeTotal();
+        double totalIst  = expenses.stream().mapToDouble(Transaction::getAmount).sum();
         detailTitleLabel.setText("Positionen: " + plan.getTitle()
-                + "   |   Total: " + String.format("CHF %.2f", plan.computeTotal()));
-        positionsTable.setItems(FXCollections.observableArrayList(plan.getPositions()));
+                + "   |   Soll: " + String.format("CHF %.2f", totalSoll)
+                + "   Ist: " + String.format("CHF %.2f", totalIst));
+
+        positionsTable.setItems(FXCollections.observableArrayList(rows));
 
         String comment = plan.getReviewComment();
         if (comment != null && !comment.isBlank()) {
