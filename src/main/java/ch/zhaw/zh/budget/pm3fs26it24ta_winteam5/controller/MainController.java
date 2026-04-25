@@ -115,6 +115,7 @@ public class MainController {
             contentContainer.getChildren().clear();
             contentContainer.getChildren().add(loader.load());
             BudgetPlanOverviewController controller = loader.getController();
+            controller.setUserContext(currentUsername, currentRole);
             controller.setOnCancel(this::loadDashboardView);
         } catch (IOException e) {
             e.printStackTrace();

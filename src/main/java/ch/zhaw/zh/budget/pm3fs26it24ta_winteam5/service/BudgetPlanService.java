@@ -3,6 +3,7 @@ package ch.zhaw.zh.budget.pm3fs26it24ta_winteam5.service;
 import ch.zhaw.zh.budget.pm3fs26it24ta_winteam5.model.BudgetPlan;
 import ch.zhaw.zh.budget.pm3fs26it24ta_winteam5.model.BudgetPosition;
 import ch.zhaw.zh.budget.pm3fs26it24ta_winteam5.model.BudgetStatus;
+import ch.zhaw.zh.budget.pm3fs26it24ta_winteam5.model.UserRole;
 import ch.zhaw.zh.budget.pm3fs26it24ta_winteam5.repository.BudgetPlanRepository;
 
 import java.util.List;
@@ -41,6 +42,54 @@ public class BudgetPlanService {
         plan.setStatus(BudgetStatus.PENDING);
         budgetPlanRepository.save(plan);
         notifyPresident(plan);
+    }
+
+    /**
+     * Approves a pending budget plan.
+     *
+     * @param plan             the plan to approve (must be PENDING)
+     * @param reviewerRole     role of the user performing the action
+     * @param reviewerUsername display name of the reviewer
+     * @throws SecurityException     if the reviewer lacks the required role
+     * @throws IllegalStateException if the plan is not in PENDING status
+     */
+    public void approve(BudgetPlan plan, UserRole reviewerRole, String reviewerUsername) {
+        if (reviewerRole != UserRole.PRAESIDENT && reviewerRole != UserRole.ADMIN) {
+            throw new SecurityException("Nur der Präsident oder Admin kann Budgetpläne genehmigen.");
+        }
+        if (plan.getStatus() != BudgetStatus.PENDING) {
+            throw new IllegalStateException("Nur ausstehende Budgetpläne können genehmigt werden.");
+        }
+        plan.setStatus(BudgetStatus.APPROVED);
+        budgetPlanRepository.update(plan);
+        LOG.info("Budgetplan '" + plan.getTitle() + "' von " + reviewerUsername + " genehmigt.");
+    }
+
+    /**
+     * Rejects a pending budget plan with a mandatory comment.
+     *
+     * @param plan             the plan to reject (must be PENDING)
+     * @param reviewerRole     role of the user performing the action
+     * @param reviewerUsername display name of the reviewer
+     * @param comment          mandatory rejection reason (must not be blank)
+     * @throws SecurityException        if the reviewer lacks the required role
+     * @throws IllegalArgumentException if the comment is blank
+     * @throws IllegalStateException    if the plan is not in PENDING status
+     */
+    public void reject(BudgetPlan plan, UserRole reviewerRole, String reviewerUsername, String comment) {
+        if (reviewerRole != UserRole.PRAESIDENT && reviewerRole != UserRole.ADMIN) {
+            throw new SecurityException("Nur der Präsident oder Admin kann Budgetpläne ablehnen.");
+        }
+        if (comment == null || comment.isBlank()) {
+            throw new IllegalArgumentException("Ein Kommentar ist bei Ablehnung obligatorisch.");
+        }
+        if (plan.getStatus() != BudgetStatus.PENDING) {
+            throw new IllegalStateException("Nur ausstehende Budgetpläne können abgelehnt werden.");
+        }
+        plan.setStatus(BudgetStatus.REJECTED);
+        plan.setReviewComment(comment.trim());
+        budgetPlanRepository.update(plan);
+        LOG.info("Budgetplan '" + plan.getTitle() + "' von " + reviewerUsername + " abgelehnt.");
     }
 
     public List<BudgetPlan> loadAll() {

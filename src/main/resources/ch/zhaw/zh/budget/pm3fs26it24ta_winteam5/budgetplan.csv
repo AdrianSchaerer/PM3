@@ -1,2 +1,3 @@
-id,title,event,startDate,endDate,positions,status,createdBy
-f9a55bc5-043d-4e84-a843-db5528281363,Sommerfest2026,test,2026-04-20,2026-05-20,Test:500.00;Essen:1000.00,PENDING,Kassierer
+id,title,event,startDate,endDate,positions,status,createdBy,reviewComment
+f9a55bc5-043d-4e84-a843-db5528281363,Sommerfest2026,test,2026-04-20,2026-05-20,Test:500.00;Essen:1000.00,PENDING,Kassierer,
+a6341b95-f8bf-4172-8a24-10d7c191358a,Sommerfest,asdf,2026-04-25,2026-05-25,Essen:500.00;Test:250.00,APPROVED,Kassierer,

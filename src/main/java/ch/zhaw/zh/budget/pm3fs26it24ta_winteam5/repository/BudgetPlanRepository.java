@@ -27,7 +27,7 @@ public class BudgetPlanRepository extends AbstractRepository<BudgetPlan> {
 
     @Override
     protected String getCsvHeader() {
-        return "id,title,event,startDate,endDate,positions,status,createdBy";
+        return "id,title,event,startDate,endDate,positions,status,createdBy,reviewComment";
     }
 
     @Override
@@ -40,7 +40,8 @@ public class BudgetPlanRepository extends AbstractRepository<BudgetPlan> {
             plan.getEndDate().toString(),
             serializePositions(plan.getPositions()),
             plan.getStatus().name(),
-            plan.getCreatedBy() != null ? plan.getCreatedBy() : ""
+            plan.getCreatedBy() != null ? plan.getCreatedBy() : "",
+            plan.getReviewComment()
         );
     }
 
@@ -57,8 +58,11 @@ public class BudgetPlanRepository extends AbstractRepository<BudgetPlan> {
         List<BudgetPosition> positions = deserializePositions(fields[5]);
         BudgetStatus status = BudgetStatus.valueOf(fields[6]);
         String createdBy = fields[7];
+        String reviewComment = fields.length >= 9 ? fields[8] : "";
 
-        return new BudgetPlan(id, title, event, startDate, endDate, positions, status, createdBy);
+        BudgetPlan plan = new BudgetPlan(id, title, event, startDate, endDate, positions, status, createdBy);
+        plan.setReviewComment(reviewComment);
+        return plan;
     }
 
     private String serializePositions(List<BudgetPosition> positions) {
