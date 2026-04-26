@@ -6,7 +6,6 @@ import ch.zhaw.zh.budget.pm3fs26it24ta_winteam5.repository.TransactionRepository
 import ch.zhaw.zh.budget.pm3fs26it24ta_winteam5.repository.UserRepository;
 import ch.zhaw.zh.budget.pm3fs26it24ta_winteam5.service.AuthService;
 import ch.zhaw.zh.budget.pm3fs26it24ta_winteam5.service.BudgetPlanService;
-import ch.zhaw.zh.budget.pm3fs26it24ta_winteam5.service.AuthService;
 import ch.zhaw.zh.budget.pm3fs26it24ta_winteam5.service.CategoryService;
 import ch.zhaw.zh.budget.pm3fs26it24ta_winteam5.service.TransactionService;
 import ch.zhaw.zh.budget.pm3fs26it24ta_winteam5.service.UserService;
@@ -96,10 +95,6 @@ public class ServiceContainer {
 
     public CategoryService getCategoryService() {
         return categoryService;
-    }
-
-    public BudgetPlanService getBudgetPlanService() {
-        return budgetPlanService;
     }
 
     /**
