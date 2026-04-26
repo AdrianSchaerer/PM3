@@ -1,5 +1,7 @@
 package ch.zhaw.zh.budget.pm3fs26it24ta_winteam5.controller;
 
+import java.io.File;
+import java.io.UncheckedIOException;
 import java.net.URL;
 import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
@@ -20,6 +22,7 @@ import javafx.collections.FXCollections;
 import javafx.fxml.FXML;
 import javafx.fxml.Initializable;
 import javafx.geometry.Pos;
+import javafx.scene.control.Alert;
 import javafx.scene.control.Button;
 import javafx.scene.control.Label;
 import javafx.scene.control.ProgressBar;
@@ -32,6 +35,8 @@ import javafx.scene.layout.HBox;
 import javafx.scene.layout.Priority;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.VBox;
+import javafx.stage.FileChooser;
+import javafx.stage.Window;
 
 /**
  * Controller for the main dashboard view.
@@ -114,7 +119,27 @@ public class DashboardController implements Initializable {
 
     @FXML
     private void onCsvImport() {
-        // CSV import not yet implemented
+        FileChooser fileChooser = new FileChooser();
+        fileChooser.setTitle("CSV-Datei importieren");
+        fileChooser.getExtensionFilters().add(
+                new FileChooser.ExtensionFilter("CSV-Dateien", "*.csv")
+        );
+
+        Window window = csvImportButton.getScene().getWindow();
+        File selectedFile = fileChooser.showOpenDialog(window);
+
+        if (selectedFile == null) {
+            return;
+        }
+
+        try {
+            String resultMessage = transactionService.importFromCsv(selectedFile.toPath());
+
+            refreshDashboardData();
+            showImportSuccess(resultMessage);
+        } catch (IllegalArgumentException | UncheckedIOException e) {
+            showImportError(e.getMessage());
+        }
     }
 
     @FXML
@@ -373,5 +398,31 @@ public class DashboardController implements Initializable {
 
     private String formatCurrency(double amount) {
         return String.format(Locale.GERMAN, "CHF %.2f", amount);
+    }
+
+    /**
+     * Shows the CSV import result after a successful import attempt.
+     *
+     * @param message import summary returned by the service
+     */
+    private void showImportSuccess(String message) {
+        Alert alert = new Alert(Alert.AlertType.INFORMATION);
+        alert.setTitle("CSV-Import");
+        alert.setHeaderText("CSV-Import abgeschlossen");
+        alert.setContentText(message);
+        alert.showAndWait();
+    }
+
+    /**
+     * Shows an error message if the CSV import could not be started or completed.
+     *
+     * @param message error message to display
+     */
+    private void showImportError(String message) {
+        Alert alert = new Alert(Alert.AlertType.ERROR);
+        alert.setTitle("CSV-Import");
+        alert.setHeaderText("CSV-Import fehlgeschlagen");
+        alert.setContentText(message);
+        alert.showAndWait();
     }
 }
