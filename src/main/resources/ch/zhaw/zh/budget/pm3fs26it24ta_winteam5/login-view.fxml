@@ -43,9 +43,9 @@
         <Separator/>
 
         <Label text="Demo-Logins:" style="-fx-font-weight: bold;"/>
-        <Label text="Mitglied / mitglied123" styleClass="welcome-subtitle"/>
-        <Label text="Kassierer / kassierer123" styleClass="welcome-subtitle"/>
-        <Label text="Admin / admin123" styleClass="welcome-subtitle"/>
-        <Label text="Praesident / praesident123" styleClass="welcome-subtitle"/>
+        <Label text="mitglied / mitglied123" styleClass="welcome-subtitle"/>
+        <Label text="kassierer / kassierer123" styleClass="welcome-subtitle"/>
+        <Label text="admin / admin123" styleClass="welcome-subtitle"/>
+        <Label text="praesident / praesident123" styleClass="welcome-subtitle"/>
     </VBox>
 </VBox>
