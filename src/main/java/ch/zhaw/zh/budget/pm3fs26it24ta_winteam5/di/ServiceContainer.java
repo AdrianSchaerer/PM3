@@ -6,6 +6,7 @@ import ch.zhaw.zh.budget.pm3fs26it24ta_winteam5.repository.TransactionRepository
 import ch.zhaw.zh.budget.pm3fs26it24ta_winteam5.repository.UserRepository;
 import ch.zhaw.zh.budget.pm3fs26it24ta_winteam5.service.AuthService;
 import ch.zhaw.zh.budget.pm3fs26it24ta_winteam5.service.BudgetPlanService;
+import ch.zhaw.zh.budget.pm3fs26it24ta_winteam5.service.AuthService;
 import ch.zhaw.zh.budget.pm3fs26it24ta_winteam5.service.CategoryService;
 import ch.zhaw.zh.budget.pm3fs26it24ta_winteam5.service.TransactionService;
 import ch.zhaw.zh.budget.pm3fs26it24ta_winteam5.service.UserService;
@@ -65,7 +66,16 @@ public class ServiceContainer {
     public TransactionService getTransactionService() {
         return transactionService;
     }
-    
+
+    /**
+     * Gets the finance overview and budget submission service.
+     *
+     * @return singleton instance of {@link BudgetPlanService}
+     */
+    public BudgetPlanService getBudgetPlanService() {
+        return budgetPlanService;
+    }
+
     /**
      * Gets the transaction repository instance.
      * 
@@ -75,7 +85,7 @@ public class ServiceContainer {
         return transactionRepository;
     }
     
-     /**
+    /**
      * Gets the authentication service instance.
      *
      * @return singleton instance of {@link AuthService}
@@ -83,7 +93,7 @@ public class ServiceContainer {
     public AuthService getAuthService() {
         return authService;
     }
-    
+
     public CategoryService getCategoryService() {
         return categoryService;
     }

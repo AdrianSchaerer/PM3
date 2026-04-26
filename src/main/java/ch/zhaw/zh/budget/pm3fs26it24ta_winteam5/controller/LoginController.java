@@ -18,24 +18,30 @@ import javafx.stage.Stage;
 /**
  * JavaFX controller for UC-01 "Login".
  *
- * <p>Responsible for validating the user input, authenticating the user
+ * <p>
+ * Responsible for validating the user input, authenticating the user
  * against the minimal {@link AuthService}, showing error messages for invalid
- * credentials, and opening the main application shell after a successful login.</p>
+ * credentials, and opening the main application shell after a successful login.
+ * </p>
  *
- * @author Rajaratnam Tizian, Tüscher Joe, Chamlagai Shramdeep, Schärer Adrian, Locher Andri
+ * @author Rajaratnam Tizian, Tüscher Joe, Chamlagai Shramdeep, Schärer Adrian,
+ *         Locher Andri
  * @version 1.0
  * @since 19.04.2026
  */
 public class LoginController {
 
     /** Input field for the username. */
-    @FXML private TextField usernameField;
+    @FXML
+    private TextField usernameField;
 
     /** Password input field. */
-    @FXML private PasswordField passwordField;
+    @FXML
+    private PasswordField passwordField;
 
     /** Label used for validation and authentication messages. */
-    @FXML private Label statusLabel;
+    @FXML
+    private Label statusLabel;
 
     /** Service for minimal user authentication. */
     private final AuthService authService;
@@ -46,7 +52,7 @@ public class LoginController {
     /**
      * Constructor for dependency injection.
      *
-     * @param authService service used to validate credentials
+     * @param authService       service used to validate credentials
      * @param controllerFactory factory used when loading the next view
      */
     public LoginController(AuthService authService, ControllerFactory controllerFactory) {
@@ -57,8 +63,10 @@ public class LoginController {
     /**
      * Handles the login button click.
      *
-     * <p>Checks for empty fields, validates credentials and opens the main view
-     * when authentication succeeds.</p>
+     * <p>
+     * Checks for empty fields, validates credentials and opens the main view
+     * when authentication succeeds.
+     * </p>
      */
     @FXML
     private void onLoginClicked() {
@@ -121,7 +129,9 @@ public class LoginController {
     /**
      * Navigates to the registration screen.
      *
-     * <p>Called when the user clicks the "Jetzt registrieren" link.</p>
+     * <p>
+     * Called when the user clicks the "Jetzt registrieren" link.
+     * </p>
      */
     @FXML
     private void onNavigateToRegistration() {
