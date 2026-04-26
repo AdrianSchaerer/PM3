@@ -35,6 +35,13 @@
 
         <Separator/>
 
+        <Label text="Noch kein Konto?" styleClass="welcome-subtitle"/>
+        <Hyperlink text="Jetzt registrieren"
+                   onAction="#onNavigateToRegistration"
+                   styleClass="link"/>
+
+        <Separator/>
+
         <Label text="Demo-Logins:" style="-fx-font-weight: bold;"/>
         <Label text="Mitglied / mitglied123" styleClass="welcome-subtitle"/>
         <Label text="Kassierer / kassierer123" styleClass="welcome-subtitle"/>

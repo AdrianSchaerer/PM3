@@ -13,14 +13,13 @@ import ch.zhaw.zh.budget.pm3fs26it24ta_winteam5.util.CsvUtil;
  *
  * <p>Handles serialization/deserialization of transactions to/from CSV format.
  * All file I/O operations are handled by {@link AbstractRepository}.</p>
- * 
+ *
  * @author Rajaratnam Tizian, Tüscher Joe, Chamlagai Shramdeep, Schärer Adrian, Locher Andri
  * @version 1.0
  * @since 13.04.2026
  */
 public class TransactionRepository extends AbstractRepository<Transaction> {
 
-    /** Date format for CSV serialization (ISO 8601). */
     private static final DateTimeFormatter DATE_FORMAT = DateTimeFormatter.ISO_LOCAL_DATE;
 
     @Override
@@ -65,25 +64,10 @@ public class TransactionRepository extends AbstractRepository<Transaction> {
         return t;
     }
 
-    // -------------------------------------------------------------------------
-    // Business-specific query methods
-    // -------------------------------------------------------------------------
-
-    /**
-     * Loads all transactions of type {@link TransactionType#EXPENSE}.
-     *
-     * @return list of all expenses (oldest first); never {@code null}
-     */
     public List<Transaction> findAllExpenses() {
         return findByType(TransactionType.EXPENSE);
     }
 
-    /**
-     * Loads all transactions of a specific type.
-     *
-     * @param type the desired transaction type
-     * @return list of filtered transactions; never {@code null}
-     */
     public List<Transaction> findByType(TransactionType type) {
         return findAll().stream()
                 .filter(t -> t.getType() == type)

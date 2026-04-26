@@ -1,5 +1,6 @@
 package ch.zhaw.zh.budget.pm3fs26it24ta_winteam5.di;
 
+import ch.zhaw.zh.budget.pm3fs26it24ta_winteam5.controller.BudgetDialogController;
 import ch.zhaw.zh.budget.pm3fs26it24ta_winteam5.controller.BudgetPlanController;
 import ch.zhaw.zh.budget.pm3fs26it24ta_winteam5.controller.BudgetPlanOverviewController;
 import ch.zhaw.zh.budget.pm3fs26it24ta_winteam5.controller.CategoryController;
@@ -8,52 +9,33 @@ import ch.zhaw.zh.budget.pm3fs26it24ta_winteam5.controller.ExpenseController;
 import ch.zhaw.zh.budget.pm3fs26it24ta_winteam5.controller.IncomeController;
 import ch.zhaw.zh.budget.pm3fs26it24ta_winteam5.controller.LoginController;
 import ch.zhaw.zh.budget.pm3fs26it24ta_winteam5.controller.MainController;
+import ch.zhaw.zh.budget.pm3fs26it24ta_winteam5.controller.RegistrationController;
 import javafx.util.Callback;
+
 /**
  * Controller factory for JavaFX dependency injection.
- * 
+ *
  * <p>This factory is used by FXMLLoader to instantiate controllers
  * with their required dependencies injected via constructor.</p>
- * 
- * <p>Usage example:</p>
- * <pre>
- * ServiceContainer container = new ServiceContainer();
- * FXMLLoader loader = new FXMLLoader(url);
- * loader.setControllerFactory(new ControllerFactory(container));
- * </pre>
- * 
+ *
  * @author Team 5
  * @version 1.0
  * @since 13.04.2026
  */
 public class ControllerFactory implements Callback<Class<?>, Object> {
-    
+
     private final ServiceContainer serviceContainer;
-    
-    /**
-     * Creates a new controller factory with the given service container.
-     * 
-     * @param serviceContainer the container providing service dependencies
-     */
+
     public ControllerFactory(ServiceContainer serviceContainer) {
         this.serviceContainer = serviceContainer;
     }
-    
-    /**
-     * Creates a controller instance with dependencies injected.
-     * 
-     * @param controllerClass the type of controller to create
-     * @return a new controller instance with dependencies
-     * @throws IllegalArgumentException if the controller class is not recognized
-     */
+
     @Override
     public Object call(Class<?> controllerClass) {
-        // Add new controllers here as they are created
-
         if (controllerClass == LoginController.class) {
             return new LoginController(serviceContainer.getAuthService(), this);
         }
-        
+
         if (controllerClass == MainController.class) {
             MainController mainController = new MainController();
             mainController.setControllerFactory(this);
@@ -64,6 +46,12 @@ public class ControllerFactory implements Callback<Class<?>, Object> {
             return new DashboardController(
                     serviceContainer.getTransactionService(),
                     serviceContainer.getBudgetPlanService());
+        }
+
+        if (controllerClass == BudgetDialogController.class) {
+            return new BudgetDialogController(
+                    serviceContainer.getBudgetPlanService(),
+                    serviceContainer.getCategoryService());
         }
 
         if (controllerClass == ExpenseController.class) {
@@ -91,8 +79,12 @@ public class ControllerFactory implements Callback<Class<?>, Object> {
                     serviceContainer.getTransactionService());
         }
 
+        if (controllerClass == RegistrationController.class) {
+            return new RegistrationController(serviceContainer.getUserService(), this);
+        }
+
         throw new IllegalArgumentException(
-            "Unexpected controller class: " + controllerClass.getName() + 
+            "Unexpected controller class: " + controllerClass.getName() +
             ". Did you forget to add it to ControllerFactory?"
         );
     }

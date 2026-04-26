@@ -6,9 +6,12 @@ import java.time.format.DateTimeFormatter;
 import java.util.Comparator;
 import java.util.HashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.ResourceBundle;
 
+import ch.zhaw.zh.budget.pm3fs26it24ta_winteam5.model.BudgetCategoryProgress;
+import ch.zhaw.zh.budget.pm3fs26it24ta_winteam5.model.BudgetDashboardSnapshot;
 import ch.zhaw.zh.budget.pm3fs26it24ta_winteam5.model.BudgetPlan;
 import ch.zhaw.zh.budget.pm3fs26it24ta_winteam5.model.Transaction;
 import ch.zhaw.zh.budget.pm3fs26it24ta_winteam5.model.TransactionType;
@@ -19,45 +22,55 @@ import javafx.beans.property.SimpleStringProperty;
 import javafx.collections.FXCollections;
 import javafx.fxml.FXML;
 import javafx.fxml.Initializable;
+import javafx.geometry.Pos;
 import javafx.scene.control.Button;
 import javafx.scene.control.Label;
+import javafx.scene.control.ProgressBar;
 import javafx.scene.control.TableCell;
 import javafx.scene.control.TableColumn;
 import javafx.scene.control.TableView;
 import javafx.scene.control.cell.PropertyValueFactory;
+import javafx.scene.layout.FlowPane;
+import javafx.scene.layout.HBox;
+import javafx.scene.layout.Priority;
+import javafx.scene.layout.Region;
+import javafx.scene.layout.VBox;
 
 /**
- * Controller for the main dashboard view (UC-02 / UC-03 entry point).
+ * Controller for the main dashboard view.
  *
- * Displays the welcome card, action buttons, and the combined recent-transactions table.
- * Navigation to expense/income forms is delegated to {@link MainController}.
+ * <p>Renders KPI cards, the category progress overview, and the recent
+ * transaction table. Budget submission is delegated to the modal dialog.</p>
  *
  * @author Rajaratnam Tizian, Tüscher Joe, Chamlagai Shramdeep, Schärer Adrian, Locher Andri
- * @version 1.0
+ * @version 2.0
  * @since 18.04.2026
  */
 public class DashboardController implements Initializable {
 
-    @FXML private TableView<Transaction>        transactionTable;
-    @FXML private TableColumn<Transaction, LocalDate> dateColumn;
-    @FXML private TableColumn<Transaction, String>    descriptionColumn;
-    @FXML private TableColumn<Transaction, String>    categoryColumn;
-    @FXML private TableColumn<Transaction, String>    eventColumn;
-    @FXML private TableColumn<Transaction, Double>    amountColumn;
     @FXML private Label welcomeTitleLabel;
     @FXML private Label welcomeSubtitleLabel;
     @FXML private Button expenseButton;
     @FXML private Button incomeButton;
     @FXML private Button csvImportButton;
+    @FXML private Button budgetButton;
     @FXML private Button budgetPlanButton;
     @FXML private Button categoryButton;
     @FXML private Button budgetOverviewButton;
+    @FXML private FlowPane kpiCardsPane;
+    @FXML private VBox budgetRowsContainer;
+    @FXML private TableView<Transaction> transactionTable;
+    @FXML private TableColumn<Transaction, LocalDate> dateColumn;
+    @FXML private TableColumn<Transaction, String>    descriptionColumn;
+    @FXML private TableColumn<Transaction, String>    categoryColumn;
+    @FXML private TableColumn<Transaction, String>    eventColumn;
+    @FXML private TableColumn<Transaction, Double>    amountColumn;
 
     private static final DateTimeFormatter DATE_FORMAT = DateTimeFormatter.ofPattern("d.M.yyyy");
     private static final String PROJECT_SEPARATOR = " | Projekt: ";
 
     private final TransactionService transactionService;
-    private final BudgetPlanService  budgetPlanService;
+    private final BudgetPlanService budgetPlanService;
     private MainController mainController;
     private String username = "";
     private UserRole userRole = UserRole.MITGLIED;
@@ -65,17 +78,16 @@ public class DashboardController implements Initializable {
     /** Plan-ID → Anzeigename (für die Event-Spalte). */
     private final Map<String, String> planIdToDisplay = new HashMap<>();
 
-    public DashboardController(TransactionService transactionService,
-                               BudgetPlanService budgetPlanService) {
+    public DashboardController(TransactionService transactionService, BudgetPlanService budgetPlanService) {
         this.transactionService = transactionService;
-        this.budgetPlanService  = budgetPlanService;
+        this.budgetPlanService = budgetPlanService;
     }
 
     @Override
     public void initialize(URL location, ResourceBundle resources) {
         loadPlanIndex();
         initializeTableColumns();
-        loadTransactions();
+        refreshDashboardData();
         applyRoleView();
     }
 
@@ -87,11 +99,12 @@ public class DashboardController implements Initializable {
             planIdToDisplay.put(plan.getId(), display);
         }
     }
-    
+
     public void setUserContext(String username, UserRole userRole) {
         this.username = username;
         this.userRole = userRole;
         applyRoleView();
+        refreshDashboardData();
     }
 
     public void setMainController(MainController mainController) {
@@ -100,12 +113,23 @@ public class DashboardController implements Initializable {
 
     @FXML
     private void onLoadExpenseView() {
-        if (mainController != null) mainController.loadExpenseView();
+        if (mainController != null) {
+            mainController.loadExpenseView();
+        }
     }
 
     @FXML
     private void onLoadIncomeView() {
-        if (mainController != null) mainController.loadIncomeView();
+        if (mainController != null) {
+            mainController.loadIncomeView();
+        }
+    }
+
+    @FXML
+    private void onOpenBudgetDialog() {
+        if (mainController != null) {
+            mainController.openBudgetDialog();
+        }
     }
 
     @FXML
@@ -151,13 +175,7 @@ public class DashboardController implements Initializable {
                     setGraphic(null);
                 } else {
                     Label badge = new Label(item);
-                    badge.setStyle(
-                        "-fx-background-color: #dde3f0;" +
-                        "-fx-text-fill: #3d5a99;" +
-                        "-fx-background-radius: 4;" +
-                        "-fx-padding: 2 8 2 8;" +
-                        "-fx-font-size: 11px;"
-                    );
+                    badge.getStyleClass().add("category-badge");
                     setText(null);
                     setGraphic(badge);
                 }
@@ -179,14 +197,101 @@ public class DashboardController implements Initializable {
                 }
                 Transaction t = getTableView().getItems().get(getIndex());
                 if (t.getType() == TransactionType.EXPENSE) {
-                    setText(String.format("-CHF %.2f", item));
-                    setStyle("-fx-text-fill: #e74c3c; -fx-font-weight: bold; -fx-alignment: center-right;");
+                    setText(String.format(Locale.GERMAN, "-CHF %.2f", item));
+                    setStyle("-fx-text-fill: #dc2626; -fx-font-weight: bold; -fx-alignment: center-right;");
                 } else {
-                    setText(String.format("+CHF %.2f", item));
-                    setStyle("-fx-text-fill: #27ae60; -fx-font-weight: bold; -fx-alignment: center-right;");
+                    setText(String.format(Locale.GERMAN, "+CHF %.2f", item));
+                    setStyle("-fx-text-fill: #16a34a; -fx-font-weight: bold; -fx-alignment: center-right;");
                 }
             }
         });
+    }
+
+    private void refreshDashboardData() {
+        loadTransactions();
+        refreshBudgetOverview();
+    }
+
+    private void refreshBudgetOverview() {
+        if (kpiCardsPane == null || budgetRowsContainer == null) {
+            return;
+        }
+        BudgetDashboardSnapshot snapshot = budgetPlanService.buildDashboardSnapshot();
+        kpiCardsPane.getChildren().setAll(
+                createKpiCard("Gesamtbudget", formatCurrency(snapshot.totalBudget()), "Aktiver Budgetplan: " + snapshot.planName(), "kpi-card-budget"),
+                createKpiCard("Verfügbar", formatCurrency(snapshot.availableBudget()), "Budget nach aktuellen Ausgaben", snapshot.availableBudget() < 0 ? "kpi-card-danger" : "kpi-card-success"),
+                createKpiCard("Offene Anträge", Integer.toString(snapshot.openRequests()), "Aktuell wartende Budgetpläne", "kpi-card-warning")
+        );
+        budgetRowsContainer.getChildren().setAll(
+                snapshot.categoryProgresses().stream()
+                        .map(this::createProgressRow)
+                        .toList());
+    }
+
+    private VBox createKpiCard(String title, String value, String detail, String extraStyleClass) {
+        Label titleLabel = new Label(title);
+        titleLabel.getStyleClass().add("kpi-title");
+
+        Label valueLabel = new Label(value);
+        valueLabel.getStyleClass().add("kpi-value");
+        if ("kpi-card-warning".equals(extraStyleClass) && value.chars().allMatch(Character::isDigit) && Integer.parseInt(value) > 0) {
+            valueLabel.getStyleClass().add("kpi-value-warning");
+        } else if ("kpi-card-danger".equals(extraStyleClass)) {
+            valueLabel.getStyleClass().add("kpi-value-danger");
+        }
+
+        Label detailLabel = new Label(detail);
+        detailLabel.getStyleClass().add("kpi-detail");
+        detailLabel.setWrapText(true);
+
+        VBox card = new VBox(6, titleLabel, valueLabel, detailLabel);
+        card.getStyleClass().addAll("card", "kpi-card", extraStyleClass);
+        card.setMinWidth(200);
+        card.setPrefWidth(240);
+        card.setMaxWidth(Double.MAX_VALUE);
+        return card;
+    }
+
+    private VBox createProgressRow(BudgetCategoryProgress row) {
+        Label categoryLabel = new Label(row.category());
+        categoryLabel.getStyleClass().add("budget-row-title");
+
+        Label amountLabel = new Label(String.format(Locale.GERMAN, "CHF %.2f / CHF %.2f", row.actualAmount(), row.plannedAmount()));
+        amountLabel.getStyleClass().add("budget-row-amount");
+
+        HBox header = new HBox(12, categoryLabel, createSpacer(), amountLabel);
+        header.setAlignment(Pos.CENTER_LEFT);
+
+        ProgressBar progressBar = new ProgressBar(Math.min(row.utilizationRatio(), 1.0));
+        progressBar.getStyleClass().add("budget-progress-bar");
+        progressBar.getStyleClass().add(row.isOverBudget() ? "over-budget" : "within-budget");
+        HBox.setHgrow(progressBar, Priority.ALWAYS);
+        progressBar.setMaxWidth(Double.MAX_VALUE);
+
+        Label percentLabel = new Label(String.format(Locale.GERMAN, "%d%%", Math.round(row.utilizationRatio() * 100)));
+        percentLabel.getStyleClass().add(row.isOverBudget() ? "budget-over-budget-label" : "budget-normal-label");
+
+        HBox footer = new HBox(10, percentLabel, createRemainingLabel(row));
+        footer.setAlignment(Pos.CENTER_LEFT);
+
+        VBox rowBox = new VBox(8, header, progressBar, footer);
+        rowBox.getStyleClass().add("budget-progress-row");
+        return rowBox;
+    }
+
+    private Label createRemainingLabel(BudgetCategoryProgress row) {
+        double remaining = row.remainingAmount();
+        Label label = new Label(remaining >= 0
+                ? String.format(Locale.GERMAN, "Verfügbar: CHF %.2f", remaining)
+                : String.format(Locale.GERMAN, "Überschritten: CHF %.2f", Math.abs(remaining)));
+        label.getStyleClass().add(row.isOverBudget() ? "budget-over-budget-label" : "budget-normal-label");
+        return label;
+    }
+
+    private Region createSpacer() {
+        Region spacer = new Region();
+        HBox.setHgrow(spacer, Priority.ALWAYS);
+        return spacer;
     }
 
     private void applyRoleView() {
@@ -198,7 +303,7 @@ public class DashboardController implements Initializable {
             welcomeSubtitleLabel.setText(getSubtitleForRole());
         }
         if (expenseButton != null) {
-            boolean allowed = userRole == UserRole.MITGLIED || userRole == UserRole.ADMIN;
+            boolean allowed = userRole == UserRole.MITGLIED || userRole == UserRole.KASSIERER || userRole == UserRole.ADMIN;
             expenseButton.setDisable(!allowed);
             expenseButton.setVisible(true);
             expenseButton.setManaged(true);
@@ -208,6 +313,12 @@ public class DashboardController implements Initializable {
             incomeButton.setDisable(!allowed);
             incomeButton.setVisible(true);
             incomeButton.setManaged(true);
+        }
+        if (budgetButton != null) {
+            boolean allowed = userRole == UserRole.KASSIERER || userRole == UserRole.ADMIN;
+            budgetButton.setDisable(!allowed);
+            budgetButton.setVisible(true);
+            budgetButton.setManaged(true);
         }
         if (csvImportButton != null) {
             boolean allowed = userRole == UserRole.ADMIN;
@@ -245,14 +356,24 @@ public class DashboardController implements Initializable {
     }
 
     private void loadTransactions() {
+        if (transactionTable == null) {
+            return;
+        }
         List<Transaction> all = transactionService.loadAll();
-        all.sort(Comparator.comparing(Transaction::getDate).reversed());
+        if (all == null) {
+            all = List.of();
+        }
+        all = all.stream()
+                .sorted(Comparator.comparing(Transaction::getDate, Comparator.nullsLast(Comparator.naturalOrder())).reversed())
+                .toList();
         transactionTable.setItems(FXCollections.observableArrayList(all));
     }
 
     private String extractDescription(Transaction t) {
         String desc = t.getDescription();
-        if (desc == null || desc.isBlank()) return "-";
+        if (desc == null || desc.isBlank()) {
+            return "-";
+        }
         if (t.getType() == TransactionType.INCOME && desc.contains(PROJECT_SEPARATOR)) {
             return desc.substring(0, desc.indexOf(PROJECT_SEPARATOR));
         }
@@ -267,9 +388,13 @@ public class DashboardController implements Initializable {
         }
         // Legacy fallback: income stores event in description ("source | Projekt: event")
         String desc = t.getDescription();
-        if (desc != null && desc.contains(PROJECT_SEPARATOR)) {
+        if (desc != null && t.getType() == TransactionType.INCOME && desc.contains(PROJECT_SEPARATOR)) {
             return desc.substring(desc.indexOf(PROJECT_SEPARATOR) + PROJECT_SEPARATOR.length());
         }
         return "-";
+    }
+
+    private String formatCurrency(double amount) {
+        return String.format(Locale.GERMAN, "CHF %.2f", amount);
     }
 }

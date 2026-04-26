@@ -8,7 +8,7 @@ package ch.zhaw.zh.budget.pm3fs26it24ta_winteam5.model;
  * <ul>
  *   <li>{@link #MITGLIED}: may record expenses</li>
  *   <li>{@link #KASSIERER}: may record income</li>
- *   <li>{@link #ADMIN}: may access all available actions</li>
+ *   <li>{@link #ADMIN}: Präsident / Freigabe und Vollzugriff</li>
  * </ul>
  *
  * @author Rajaratnam Tizian, Tüscher Joe, Chamlagai Shramdeep, Schärer Adrian, Locher Andri

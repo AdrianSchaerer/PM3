@@ -42,20 +42,12 @@ import javafx.scene.control.cell.PropertyValueFactory;
  */
 public class ExpenseController implements Initializable, Cancellable {
 
-    // -------------------------------------------------------------------------
-    // FXML – Formular
-    // -------------------------------------------------------------------------
-
     @FXML private TextField       amountField;
     @FXML private DatePicker      datePicker;
     @FXML private ComboBox<String> categoryCombo;
     @FXML private ComboBox<String> projectCombo;
     @FXML private TextField       descriptionField;
     @FXML private Label           statusLabel;
-
-    // -------------------------------------------------------------------------
-    // FXML – Tabelle
-    // -------------------------------------------------------------------------
 
     @FXML private TableView<Transaction>          transactionTable;
     @FXML private TableColumn<Transaction, Double> amountColumn;
@@ -64,17 +56,9 @@ public class ExpenseController implements Initializable, Cancellable {
     @FXML private TableColumn<Transaction, String> projectColumn;
     @FXML private TableColumn<Transaction, String> descriptionColumn;
 
-    // -------------------------------------------------------------------------
-    // Konstanten
-    // -------------------------------------------------------------------------
-
     private static final DateTimeFormatter DISPLAY_FORMAT = DateTimeFormatter.ofPattern("dd.MM.yyyy");
     private static final String PLACEHOLDER_MEMBER_ID = "guest";
     private static final String NO_PROJECT = "– kein Projekt –";
-
-    // -------------------------------------------------------------------------
-    // Services & State
-    // -------------------------------------------------------------------------
 
     private final TransactionService  transactionService;
     private final CategoryService     categoryService;
@@ -87,10 +71,6 @@ public class ExpenseController implements Initializable, Cancellable {
     private final Map<String, String> planIdToDisplay = new LinkedHashMap<>();
 
     private Runnable onCancel;
-
-    // -------------------------------------------------------------------------
-    // Konstruktor
-    // -------------------------------------------------------------------------
 
     public ExpenseController(TransactionService transactionService,
                              CategoryService categoryService,
@@ -105,10 +85,6 @@ public class ExpenseController implements Initializable, Cancellable {
         this.onCancel = onCancel;
     }
 
-    // -------------------------------------------------------------------------
-    // Initialisierung
-    // -------------------------------------------------------------------------
-
     @Override
     public void initialize(URL location, ResourceBundle resources) {
         initializeCategoryDropdown();
@@ -117,10 +93,6 @@ public class ExpenseController implements Initializable, Cancellable {
         initializeTableColumns();
         loadTransactions();
     }
-
-    // -------------------------------------------------------------------------
-    // FXML-Handler
-    // -------------------------------------------------------------------------
 
     @FXML
     private void onSaveClicked() {
@@ -162,10 +134,6 @@ public class ExpenseController implements Initializable, Cancellable {
         }
     }
 
-    // -------------------------------------------------------------------------
-    // Validierung
-    // -------------------------------------------------------------------------
-
     private boolean validateInputs() {
         String amountText = amountField.getText().trim().replace(",", ".");
         if (amountText.isEmpty()) {
@@ -198,17 +166,6 @@ public class ExpenseController implements Initializable, Cancellable {
         return true;
     }
 
-    /**
-     * Prüft, ob die Ausgabe im gewählten Budgetplan gedeckt ist (UC-02 Schritt 5).
-     *
-     * <p>Zwei Fehlerquellen:</p>
-     * <ol>
-     *   <li>Die Kategorie existiert nicht als Position im Budgetplan.</li>
-     *   <li>Das verbleibende Budget für diese Kategorie reicht nicht aus.</li>
-     * </ol>
-     *
-     * @return {@code true} wenn gedeckt oder kein Plan gewählt; {@code false} bei Verletzung
-     */
     private boolean validateBudget(String budgetPlanId, String category, double amount) {
         if (budgetPlanId == null || budgetPlanId.isBlank()) return true;
 
@@ -246,10 +203,6 @@ public class ExpenseController implements Initializable, Cancellable {
 
         return true;
     }
-
-    // -------------------------------------------------------------------------
-    // UI-Hilfsmethoden
-    // -------------------------------------------------------------------------
 
     private void initializeCategoryDropdown() {
         List<String> activeCategories = categoryService.loadActiveNames();
