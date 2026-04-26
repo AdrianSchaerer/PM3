@@ -3,12 +3,20 @@ package ch.zhaw.zh.budget.pm3fs26it24ta_winteam5.controller;
 import java.net.URL;
 import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.ResourceBundle;
 
+import ch.zhaw.zh.budget.pm3fs26it24ta_winteam5.model.BudgetPlan;
+import ch.zhaw.zh.budget.pm3fs26it24ta_winteam5.model.BudgetPosition;
+import ch.zhaw.zh.budget.pm3fs26it24ta_winteam5.model.BudgetStatus;
 import ch.zhaw.zh.budget.pm3fs26it24ta_winteam5.model.Transaction;
 import ch.zhaw.zh.budget.pm3fs26it24ta_winteam5.model.TransactionType;
+import ch.zhaw.zh.budget.pm3fs26it24ta_winteam5.service.BudgetPlanService;
+import ch.zhaw.zh.budget.pm3fs26it24ta_winteam5.service.CategoryService;
 import ch.zhaw.zh.budget.pm3fs26it24ta_winteam5.service.TransactionService;
+import javafx.beans.property.SimpleStringProperty;
 import javafx.collections.FXCollections;
 import javafx.fxml.FXML;
 import javafx.fxml.Initializable;
@@ -24,163 +32,97 @@ import javafx.scene.control.cell.PropertyValueFactory;
 /**
  * JavaFX controller for UC-02 "Ausgabe erfassen".
  *
- * <p>Connects the view ({@code expense-view.fxml}) with the service layer
- * ({@link TransactionService}). Responsible for:</p>
- * <ul>
- *   <li>Initializing UI elements (dropdown, DatePicker default, table)</li>
- *   <li>Input validation with constructive German error messages</li>
- *   <li>Calling the service to save and load expenses</li>
- *   <li>Success message and form reset after saving</li>
- * </ul>
+ * <p>Per UC-02 Schritt 4 wird die Ausgabe einem Event/Projekt (Budgetplan) zugeordnet.
+ * Die Kategorien werden aus dem {@link CategoryService} geladen, die Projekte aus dem
+ * {@link BudgetPlanService}. Die Verlinkung erfolgt über die {@code budgetPlanId}.</p>
  *
- * <p><strong>Note:</strong> The field {@code memberId} is set to the
- * placeholder {@code "guest"} until UC-01 (Login) is implemented.</p>
- * 
- * @author Rajaratnam Tizian, Tüscher Joe, Chamlagai Shramdeep, Schärer Adrian, Locher Andri
- * @version 1.0
- * @since 09.03.2026
+ * @author Team 5
+ * @version 2.0
+ * @since 25.04.2026
  */
 public class ExpenseController implements Initializable, Cancellable {
 
-    // -------------------------------------------------------------------------
-    // FXML fields (form)
-    // -------------------------------------------------------------------------
-
-    /** Input field for the amount in CHF. */
-    @FXML private TextField amountField;
-
-    /** Date picker (default: today). */
-    @FXML private DatePicker datePicker;
-
-    /** Dropdown for predefined categories. */
+    @FXML private TextField       amountField;
+    @FXML private DatePicker      datePicker;
     @FXML private ComboBox<String> categoryCombo;
+    @FXML private ComboBox<String> projectCombo;
+    @FXML private TextField       descriptionField;
+    @FXML private Label           statusLabel;
 
-    /** Optional free-text description field. */
-    @FXML private TextField descriptionField;
-
-    /** Label for status and error messages. */
-    @FXML private Label statusLabel;
-
-    // -------------------------------------------------------------------------
-    // FXML fields (table)
-    // -------------------------------------------------------------------------
-
-    /** Table showing previous expenses. */
-    @FXML private TableView<Transaction> transactionTable;
-
-    /** Column: Amount (formatted as CHF). */
+    @FXML private TableView<Transaction>          transactionTable;
     @FXML private TableColumn<Transaction, Double> amountColumn;
-
-    /** Column: Date (formatted as DD.MM.YYYY). */
     @FXML private TableColumn<Transaction, LocalDate> dateColumn;
-
-    /** Column: Category. */
     @FXML private TableColumn<Transaction, String> categoryColumn;
-
-    /** Column: Description. */
+    @FXML private TableColumn<Transaction, String> projectColumn;
     @FXML private TableColumn<Transaction, String> descriptionColumn;
 
-    // -------------------------------------------------------------------------
-    // Constants
-    // -------------------------------------------------------------------------
-
-    /** Predefined expense categories. */
-    private static final List<String> CATEGORIES = List.of(
-            "Events", "Material", "Marketing", "Verpflegung", "Sonstiges"
-    );
-
-    /** Date format for the table display. */
-    private static final DateTimeFormatter DISPLAY_FORMAT =
-            DateTimeFormatter.ofPattern("dd.MM.yyyy");
-
-    /** Placeholder for the member ID until UC-01 is implemented. */
+    private static final DateTimeFormatter DISPLAY_FORMAT = DateTimeFormatter.ofPattern("dd.MM.yyyy");
     private static final String PLACEHOLDER_MEMBER_ID = "guest";
+    private static final String NO_PROJECT = "– kein Projekt –";
 
-    // -------------------------------------------------------------------------
-    // Service
-    // -------------------------------------------------------------------------
+    private final TransactionService  transactionService;
+    private final CategoryService     categoryService;
+    private final BudgetPlanService   budgetPlanService;
 
-    private final TransactionService transactionService;
+    /** Planname → Plan-ID (für Verlinkung beim Speichern). */
+    private final Map<String, String> planDisplayToId = new LinkedHashMap<>();
+
+    /** Plan-ID → Anzeigename (für Auflösung in der Tabelle). */
+    private final Map<String, String> planIdToDisplay = new LinkedHashMap<>();
 
     private Runnable onCancel;
+
+    public ExpenseController(TransactionService transactionService,
+                             CategoryService categoryService,
+                             BudgetPlanService budgetPlanService) {
+        this.transactionService = transactionService;
+        this.categoryService    = categoryService;
+        this.budgetPlanService  = budgetPlanService;
+    }
 
     @Override
     public void setOnCancel(Runnable onCancel) {
         this.onCancel = onCancel;
     }
 
-    // -------------------------------------------------------------------------
-    // Constructor
-    // -------------------------------------------------------------------------
-
-    /**
-     * Constructor for dependency injection.
-     *
-     * @param transactionService the service to handle transaction persistence
-     */
-    public ExpenseController(TransactionService transactionService) {
-        this.transactionService = transactionService;
-    }
-
-    // -------------------------------------------------------------------------
-    // Initialization
-    // -------------------------------------------------------------------------
-
-    /**
-     * Called by JavaFX after the FXML is loaded.
-     * Sets default values and configures the table.
-     *
-     * @param location  URL of the FXML resource (not used)
-     * @param resources ResourceBundle for localization (not used)
-     */
     @Override
     public void initialize(URL location, ResourceBundle resources) {
         initializeCategoryDropdown();
+        initializeProjectDropdown();
         initializeDatePicker();
         initializeTableColumns();
         loadTransactions();
     }
 
-    // -------------------------------------------------------------------------
-    // Event handlers (FXML actions)
-    // -------------------------------------------------------------------------
-
-    /**
-     * Called when the user clicks "Speichern".
-     *
-     * <p>Validates inputs, creates a new {@link Transaction},
-     * saves it via the service, shows a success message, and resets the form.</p>
-     */
     @FXML
     private void onSaveClicked() {
         statusLabel.setText("");
+        if (!validateInputs()) return;
 
-        if (!validateInputs()) {
-            return;
+        double amount    = parseAmount(amountField.getText().trim());
+        LocalDate date   = datePicker.getValue();
+        String category  = categoryCombo.getValue();
+        String desc      = descriptionField.getText().trim();
+
+        String selectedProject = projectCombo.getValue();
+        String budgetPlanId = "";
+        if (selectedProject != null && !selectedProject.equals(NO_PROJECT)) {
+            budgetPlanId = planDisplayToId.getOrDefault(selectedProject, "");
         }
 
-        double amount = parseAmount(amountField.getText().trim());
-        LocalDate date = datePicker.getValue();
-        String category = categoryCombo.getValue();
-        String description = descriptionField.getText().trim();
+        if (!validateBudget(budgetPlanId, category, amount)) return;
 
         Transaction transaction = new Transaction(
-                amount, date, category, description,
-                PLACEHOLDER_MEMBER_ID, TransactionType.EXPENSE
-        );
+                amount, date, category, desc, PLACEHOLDER_MEMBER_ID, TransactionType.EXPENSE);
+        transaction.setBudgetPlanId(budgetPlanId);
 
         transactionService.save(transaction);
-
         showSuccessMessage(String.format(
                 "Ausgabe von CHF %.2f (%s) wurde erfolgreich gespeichert.", amount, category));
         resetForm();
         loadTransactions();
     }
 
-    /**
-     * Called when the user clicks "Abbrechen".
-     * Resets the form and status message without saving.
-     */
     @FXML
     private void onCancelClicked() {
         if (onCancel != null) {
@@ -192,17 +134,7 @@ public class ExpenseController implements Initializable, Cancellable {
         }
     }
 
-    // -------------------------------------------------------------------------
-    // Validation
-    // -------------------------------------------------------------------------
-
-    /**
-     * Checks all required fields and shows a constructive message on error.
-     *
-     * @return {@code true} if all inputs are valid; {@code false} otherwise
-     */
     private boolean validateInputs() {
-        // --- Amount ---
         String amountText = amountField.getText().trim().replace(",", ".");
         if (amountText.isEmpty()) {
             showErrorMessage("Bitte geben Sie einen Betrag ein (z.B. 25.50).");
@@ -212,58 +144,110 @@ public class ExpenseController implements Initializable, Cancellable {
         try {
             double amount = Double.parseDouble(amountText);
             if (amount <= 0) {
-                showErrorMessage("Der Betrag muss grösser als 0 sein. Bitte korrigieren Sie den Wert.");
+                showErrorMessage("Der Betrag muss grösser als 0 sein.");
                 amountField.requestFocus();
                 return false;
             }
         } catch (NumberFormatException e) {
-            showErrorMessage(
-                    "Ungültiger Betrag \"" + amountText + "\". "
-                    + "Bitte geben Sie eine Zahl ein (z.B. 25.50 oder 100).");
+            showErrorMessage("Ungültiger Betrag \"" + amountText + "\". Bitte eine Zahl eingeben (z.B. 25.50).");
             amountField.requestFocus();
             return false;
         }
-
-        // --- Date ---
         if (datePicker.getValue() == null) {
             showErrorMessage("Bitte wählen Sie ein Datum aus.");
             datePicker.requestFocus();
             return false;
         }
-
-        // --- Category ---
         if (categoryCombo.getValue() == null || categoryCombo.getValue().isBlank()) {
             showErrorMessage("Bitte wählen Sie eine Kategorie aus der Liste.");
             categoryCombo.requestFocus();
+            return false;
+        }
+        return true;
+    }
+
+    private boolean validateBudget(String budgetPlanId, String category, double amount) {
+        if (budgetPlanId == null || budgetPlanId.isBlank()) return true;
+
+        BudgetPlan plan = budgetPlanService.loadById(budgetPlanId);
+        if (plan == null) return true;
+
+        BudgetPosition position = plan.getPositions().stream()
+                .filter(p -> p.getCategory().equals(category))
+                .findFirst()
+                .orElse(null);
+
+        if (position == null) {
+            showErrorMessage("Die Kategorie «" + category + "» ist nicht im Budgetplan «"
+                    + plan.getTitle() + "» vorgesehen. Bitte Kategorie oder Projekt anpassen.");
+            categoryCombo.requestFocus();
+            return false;
+        }
+
+        double spent = transactionService.loadAllExpenses().stream()
+                .filter(t -> budgetPlanId.equals(t.getBudgetPlanId())
+                        && t.getCategory().equals(category))
+                .mapToDouble(Transaction::getAmount)
+                .sum();
+
+        double remaining = position.getTargetAmount() - spent;
+
+        if (amount > remaining) {
+            showErrorMessage(String.format(
+                    "Budget überschritten: Kategorie «%s» im Plan «%s» – "
+                    + "verfügbar CHF %.2f, beantragt CHF %.2f.",
+                    category, plan.getTitle(), remaining, amount));
+            amountField.requestFocus();
             return false;
         }
 
         return true;
     }
 
-    // -------------------------------------------------------------------------
-    // Helper methods – UI
-    // -------------------------------------------------------------------------
-
-    /** Populates the category dropdown with the predefined values. */
     private void initializeCategoryDropdown() {
-        categoryCombo.setItems(FXCollections.observableArrayList(CATEGORIES));
+        List<String> activeCategories = categoryService.loadActiveNames();
+        categoryCombo.setItems(FXCollections.observableArrayList(activeCategories));
         categoryCombo.setPromptText("Kategorie wählen …");
     }
 
-    /** Sets the DatePicker to today's date as the default value. */
+    private void initializeProjectDropdown() {
+        planDisplayToId.clear();
+        planIdToDisplay.clear();
+        planDisplayToId.put(NO_PROJECT, "");
+        planIdToDisplay.put("", NO_PROJECT);
+
+        List<BudgetPlan> plans = budgetPlanService.loadAll().stream()
+                .filter(p -> p.getStatus() == BudgetStatus.APPROVED)
+                .toList();
+        for (BudgetPlan plan : plans) {
+            String display = plan.getTitle();
+            if (plan.getEvent() != null && !plan.getEvent().isBlank()) {
+                display = plan.getTitle() + " – " + plan.getEvent();
+            }
+            planDisplayToId.put(display, plan.getId());
+            planIdToDisplay.put(plan.getId(), display);
+        }
+
+        projectCombo.setItems(FXCollections.observableArrayList(planDisplayToId.keySet()));
+        projectCombo.setValue(NO_PROJECT);
+    }
+
     private void initializeDatePicker() {
         datePicker.setValue(LocalDate.now());
     }
 
-    /** Configures the columns of the expense table (PropertyValueFactory + CellFactory). */
     private void initializeTableColumns() {
         amountColumn.setCellValueFactory(new PropertyValueFactory<>("amount"));
         dateColumn.setCellValueFactory(new PropertyValueFactory<>("date"));
         categoryColumn.setCellValueFactory(new PropertyValueFactory<>("category"));
         descriptionColumn.setCellValueFactory(new PropertyValueFactory<>("description"));
 
-        // Amount formatted as CHF
+        projectColumn.setCellValueFactory(data -> {
+            String planId = data.getValue().getBudgetPlanId();
+            String display = planId.isBlank() ? "-" : planIdToDisplay.getOrDefault(planId, "-");
+            return new SimpleStringProperty(display);
+        });
+
         amountColumn.setCellFactory(col -> new TableCell<>() {
             @Override
             protected void updateItem(Double item, boolean empty) {
@@ -272,7 +256,6 @@ public class ExpenseController implements Initializable, Cancellable {
             }
         });
 
-        // Date in Swiss format DD.MM.YYYY
         dateColumn.setCellFactory(col -> new TableCell<>() {
             @Override
             protected void updateItem(LocalDate item, boolean empty) {
@@ -282,46 +265,29 @@ public class ExpenseController implements Initializable, Cancellable {
         });
     }
 
-    /** Loads all expenses from the service and displays them in the table. */
     private void loadTransactions() {
         List<Transaction> expenses = transactionService.loadAllExpenses();
         transactionTable.setItems(FXCollections.observableArrayList(expenses));
     }
 
-    /** Resets all form fields to their default values. */
     private void resetForm() {
         amountField.clear();
         datePicker.setValue(LocalDate.now());
         categoryCombo.setValue(null);
+        projectCombo.setValue(NO_PROJECT);
         descriptionField.clear();
     }
 
-    /**
-     * Shows a red error message in the status label.
-     *
-     * @param message the error message to display
-     */
     private void showErrorMessage(String message) {
         statusLabel.setText("⚠ " + message);
         statusLabel.setStyle("-fx-text-fill: #c0392b; -fx-font-weight: bold;");
     }
 
-    /**
-     * Shows a green success message in the status label.
-     *
-     * @param message the success message to display
-     */
     private void showSuccessMessage(String message) {
         statusLabel.setText("✓ " + message);
         statusLabel.setStyle("-fx-text-fill: #27ae60; -fx-font-weight: bold;");
     }
 
-    /**
-     * Parses the amount text, replacing comma with period (Swiss input format).
-     *
-     * @param text raw text from the input field
-     * @return parsed amount as {@code double}
-     */
     private double parseAmount(String text) {
         return Double.parseDouble(text.replace(",", "."));
     }

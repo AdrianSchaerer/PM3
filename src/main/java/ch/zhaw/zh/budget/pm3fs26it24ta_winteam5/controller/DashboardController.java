@@ -4,12 +4,15 @@ import java.net.URL;
 import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
 import java.util.Comparator;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.ResourceBundle;
 
 import ch.zhaw.zh.budget.pm3fs26it24ta_winteam5.model.BudgetCategoryProgress;
 import ch.zhaw.zh.budget.pm3fs26it24ta_winteam5.model.BudgetDashboardSnapshot;
+import ch.zhaw.zh.budget.pm3fs26it24ta_winteam5.model.BudgetPlan;
 import ch.zhaw.zh.budget.pm3fs26it24ta_winteam5.model.Transaction;
 import ch.zhaw.zh.budget.pm3fs26it24ta_winteam5.model.TransactionType;
 import ch.zhaw.zh.budget.pm3fs26it24ta_winteam5.model.UserRole;
@@ -37,7 +40,11 @@ import javafx.scene.layout.VBox;
  * Controller for the main dashboard view.
  *
  * <p>Renders KPI cards, the category progress overview, and the recent
- * transaction table. Budget submission is delegated to the modal dialog.
+ * transaction table. Budget submission is delegated to the modal dialog.</p>
+ *
+ * @author Rajaratnam Tizian, Tüscher Joe, Chamlagai Shramdeep, Schärer Adrian, Locher Andri
+ * @version 2.0
+ * @since 18.04.2026
  */
 public class DashboardController implements Initializable {
 
@@ -68,6 +75,9 @@ public class DashboardController implements Initializable {
     private String username = "";
     private UserRole userRole = UserRole.MITGLIED;
 
+    /** Plan-ID → Anzeigename (für die Event-Spalte). */
+    private final Map<String, String> planIdToDisplay = new HashMap<>();
+
     public DashboardController(TransactionService transactionService, BudgetPlanService budgetPlanService) {
         this.transactionService = transactionService;
         this.budgetPlanService = budgetPlanService;
@@ -75,9 +85,19 @@ public class DashboardController implements Initializable {
 
     @Override
     public void initialize(URL location, ResourceBundle resources) {
+        loadPlanIndex();
         initializeTableColumns();
         refreshDashboardData();
         applyRoleView();
+    }
+
+    private void loadPlanIndex() {
+        planIdToDisplay.clear();
+        for (BudgetPlan plan : budgetPlanService.loadAll()) {
+            String display = (plan.getEvent() != null && !plan.getEvent().isBlank())
+                    ? plan.getEvent() : plan.getTitle();
+            planIdToDisplay.put(plan.getId(), display);
+        }
     }
 
     public void setUserContext(String username, UserRole userRole) {
@@ -175,7 +195,6 @@ public class DashboardController implements Initializable {
                     setStyle("");
                     return;
                 }
-
                 Transaction t = getTableView().getItems().get(getIndex());
                 if (t.getType() == TransactionType.EXPENSE) {
                     setText(String.format(Locale.GERMAN, "-CHF %.2f", item));
@@ -197,14 +216,12 @@ public class DashboardController implements Initializable {
         if (kpiCardsPane == null || budgetRowsContainer == null) {
             return;
         }
-
         BudgetDashboardSnapshot snapshot = budgetPlanService.buildDashboardSnapshot();
         kpiCardsPane.getChildren().setAll(
                 createKpiCard("Gesamtbudget", formatCurrency(snapshot.totalBudget()), "Aktiver Budgetplan: " + snapshot.planName(), "kpi-card-budget"),
                 createKpiCard("Verfügbar", formatCurrency(snapshot.availableBudget()), "Budget nach aktuellen Ausgaben", snapshot.availableBudget() < 0 ? "kpi-card-danger" : "kpi-card-success"),
                 createKpiCard("Offene Anträge", Integer.toString(snapshot.openRequests()), "Aktuell wartende Budgetpläne", "kpi-card-warning")
         );
-
         budgetRowsContainer.getChildren().setAll(
                 snapshot.categoryProgresses().stream()
                         .map(this::createProgressRow)
@@ -364,6 +381,12 @@ public class DashboardController implements Initializable {
     }
 
     private String extractEvent(Transaction t) {
+        // Formal link via budgetPlanId (UC-02 Schritt 4)
+        String planId = t.getBudgetPlanId();
+        if (planId != null && !planId.isBlank()) {
+            return planIdToDisplay.getOrDefault(planId, "-");
+        }
+        // Legacy fallback: income stores event in description ("source | Projekt: event")
         String desc = t.getDescription();
         if (desc != null && t.getType() == TransactionType.INCOME && desc.contains(PROJECT_SEPARATOR)) {
             return desc.substring(desc.indexOf(PROJECT_SEPARATOR) + PROJECT_SEPARATOR.length());

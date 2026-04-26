@@ -13,19 +13,18 @@ import ch.zhaw.zh.budget.pm3fs26it24ta_winteam5.util.CsvUtil;
  *
  * <p>Handles serialization/deserialization of transactions to/from CSV format.
  * All file I/O operations are handled by {@link AbstractRepository}.</p>
- * 
+ *
  * @author Rajaratnam Tizian, Tüscher Joe, Chamlagai Shramdeep, Schärer Adrian, Locher Andri
  * @version 1.0
  * @since 13.04.2026
  */
 public class TransactionRepository extends AbstractRepository<Transaction> {
 
-    /** Date format for CSV serialization (ISO 8601). */
     private static final DateTimeFormatter DATE_FORMAT = DateTimeFormatter.ISO_LOCAL_DATE;
 
     @Override
     protected String getCsvHeader() {
-        return "id,amount,date,category,description,memberId,type";
+        return "id,amount,date,category,description,memberId,type,budgetPlanId";
     }
 
     @Override
@@ -37,7 +36,8 @@ public class TransactionRepository extends AbstractRepository<Transaction> {
                 entity.getCategory(),
                 entity.getDescription() == null ? "" : entity.getDescription(),
                 entity.getMemberId(),
-                entity.getType().name()
+                entity.getType().name(),
+                entity.getBudgetPlanId()
         );
     }
 
@@ -57,29 +57,17 @@ public class TransactionRepository extends AbstractRepository<Transaction> {
         String description = fields[4];
         String memberId = fields[5];
         TransactionType type = TransactionType.valueOf(fields[6]);
+        String budgetPlanId = fields.length >= 8 ? fields[7] : "";
 
-        return new Transaction(id, amount, date, category, description, memberId, type);
+        Transaction t = new Transaction(id, amount, date, category, description, memberId, type);
+        t.setBudgetPlanId(budgetPlanId);
+        return t;
     }
 
-    // -------------------------------------------------------------------------
-    // Business-specific query methods
-    // -------------------------------------------------------------------------
-
-    /**
-     * Loads all transactions of type {@link TransactionType#EXPENSE}.
-     *
-     * @return list of all expenses (oldest first); never {@code null}
-     */
     public List<Transaction> findAllExpenses() {
         return findByType(TransactionType.EXPENSE);
     }
 
-    /**
-     * Loads all transactions of a specific type.
-     *
-     * @param type the desired transaction type
-     * @return list of filtered transactions; never {@code null}
-     */
     public List<Transaction> findByType(TransactionType type) {
         return findAll().stream()
                 .filter(t -> t.getType() == type)
