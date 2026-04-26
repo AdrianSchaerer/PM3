@@ -6,6 +6,7 @@ import ch.zhaw.zh.budget.pm3fs26it24ta_winteam5.controller.CategoryController;
 import ch.zhaw.zh.budget.pm3fs26it24ta_winteam5.controller.DashboardController;
 import ch.zhaw.zh.budget.pm3fs26it24ta_winteam5.controller.ExpenseController;
 import ch.zhaw.zh.budget.pm3fs26it24ta_winteam5.controller.IncomeController;
+import ch.zhaw.zh.budget.pm3fs26it24ta_winteam5.controller.BudgetDialogController;
 import ch.zhaw.zh.budget.pm3fs26it24ta_winteam5.controller.LoginController;
 import ch.zhaw.zh.budget.pm3fs26it24ta_winteam5.controller.MainController;
 import javafx.util.Callback;
@@ -61,7 +62,15 @@ public class ControllerFactory implements Callback<Class<?>, Object> {
         }
 
         if (controllerClass == DashboardController.class) {
-            return new DashboardController(serviceContainer.getTransactionService());
+            return new DashboardController(
+                    serviceContainer.getTransactionService(),
+                    serviceContainer.getBudgetPlanService());
+        }
+
+        if (controllerClass == BudgetDialogController.class) {
+            return new BudgetDialogController(
+                    serviceContainer.getBudgetPlanService(),
+                    serviceContainer.getCategoryService());
         }
 
         if (controllerClass == ExpenseController.class) {
