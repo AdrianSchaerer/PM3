@@ -28,26 +28,6 @@
                 <Label fx:id="welcomeSubtitleLabel" text="Finanzübersicht und Budgetsteuerung auf einen Blick." styleClass="welcome-subtitle" wrapText="true"/>
             </VBox>
 
-            <VBox styleClass="card" spacing="12">
-                <padding>
-                    <Insets top="20" right="24" bottom="20" left="24"/>
-                </padding>
-                <Label text="Kennzahlen" styleClass="card-title"/>
-                <FlowPane fx:id="kpiCardsPane" hgap="12" vgap="12" prefWrapLength="1000"/>
-            </VBox>
-
-            <VBox styleClass="card" spacing="12">
-                <padding>
-                    <Insets top="20" right="24" bottom="20" left="24"/>
-                </padding>
-                <HBox spacing="12" alignment="CENTER_LEFT">
-                    <Label text="Soll-Ist-Vergleich pro Kategorie" styleClass="card-title"/>
-                    <Region HBox.hgrow="ALWAYS"/>
-                    <Label text="Rot = über Budget" styleClass="section-subtitle"/>
-                </HBox>
-                <VBox fx:id="budgetRowsContainer" spacing="14"/>
-            </VBox>
-
             <HBox spacing="12" fillHeight="true">
 
                 <Button fx:id="expenseButton"
@@ -74,20 +54,8 @@
                     </graphic>
                 </Button>
 
-                <Button fx:id="budgetButton"
-                        text="Budget einreichen"
-                        onAction="#onOpenBudgetDialog"
-                        styleClass="action-btn action-btn-orange"
-                        HBox.hgrow="ALWAYS"
-                        maxWidth="Infinity"
-                        contentDisplay="TOP">
-                    <graphic>
-                        <Label text="⧉" styleClass="action-btn-icon"/>
-                    </graphic>
-                </Button>
-
                 <Button fx:id="csvImportButton"
-                        text="CSV importieren"
+                        text="CSV-Import"
                         onAction="#onCsvImport"
                         styleClass="action-btn action-btn-dark"
                         HBox.hgrow="ALWAYS"
@@ -97,42 +65,6 @@
                         <Label text="⬆" styleClass="action-btn-icon" />
                     </graphic>
                 </Button>
-
-                <Button fx:id="budgetPlanButton"
-                        text="Budgetplan erfassen"
-                        onAction="#onLoadBudgetPlanView"
-                        styleClass="action-btn action-btn-blue"
-                        HBox.hgrow="ALWAYS"
-                        maxWidth="Infinity"
-                        contentDisplay="TOP">
-                    <graphic>
-                        <Label text="B" styleClass="action-btn-icon"/>
-                    </graphic>
-                </Button>
-
-                <Button fx:id="categoryButton"
-                        text="Kategorien verwalten"
-                        onAction="#onLoadCategoryView"
-                        styleClass="action-btn action-btn-green"
-                        HBox.hgrow="ALWAYS"
-                        maxWidth="Infinity"
-                        contentDisplay="TOP">
-                    <graphic>
-                        <Label text="K" styleClass="action-btn-icon"/>
-                    </graphic>
-                </Button>
-
-                <Button fx:id="budgetOverviewButton"
-                        text="Budgetpläne prüfen"
-                        onAction="#onLoadBudgetOverviewView"
-                        styleClass="action-btn action-btn-dark"
-                        HBox.hgrow="ALWAYS"
-                        maxWidth="Infinity"
-                        contentDisplay="TOP">
-                    <graphic>
-                        <Label text="P" styleClass="action-btn-icon"/>
-                    </graphic>
-                 </Button>
 
              </HBox>
 

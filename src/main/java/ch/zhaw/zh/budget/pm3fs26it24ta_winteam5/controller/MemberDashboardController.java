@@ -315,29 +315,18 @@ public class MemberDashboardController implements Initializable {
             welcomeSubtitleLabel.setText(getSubtitleForRole());
         }
 
-        boolean allowedForCashier = userRole == UserRole.KASSIERER || userRole == UserRole.ADMIN;
-
         if (expenseButton != null) {
-            boolean allowed = userRole == UserRole.MITGLIED || allowedForCashier;
-            expenseButton.setDisable(!allowed);
+            expenseButton.setDisable(false);
             expenseButton.setVisible(true);
             expenseButton.setManaged(true);
         }
         if (incomeButton != null) {
-            boolean allowed = userRole == UserRole.KASSIERER || userRole == UserRole.ADMIN;
-            incomeButton.setDisable(!allowed);
+            incomeButton.setDisable(false);
             incomeButton.setVisible(true);
             incomeButton.setManaged(true);
         }
-        if (budgetButton != null) {
-            boolean allowed = userRole == UserRole.KASSIERER || userRole == UserRole.ADMIN;
-            budgetButton.setDisable(!allowed);
-            budgetButton.setVisible(true);
-            budgetButton.setManaged(true);
-        }
         if (csvImportButton != null) {
-            boolean allowed = userRole == UserRole.ADMIN;
-            csvImportButton.setDisable(!allowed);
+            csvImportButton.setDisable(false);
             csvImportButton.setVisible(true);
             csvImportButton.setManaged(true);
         }
@@ -363,7 +352,7 @@ public class MemberDashboardController implements Initializable {
 
     private String getSubtitleForRole() {
         return switch (userRole) {
-            case MITGLIED -> "Sie können Ausgaben erfassen.";
+            case MITGLIED -> "Sie können Ausgaben, Einnahmen und CSV-Import nutzen.";
             case KASSIERER -> "Sie können Einnahmen, Kategorien und Budgetpläne verwalten.";
             case ADMIN -> "Sie haben Zugriff auf alle Funktionen.";
             case PRAESIDENT -> "Sie können Budgetpläne prüfen und genehmigen.";

@@ -2,3 +2,6 @@ id,amount,date,category,description,memberId,type
 b5333fd3-dbfe-4372-98e3-3ced44c04675,999.0,2026-04-18,Sponsoring,asdf,guest,INCOME
 d3a88aae-5b20-488b-bc3d-22d7a08a3fac,500.0,2026-04-20,Events,Plakate,guest,EXPENSE
 95f8d3ad-8bf7-4cbc-b9b6-a4717470e92b,342.0,2026-04-20,Events,,guest,EXPENSE
+c2e941b6-3b61-4273-bde0-1680c83166c2,123.0,2026-04-27,Material,,guest,EXPENSE
+3ffd5104-26f2-46f7-b534-2a625f01427f,999.0,2026-04-27,Material,,guest,EXPENSE
+9be07971-f090-4bbc-b523-194d87b47025,9999999.0,2026-04-27,Material,,guest,EXPENSE
