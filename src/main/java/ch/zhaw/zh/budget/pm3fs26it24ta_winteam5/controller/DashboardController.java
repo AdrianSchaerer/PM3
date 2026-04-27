@@ -10,60 +10,66 @@ import java.util.ResourceBundle;
 
 import ch.zhaw.zh.budget.pm3fs26it24ta_winteam5.model.BudgetCategoryProgress;
 import ch.zhaw.zh.budget.pm3fs26it24ta_winteam5.model.BudgetDashboardSnapshot;
-import ch.zhaw.zh.budget.pm3fs26it24ta_winteam5.model.Transaction;
-import ch.zhaw.zh.budget.pm3fs26it24ta_winteam5.model.TransactionType;
+import ch.zhaw.zh.budget.pm3fs26it24ta_winteam5.model.BudgetPlan;
+import ch.zhaw.zh.budget.pm3fs26it24ta_winteam5.model.BudgetPosition;
 import ch.zhaw.zh.budget.pm3fs26it24ta_winteam5.model.UserRole;
 import ch.zhaw.zh.budget.pm3fs26it24ta_winteam5.service.BudgetPlanService;
 import ch.zhaw.zh.budget.pm3fs26it24ta_winteam5.service.TransactionService;
+import javafx.beans.property.SimpleObjectProperty;
 import javafx.beans.property.SimpleStringProperty;
 import javafx.collections.FXCollections;
 import javafx.fxml.FXML;
 import javafx.fxml.Initializable;
+import javafx.geometry.Insets;
 import javafx.geometry.Pos;
+import javafx.scene.control.Alert;
 import javafx.scene.control.Button;
+import javafx.scene.control.ButtonBar;
+import javafx.scene.control.ButtonType;
 import javafx.scene.control.Label;
 import javafx.scene.control.ProgressBar;
 import javafx.scene.control.TableCell;
 import javafx.scene.control.TableColumn;
 import javafx.scene.control.TableView;
+import javafx.scene.control.TextArea;
 import javafx.scene.control.cell.PropertyValueFactory;
 import javafx.scene.layout.FlowPane;
+import javafx.scene.layout.GridPane;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.Priority;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.VBox;
 
 /**
- * Controller for the main dashboard view.
+ * Controller for the cashier dashboard.
  *
- * <p>Renders KPI cards, the category progress overview, and the recent
- * transaction table. Budget submission is delegated to the modal dialog.
+ * <p>Renders KPI cards, action buttons, the category comparison, and the
+ * budget plan overview table with a details popup.</p>
  */
 public class DashboardController implements Initializable {
+
+    private static final DateTimeFormatter DATE_FORMAT = DateTimeFormatter.ofPattern("d.M.yyyy");
 
     @FXML private Label welcomeTitleLabel;
     @FXML private Label welcomeSubtitleLabel;
     @FXML private Button expenseButton;
-    @FXML private Button incomeButton;
-    @FXML private Button csvImportButton;
     @FXML private Button budgetButton;
-    @FXML private Button budgetPlanButton;
     @FXML private Button categoryButton;
-    @FXML private Button budgetOverviewButton;
+    @FXML private Button financeReportButton;
+    @FXML private Button standingOrdersButton;
     @FXML private FlowPane kpiCardsPane;
     @FXML private VBox budgetRowsContainer;
-    @FXML private TableView<Transaction> transactionTable;
-    @FXML private TableColumn<Transaction, LocalDate> dateColumn;
-    @FXML private TableColumn<Transaction, String>    descriptionColumn;
-    @FXML private TableColumn<Transaction, String>    categoryColumn;
-    @FXML private TableColumn<Transaction, String>    eventColumn;
-    @FXML private TableColumn<Transaction, Double>    amountColumn;
 
-    private static final DateTimeFormatter DATE_FORMAT = DateTimeFormatter.ofPattern("d.M.yyyy");
-    private static final String PROJECT_SEPARATOR = " | Projekt: ";
+    @FXML private TableView<BudgetPlan> budgetPlansTable;
+    @FXML private TableColumn<BudgetPlan, String> planNameColumn;
+    @FXML private TableColumn<BudgetPlan, LocalDate> planDateColumn;
+    @FXML private TableColumn<BudgetPlan, String> planStatusColumn;
+    @FXML private TableColumn<BudgetPlan, Double> planAmountColumn;
+    @FXML private TableColumn<BudgetPlan, Void> planActionColumn;
 
     private final TransactionService transactionService;
     private final BudgetPlanService budgetPlanService;
+
     private MainController mainController;
     private String username = "";
     private UserRole userRole = UserRole.MITGLIED;
@@ -75,7 +81,7 @@ public class DashboardController implements Initializable {
 
     @Override
     public void initialize(URL location, ResourceBundle resources) {
-        initializeTableColumns();
+        initializeBudgetPlansTable();
         refreshDashboardData();
         applyRoleView();
     }
@@ -92,6 +98,14 @@ public class DashboardController implements Initializable {
     }
 
     @FXML
+    private void onOpenBudgetDialog() {
+        if (mainController != null) {
+            mainController.openBudgetDialog();
+            refreshDashboardData();
+        }
+    }
+
+    @FXML
     private void onLoadExpenseView() {
         if (mainController != null) {
             mainController.loadExpenseView();
@@ -99,98 +113,114 @@ public class DashboardController implements Initializable {
     }
 
     @FXML
+    private void onLoadCategoryView() {
+        if (mainController != null) {
+            mainController.loadCategoryView();
+        }
+    }
+
+    @FXML
+    private void onFinanceReport() {
+        showInfoMessage("Finanzbericht", "Die Ansicht 'Finanzbericht' wird in einem nächsten Schritt ergänzt.");
+    }
+
+    @FXML
+    private void onStandingOrders() {
+        showInfoMessage("Daueraufträge", "Die Ansicht 'Daueraufträge' wird in einem nächsten Schritt ergänzt.");
+    }
+
+    // Kept for backwards compatibility with older navigation wiring.
+    @FXML
     private void onLoadIncomeView() {
         if (mainController != null) {
             mainController.loadIncomeView();
         }
     }
 
-    @FXML
-    private void onOpenBudgetDialog() {
-        if (mainController != null) {
-            mainController.openBudgetDialog();
-        }
-    }
-
+    // Kept for backwards compatibility with older navigation wiring.
     @FXML
     private void onCsvImport() {
-        // CSV import not yet implemented
+        showInfoMessage("CSV-Import", "Der CSV-Import ist in dieser Dashboard-Ansicht nicht verfügbar.");
     }
 
     @FXML
     private void onLoadBudgetPlanView() {
-        if (mainController != null) mainController.loadBudgetPlanView();
-    }
-
-    @FXML
-    private void onLoadCategoryView() {
-        if (mainController != null) mainController.loadCategoryView();
+        if (mainController != null) {
+            mainController.loadBudgetPlanView();
+        }
     }
 
     @FXML
     private void onLoadBudgetOverviewView() {
-        if (mainController != null) mainController.loadBudgetPlanOverviewView();
+        if (mainController != null) {
+            mainController.loadBudgetPlanOverviewView();
+        }
     }
 
-    private void initializeTableColumns() {
-        dateColumn.setCellValueFactory(new PropertyValueFactory<>("date"));
-        dateColumn.setCellFactory(col -> new TableCell<>() {
+    private void initializeBudgetPlansTable() {
+        if (budgetPlansTable == null) {
+            return;
+        }
+
+        planNameColumn.setCellValueFactory(new PropertyValueFactory<>("title"));
+
+        planDateColumn.setCellValueFactory(new PropertyValueFactory<>("startDate"));
+        planDateColumn.setCellFactory(col -> new TableCell<>() {
             @Override
             protected void updateItem(LocalDate item, boolean empty) {
                 super.updateItem(item, empty);
-                setText(empty || item == null ? null : item.format(DATE_FORMAT));
-            }
-        });
-
-        descriptionColumn.setCellValueFactory(cellData ->
-                new SimpleStringProperty(extractDescription(cellData.getValue())));
-
-        categoryColumn.setCellValueFactory(new PropertyValueFactory<>("category"));
-        categoryColumn.setCellFactory(col -> new TableCell<>() {
-            @Override
-            protected void updateItem(String item, boolean empty) {
-                super.updateItem(item, empty);
-                if (empty || item == null || item.isBlank()) {
+                if (empty || getIndex() < 0 || getIndex() >= getTableView().getItems().size()) {
                     setText(null);
-                    setGraphic(null);
-                } else {
-                    Label badge = new Label(item);
-                    badge.getStyleClass().add("category-badge");
-                    setText(null);
-                    setGraphic(badge);
+                    return;
                 }
+                BudgetPlan plan = getTableView().getItems().get(getIndex());
+                setText(formatDateRange(plan));
             }
         });
 
-        eventColumn.setCellValueFactory(cellData ->
-                new SimpleStringProperty(extractEvent(cellData.getValue())));
+        planStatusColumn.setCellValueFactory(cellData ->
+                new SimpleStringProperty(cellData.getValue().getStatus().getDisplayName()));
 
-        amountColumn.setCellValueFactory(new PropertyValueFactory<>("amount"));
-        amountColumn.setCellFactory(col -> new TableCell<>() {
+        planAmountColumn.setCellValueFactory(cellData ->
+                new SimpleObjectProperty<>(cellData.getValue().computeTotal()));
+        planAmountColumn.setCellFactory(col -> new TableCell<>() {
             @Override
-            protected void updateItem(Double item, boolean empty) {
-                super.updateItem(item, empty);
-                if (empty || item == null) {
+            protected void updateItem(Double amount, boolean empty) {
+                super.updateItem(amount, empty);
+                if (empty || amount == null) {
                     setText(null);
                     setStyle("");
                     return;
                 }
+                setText(formatCurrency(amount));
+                setStyle("-fx-alignment: center-right; -fx-font-weight: bold;");
+            }
+        });
 
-                Transaction t = getTableView().getItems().get(getIndex());
-                if (t.getType() == TransactionType.EXPENSE) {
-                    setText(String.format(Locale.GERMAN, "-CHF %.2f", item));
-                    setStyle("-fx-text-fill: #dc2626; -fx-font-weight: bold; -fx-alignment: center-right;");
-                } else {
-                    setText(String.format(Locale.GERMAN, "+CHF %.2f", item));
-                    setStyle("-fx-text-fill: #16a34a; -fx-font-weight: bold; -fx-alignment: center-right;");
-                }
+        planActionColumn.setCellFactory(col -> new TableCell<>() {
+            private final Button detailsButton = new Button("Details");
+
+            {
+                detailsButton.getStyleClass().addAll("button", "secondary-button");
+                detailsButton.setOnAction(event -> {
+                    if (getIndex() < 0 || getIndex() >= getTableView().getItems().size()) {
+                        return;
+                    }
+                    showBudgetPlanDetails(getTableView().getItems().get(getIndex()));
+                });
+            }
+
+            @Override
+            protected void updateItem(Void item, boolean empty) {
+                super.updateItem(item, empty);
+                setGraphic(empty ? null : detailsButton);
             }
         });
     }
 
     private void refreshDashboardData() {
-        loadTransactions();
         refreshBudgetOverview();
+        refreshBudgetPlansTable();
     }
 
     private void refreshBudgetOverview() {
@@ -200,15 +230,54 @@ public class DashboardController implements Initializable {
 
         BudgetDashboardSnapshot snapshot = budgetPlanService.buildDashboardSnapshot();
         kpiCardsPane.getChildren().setAll(
-                createKpiCard("Gesamtbudget", formatCurrency(snapshot.totalBudget()), "Aktiver Budgetplan: " + snapshot.planName(), "kpi-card-budget"),
-                createKpiCard("Verfügbar", formatCurrency(snapshot.availableBudget()), "Budget nach aktuellen Ausgaben", snapshot.availableBudget() < 0 ? "kpi-card-danger" : "kpi-card-success"),
-                createKpiCard("Offene Anträge", Integer.toString(snapshot.openRequests()), "Aktuell wartende Budgetpläne", "kpi-card-warning")
+                createKpiCard(
+                        "Gesamtbudget",
+                        formatCurrency(snapshot.totalBudget()),
+                        "Aktiver Budgetplan: " + snapshot.planName(),
+                        "kpi-card-budget"
+                ),
+                createKpiCard(
+                        "Ausgaben aktuell",
+                        formatCurrency(snapshot.totalSpent()),
+                        "Aktuelle Ausgaben im aktiven Plan",
+                        "kpi-card-warning"
+                ),
+                createKpiCard(
+                        "Verfügbar",
+                        formatCurrency(snapshot.availableBudget()),
+                        "Budget nach aktuellen Ausgaben",
+                        snapshot.availableBudget() < 0 ? "kpi-card-danger" : "kpi-card-success"
+                ),
+                createKpiCard(
+                        "Offene Anträge",
+                        Integer.toString(snapshot.openRequests()),
+                        "Aktuell wartende Budgetpläne",
+                        "kpi-card-warning"
+                )
         );
 
         budgetRowsContainer.getChildren().setAll(
                 snapshot.categoryProgresses().stream()
                         .map(this::createProgressRow)
-                        .toList());
+                        .toList()
+        );
+    }
+
+    private void refreshBudgetPlansTable() {
+        if (budgetPlansTable == null) {
+            return;
+        }
+
+        List<BudgetPlan> plans = budgetPlanService.loadAll();
+        if (plans == null) {
+            plans = List.of();
+        }
+
+        plans = plans.stream()
+                .sorted(Comparator.comparing(BudgetPlan::getStartDate, Comparator.nullsLast(Comparator.naturalOrder())).reversed())
+                .toList();
+
+        budgetPlansTable.setItems(FXCollections.observableArrayList(plans));
     }
 
     private VBox createKpiCard(String title, String value, String detail, String extraStyleClass) {
@@ -217,7 +286,9 @@ public class DashboardController implements Initializable {
 
         Label valueLabel = new Label(value);
         valueLabel.getStyleClass().add("kpi-value");
-        if ("kpi-card-warning".equals(extraStyleClass) && value.chars().allMatch(Character::isDigit) && Integer.parseInt(value) > 0) {
+        if ("kpi-card-warning".equals(extraStyleClass)
+                && value.chars().allMatch(Character::isDigit)
+                && Integer.parseInt(value) > 0) {
             valueLabel.getStyleClass().add("kpi-value-warning");
         } else if ("kpi-card-danger".equals(extraStyleClass)) {
             valueLabel.getStyleClass().add("kpi-value-danger");
@@ -279,99 +350,121 @@ public class DashboardController implements Initializable {
 
     private void applyRoleView() {
         if (welcomeTitleLabel != null) {
-            String displayName = (username == null || username.isBlank()) ? userRole.getDisplayName() : username;
+            String displayName = username == null || username.isBlank() ? userRole.getDisplayName() : username;
             welcomeTitleLabel.setText("Willkommen, " + displayName);
         }
+
         if (welcomeSubtitleLabel != null) {
             welcomeSubtitleLabel.setText(getSubtitleForRole());
         }
+
+        boolean allowedForCashier = userRole == UserRole.KASSIERER || userRole == UserRole.ADMIN;
+
         if (expenseButton != null) {
-            boolean allowed = userRole == UserRole.MITGLIED || userRole == UserRole.KASSIERER || userRole == UserRole.ADMIN;
+            boolean allowed = userRole == UserRole.MITGLIED || allowedForCashier;
             expenseButton.setDisable(!allowed);
             expenseButton.setVisible(true);
             expenseButton.setManaged(true);
         }
-        if (incomeButton != null) {
-            boolean allowed = userRole == UserRole.KASSIERER || userRole == UserRole.ADMIN;
-            incomeButton.setDisable(!allowed);
-            incomeButton.setVisible(true);
-            incomeButton.setManaged(true);
-        }
+
         if (budgetButton != null) {
-            boolean allowed = userRole == UserRole.KASSIERER || userRole == UserRole.ADMIN;
-            budgetButton.setDisable(!allowed);
+            budgetButton.setDisable(!allowedForCashier);
             budgetButton.setVisible(true);
             budgetButton.setManaged(true);
         }
-        if (csvImportButton != null) {
-            boolean allowed = userRole == UserRole.ADMIN;
-            csvImportButton.setDisable(!allowed);
-            csvImportButton.setVisible(true);
-            csvImportButton.setManaged(true);
-        }
-        if (budgetPlanButton != null) {
-            boolean allowed = userRole == UserRole.KASSIERER || userRole == UserRole.ADMIN;
-            budgetPlanButton.setDisable(!allowed);
-            budgetPlanButton.setVisible(true);
-            budgetPlanButton.setManaged(true);
-        }
+
         if (categoryButton != null) {
-            boolean allowed = userRole == UserRole.KASSIERER || userRole == UserRole.ADMIN;
-            categoryButton.setDisable(!allowed);
+            categoryButton.setDisable(!allowedForCashier);
             categoryButton.setVisible(true);
             categoryButton.setManaged(true);
         }
-        if (budgetOverviewButton != null) {
-            boolean allowed = userRole == UserRole.PRAESIDENT || userRole == UserRole.ADMIN;
-            budgetOverviewButton.setDisable(!allowed);
-            budgetOverviewButton.setVisible(true);
-            budgetOverviewButton.setManaged(true);
+
+        if (financeReportButton != null) {
+            financeReportButton.setDisable(!allowedForCashier);
+            financeReportButton.setVisible(true);
+            financeReportButton.setManaged(true);
+        }
+
+        if (standingOrdersButton != null) {
+            standingOrdersButton.setDisable(!allowedForCashier);
+            standingOrdersButton.setVisible(true);
+            standingOrdersButton.setManaged(true);
         }
     }
 
     private String getSubtitleForRole() {
         return switch (userRole) {
             case MITGLIED -> "Sie können Ausgaben erfassen.";
-            case KASSIERER -> "Sie können Einnahmen, Kategorien und Budgetpläne verwalten.";
+            case KASSIERER -> "Sie können Budgetpläne, Kategorien und Finanzübersicht verwalten.";
             case ADMIN -> "Sie haben Zugriff auf alle Funktionen.";
             case PRAESIDENT -> "Sie können Budgetpläne prüfen und genehmigen.";
         };
     }
 
-    private void loadTransactions() {
-        if (transactionTable == null) {
-            return;
-        }
-        List<Transaction> all = transactionService.loadAll();
-        if (all == null) {
-            all = List.of();
-        }
-        all = all.stream()
-                .sorted(Comparator.comparing(Transaction::getDate, Comparator.nullsLast(Comparator.naturalOrder())).reversed())
-                .toList();
-        transactionTable.setItems(FXCollections.observableArrayList(all));
-    }
-
-    private String extractDescription(Transaction t) {
-        String desc = t.getDescription();
-        if (desc == null || desc.isBlank()) {
-            return "-";
-        }
-        if (t.getType() == TransactionType.INCOME && desc.contains(PROJECT_SEPARATOR)) {
-            return desc.substring(0, desc.indexOf(PROJECT_SEPARATOR));
-        }
-        return desc;
-    }
-
-    private String extractEvent(Transaction t) {
-        String desc = t.getDescription();
-        if (desc != null && t.getType() == TransactionType.INCOME && desc.contains(PROJECT_SEPARATOR)) {
-            return desc.substring(desc.indexOf(PROJECT_SEPARATOR) + PROJECT_SEPARATOR.length());
-        }
-        return "-";
-    }
-
     private String formatCurrency(double amount) {
         return String.format(Locale.GERMAN, "CHF %.2f", amount);
+    }
+
+    private String formatDateRange(BudgetPlan plan) {
+        String start = plan.getStartDate() == null ? "-" : plan.getStartDate().format(DATE_FORMAT);
+        String end = plan.getEndDate() == null ? "-" : plan.getEndDate().format(DATE_FORMAT);
+        return start + " - " + end;
+    }
+
+    private void showBudgetPlanDetails(BudgetPlan plan) {
+        Alert alert = new Alert(Alert.AlertType.NONE);
+        alert.setTitle("Budgetplan Details");
+        alert.setHeaderText(plan.getTitle());
+
+        GridPane metaGrid = new GridPane();
+        metaGrid.setHgap(10);
+        metaGrid.setVgap(8);
+
+        metaGrid.add(new Label("Zeitraum:"), 0, 0);
+        metaGrid.add(new Label(formatDateRange(plan)), 1, 0);
+        metaGrid.add(new Label("Status:"), 0, 1);
+        metaGrid.add(new Label(plan.getStatus().getDisplayName()), 1, 1);
+        metaGrid.add(new Label("Gesamtbetrag:"), 0, 2);
+        metaGrid.add(new Label(formatCurrency(plan.computeTotal())), 1, 2);
+
+        TextArea positionsArea = new TextArea(buildPositionsText(plan.getPositions()));
+        positionsArea.setEditable(false);
+        positionsArea.setWrapText(false);
+        positionsArea.setPrefRowCount(8);
+
+        VBox content = new VBox(12,
+                new Label("Planinformationen"),
+                metaGrid,
+                new Label("Soll-Ist-Vergleich pro Kategorie"),
+                positionsArea);
+        content.setPadding(new Insets(8, 0, 0, 0));
+
+        alert.getDialogPane().setContent(content);
+        alert.getDialogPane().setPrefWidth(560);
+        alert.getButtonTypes().setAll(new ButtonType("Schliessen", ButtonBar.ButtonData.OK_DONE));
+        alert.showAndWait();
+    }
+
+    private String buildPositionsText(List<BudgetPosition> positions) {
+        if (positions == null || positions.isEmpty()) {
+            return "Keine Positionen vorhanden.";
+        }
+
+        StringBuilder builder = new StringBuilder();
+        for (BudgetPosition position : positions) {
+            builder.append(position.getCategory())
+                    .append(": ")
+                    .append(formatCurrency(position.getTargetAmount()))
+                    .append(System.lineSeparator());
+        }
+        return builder.toString();
+    }
+
+    private void showInfoMessage(String title, String message) {
+        Alert alert = new Alert(Alert.AlertType.INFORMATION);
+        alert.setTitle(title);
+        alert.setHeaderText(title);
+        alert.setContentText(message);
+        alert.showAndWait();
     }
 }

@@ -50,20 +50,38 @@ public class MainController {
     @FXML
     public void loadDashboardView() {
         try {
-            FXMLLoader loader = new FXMLLoader(getClass().getResource(
-                    "/ch/zhaw/zh/budget/pm3fs26it24ta_winteam5/dashboard-view.fxml"));
-            if (controllerFactory != null) {
-                loader.setControllerFactory(controllerFactory);
+            switch (currentRole) {
+                case MITGLIED -> loadDashboardView("/ch/zhaw/zh/budget/pm3fs26it24ta_winteam5/mitglied-dashboard-view.fxml");
+                case KASSIERER -> loadDashboardView("/ch/zhaw/zh/budget/pm3fs26it24ta_winteam5/kassierer-dashboard-view.fxml");
+                case ADMIN -> loadDashboardView("/ch/zhaw/zh/budget/pm3fs26it24ta_winteam5/admin-dashboard-view.fxml");
+                case PRAESIDENT -> loadDashboardView("/ch/zhaw/zh/budget/pm3fs26it24ta_winteam5/praesident-dashboard-view.fxml");
             }
-            Node view = loader.load();
-            DashboardController dashboardController = loader.getController();
-            dashboardController.setMainController(this);
-            dashboardController.setUserContext(currentUsername, currentRole);
-            contentContainer.getChildren().clear();
-            contentContainer.getChildren().add(view);
         } catch (IOException e) {
             e.printStackTrace();
         }
+    }
+
+    private void loadDashboardView(String fxmlPath) throws IOException {
+        FXMLLoader loader = new FXMLLoader(getClass().getResource(fxmlPath));
+        if (controllerFactory != null) {
+            loader.setControllerFactory(controllerFactory);
+        }
+        Node view = loader.load();
+        Object controller = loader.getController();
+        if (controller instanceof DashboardController dashboardController) {
+            dashboardController.setMainController(this);
+            dashboardController.setUserContext(currentUsername, currentRole);
+        } else if (controller instanceof MemberDashboardController memberDashboardController) {
+            memberDashboardController.setMainController(this);
+            memberDashboardController.setUserContext(currentUsername, currentRole);
+        } else if (controller instanceof PresidentDashboardController presidentDashboardController) {
+            presidentDashboardController.setUserContext(currentUsername, currentRole);
+        }
+        if (controller instanceof Cancellable cancellable) {
+            cancellable.setOnCancel(this::loadDashboardView);
+        }
+        contentContainer.getChildren().clear();
+        contentContainer.getChildren().add(view);
     }
 
     @FXML
@@ -111,13 +129,7 @@ public class MainController {
     @FXML
     public void loadBudgetPlanOverviewView() {
         try {
-            FXMLLoader loader = new FXMLLoader(getClass().getResource(
-                    "/ch/zhaw/zh/budget/pm3fs26it24ta_winteam5/budget-plan-overview-view.fxml"));
-            if (controllerFactory != null) loader.setControllerFactory(controllerFactory);
-            contentContainer.getChildren().clear();
-            contentContainer.getChildren().add(loader.load());
-            BudgetPlanOverviewController controller = loader.getController();
-            controller.setOnCancel(this::loadDashboardView);
+            loadDashboardView("/ch/zhaw/zh/budget/pm3fs26it24ta_winteam5/praesident-dashboard-view.fxml");
         } catch (IOException e) {
             e.printStackTrace();
         }

@@ -22,26 +22,30 @@
 
     <Separator/>
 
-    <GridPane hgap="12" vgap="12">
-        <columnConstraints>
-            <ColumnConstraints minWidth="160" prefWidth="160"/>
-            <ColumnConstraints hgrow="ALWAYS" prefWidth="300"/>
-            <ColumnConstraints minWidth="160" prefWidth="160"/>
-            <ColumnConstraints hgrow="ALWAYS" prefWidth="300"/>
-        </columnConstraints>
+    <VBox spacing="10" styleClass="card budget-breakdown-card">
+        <Label text="Planinformationen" styleClass="card-title"/>
 
-        <Label text="Budgetname *" styleClass="form-label" GridPane.rowIndex="0" GridPane.columnIndex="0"/>
-        <TextField fx:id="planNameField" promptText="z.B. Budgetplan 2026" GridPane.rowIndex="0" GridPane.columnIndex="1" GridPane.columnSpan="3"/>
+        <GridPane hgap="12" vgap="12">
+            <columnConstraints>
+                <ColumnConstraints minWidth="160" prefWidth="160"/>
+                <ColumnConstraints hgrow="ALWAYS" prefWidth="300"/>
+                <ColumnConstraints minWidth="160" prefWidth="160"/>
+                <ColumnConstraints hgrow="ALWAYS" prefWidth="300"/>
+            </columnConstraints>
 
-        <Label text="Zeitraum von *" styleClass="form-label" GridPane.rowIndex="1" GridPane.columnIndex="0"/>
-        <DatePicker fx:id="startDateField" GridPane.rowIndex="1" GridPane.columnIndex="1"/>
+            <Label text="Budgetname *" styleClass="form-label" GridPane.rowIndex="0" GridPane.columnIndex="0"/>
+            <TextField fx:id="planNameField" promptText="z.B. Budgetplan 2026" GridPane.rowIndex="0" GridPane.columnIndex="1" GridPane.columnSpan="3"/>
 
-        <Label text="Zeitraum bis *" styleClass="form-label" GridPane.rowIndex="1" GridPane.columnIndex="2"/>
-        <DatePicker fx:id="endDateField" GridPane.rowIndex="1" GridPane.columnIndex="3"/>
+            <Label text="Zeitraum von *" styleClass="form-label" GridPane.rowIndex="1" GridPane.columnIndex="0"/>
+            <DatePicker fx:id="startDateField" GridPane.rowIndex="1" GridPane.columnIndex="1"/>
 
-        <Label text="Hinweis" styleClass="form-label" GridPane.rowIndex="2" GridPane.columnIndex="0"/>
-        <TextArea fx:id="noteArea" promptText="Optionaler Kommentar für den Präsidenten" prefRowCount="2" wrapText="true" GridPane.rowIndex="2" GridPane.columnIndex="1" GridPane.columnSpan="3"/>
-    </GridPane>
+            <Label text="Zeitraum bis *" styleClass="form-label" GridPane.rowIndex="1" GridPane.columnIndex="2"/>
+            <DatePicker fx:id="endDateField" GridPane.rowIndex="1" GridPane.columnIndex="3"/>
+
+            <Label text="Hinweis" styleClass="form-label" GridPane.rowIndex="2" GridPane.columnIndex="0"/>
+            <TextArea fx:id="noteArea" promptText="Optionaler Kommentar für den Präsidenten" prefRowCount="2" wrapText="true" GridPane.rowIndex="2" GridPane.columnIndex="1" GridPane.columnSpan="3"/>
+        </GridPane>
+    </VBox>
 
     <VBox spacing="8" styleClass="card budget-breakdown-card" VBox.vgrow="ALWAYS">
         <Label text="Kategorien-Aufschlüsselung" styleClass="card-title"/>

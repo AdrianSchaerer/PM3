@@ -55,6 +55,27 @@ public class BudgetPlanService {
         return budgetPlanRepository.findAll();
     }
 
+    public void approve(BudgetPlan plan, String reviewerUsername) {
+        if (plan.getStatus() != BudgetStatus.PENDING) {
+            throw new IllegalStateException("Nur ausstehende Budgetpläne können genehmigt werden.");
+        }
+        plan.setStatus(BudgetStatus.APPROVED);
+        budgetPlanRepository.save(plan);
+        LOG.info("Budgetplan '" + plan.getTitle() + "' von " + reviewerUsername + " genehmigt.");
+    }
+
+    public void reject(BudgetPlan plan, String reviewerUsername, String comment) {
+        if (comment == null || comment.isBlank()) {
+            throw new IllegalArgumentException("Ein Kommentar ist bei Ablehnung obligatorisch.");
+        }
+        if (plan.getStatus() != BudgetStatus.PENDING) {
+            throw new IllegalStateException("Nur ausstehende Budgetpläne können abgelehnt werden.");
+        }
+        plan.setStatus(BudgetStatus.REJECTED);
+        budgetPlanRepository.save(plan);
+        LOG.info("Budgetplan '" + plan.getTitle() + "' von " + reviewerUsername + " abgelehnt: " + comment.trim());
+    }
+
     private void validate(BudgetPlan plan) {
         if (plan.getTitle() == null || plan.getTitle().isBlank()) {
             throw new IllegalArgumentException("Titel darf nicht leer sein.");
