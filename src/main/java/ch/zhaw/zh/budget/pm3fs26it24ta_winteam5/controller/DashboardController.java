@@ -58,7 +58,6 @@ public class DashboardController implements Initializable {
     @FXML private Button expenseButton;
     @FXML private Button incomeButton;
     @FXML private Button csvImportButton;
-    @FXML private Button budgetButton;
     @FXML private Button budgetPlanButton;
     @FXML private Button categoryButton;
     @FXML private Button budgetOverviewButton;
@@ -135,13 +134,6 @@ public class DashboardController implements Initializable {
     private void onLoadIncomeView() {
         if (mainController != null) {
             mainController.loadIncomeView();
-        }
-    }
-
-    @FXML
-    private void onOpenBudgetDialog() {
-        if (mainController != null) {
-            mainController.openBudgetDialog();
         }
     }
 
@@ -405,14 +397,6 @@ public class DashboardController implements Initializable {
             incomeButton.setDisable(!allowed);
             incomeButton.setVisible(true);
             incomeButton.setManaged(true);
-        }
-
-        if (budgetButton != null) {
-            boolean allowed = userRole == UserRole.KASSIERER
-                    || userRole == UserRole.ADMIN;
-            budgetButton.setDisable(!allowed);
-            budgetButton.setVisible(true);
-            budgetButton.setManaged(true);
         }
 
         if (csvImportButton != null) {
