@@ -84,14 +84,15 @@
                     </graphic>
                 </Button>
 
-                <Button text="CSV importieren"
-                        onAction="#onCsvImport"
-                        styleClass="action-btn action-btn-dark"
-                        HBox.hgrow="ALWAYS"
-                        maxWidth="Infinity"
-                        contentDisplay="TOP">
+          <Button fx:id="csvImportButton"
+                    text="CSV importieren"
+                    onAction="#onCsvImport"
+                    styleClass="action-btn action-btn-dark"
+                    HBox.hgrow="ALWAYS"
+                    maxWidth="Infinity"
+                    contentDisplay="TOP">
                     <graphic>
-                        <Label text="⬆" styleClass="action-btn-icon"/>
+                        <Label text="⬆" styleClass="action-btn-icon" />
                     </graphic>
                 </Button>
 
