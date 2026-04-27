@@ -14,7 +14,7 @@
         <Insets top="24" right="24" bottom="24" left="24"/>
     </padding>
 
-    <Label text="Budgetplan erfassen"
+    <Label fx:id="viewTitleLabel" text="Budgetplan erfassen"
            style="-fx-font-size: 22px; -fx-font-weight: bold; -fx-text-fill: #2c3e50;"/>
 
     <Label text="Pflichtfelder sind mit * markiert."
@@ -107,7 +107,7 @@
 
     <!-- Aktionsbuttons -->
     <HBox spacing="10">
-        <Button text="Budgetplan einreichen"
+        <Button fx:id="submitButton" text="Budgetplan einreichen"
                 onAction="#onSubmitClicked"
                 defaultButton="true"
                 style="-fx-background-color: #2980b9; -fx-text-fill: white;

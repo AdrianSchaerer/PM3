@@ -67,12 +67,42 @@ public class MainController {
 
     @FXML
     public void loadExpenseView() {
-        loadView("/ch/zhaw/zh/budget/pm3fs26it24ta_winteam5/expense-view.fxml");
+        loadExpenseView(null);
+    }
+
+    public void loadExpenseView(String planId) {
+        try {
+            FXMLLoader loader = new FXMLLoader(getClass().getResource(
+                    "/ch/zhaw/zh/budget/pm3fs26it24ta_winteam5/expense-view.fxml"));
+            if (controllerFactory != null) loader.setControllerFactory(controllerFactory);
+            contentContainer.getChildren().clear();
+            contentContainer.getChildren().add(loader.load());
+            ExpenseController controller = loader.getController();
+            controller.setOnCancel(this::loadDashboardView);
+            if (planId != null) controller.preselectPlan(planId);
+        } catch (IOException e) {
+            e.printStackTrace();
+        }
     }
 
     @FXML
     public void loadIncomeView() {
-        loadView("/ch/zhaw/zh/budget/pm3fs26it24ta_winteam5/income-view.fxml");
+        loadIncomeView(null);
+    }
+
+    public void loadIncomeView(String planId) {
+        try {
+            FXMLLoader loader = new FXMLLoader(getClass().getResource(
+                    "/ch/zhaw/zh/budget/pm3fs26it24ta_winteam5/income-view.fxml"));
+            if (controllerFactory != null) loader.setControllerFactory(controllerFactory);
+            contentContainer.getChildren().clear();
+            contentContainer.getChildren().add(loader.load());
+            IncomeController controller = loader.getController();
+            controller.setOnCancel(this::loadDashboardView);
+            if (planId != null) controller.preselectPlan(planId);
+        } catch (IOException e) {
+            e.printStackTrace();
+        }
     }
 
     @FXML

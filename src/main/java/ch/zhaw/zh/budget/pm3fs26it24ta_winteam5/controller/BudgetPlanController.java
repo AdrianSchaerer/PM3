@@ -34,6 +34,8 @@ import java.util.ResourceBundle;
  */
 public class BudgetPlanController implements Cancellable, Initializable {
 
+    @FXML private Label viewTitleLabel;
+    @FXML private Button submitButton;
     @FXML private TextField titleField;
     @FXML private TextField eventField;
     @FXML private DatePicker startDatePicker;
@@ -119,10 +121,9 @@ public class BudgetPlanController implements Cancellable, Initializable {
         LocalDate start = startDatePicker.getValue();
         LocalDate end = endDatePicker.getValue();
 
-        BudgetPlan plan = new BudgetPlan(title, event, start, end);
-        plan.setPositions(List.copyOf(positions));
-
         try {
+            BudgetPlan plan = new BudgetPlan(title, event, start, end);
+            plan.setPositions(List.copyOf(positions));
             budgetPlanService.submit(plan, currentUsername);
             showSuccess("Budgetplan wurde eingereicht. Präsident wurde benachrichtigt.");
             resetForm();

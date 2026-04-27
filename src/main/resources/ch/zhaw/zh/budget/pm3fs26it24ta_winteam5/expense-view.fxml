@@ -97,7 +97,7 @@
                 <TableView fx:constant="CONSTRAINED_RESIZE_POLICY"/>
             </columnResizePolicy>
             <columns>
-                <TableColumn fx:id="amountColumn"      text="Betrag (CHF)"  minWidth="110"/>
+                <TableColumn fx:id="amountColumn"      text="Betrag (CHF)"  minWidth="110" styleClass="amount-column"/>
                 <TableColumn fx:id="dateColumn"         text="Datum"          minWidth="100"/>
                 <TableColumn fx:id="categoryColumn"     text="Kategorie"      minWidth="110"/>
                 <TableColumn fx:id="projectColumn"      text="Projekt/Event"  minWidth="150"/>
