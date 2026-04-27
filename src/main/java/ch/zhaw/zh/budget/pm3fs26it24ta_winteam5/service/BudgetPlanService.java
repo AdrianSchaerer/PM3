@@ -6,6 +6,8 @@ import ch.zhaw.zh.budget.pm3fs26it24ta_winteam5.model.BudgetPlan;
 import ch.zhaw.zh.budget.pm3fs26it24ta_winteam5.model.BudgetPlanSubmission;
 import ch.zhaw.zh.budget.pm3fs26it24ta_winteam5.model.BudgetPosition;
 import ch.zhaw.zh.budget.pm3fs26it24ta_winteam5.model.BudgetStatus;
+import ch.zhaw.zh.budget.pm3fs26it24ta_winteam5.model.Transaction;
+import ch.zhaw.zh.budget.pm3fs26it24ta_winteam5.model.TransactionType;
 import ch.zhaw.zh.budget.pm3fs26it24ta_winteam5.repository.BudgetPlanRepository;
 
 import java.time.LocalDate;
@@ -14,10 +16,11 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.logging.Logger;
 
 /**
- * Business logic for budget plan submission (UC-05).
+ * Business logic for budget plan submission (UC-05) and budget monitoring.
  *
  * <p>Validates the plan, sets status to {@link BudgetStatus#PENDING}, persists it,
  * and triggers a notification to the president.</p>
@@ -31,9 +34,11 @@ public class BudgetPlanService {
     private static final Logger LOG = Logger.getLogger(BudgetPlanService.class.getName());
 
     private final BudgetPlanRepository budgetPlanRepository;
+    private final TransactionService transactionService;
 
-    public BudgetPlanService(BudgetPlanRepository budgetPlanRepository) {
+    public BudgetPlanService(BudgetPlanRepository budgetPlanRepository, TransactionService transactionService) {
         this.budgetPlanRepository = budgetPlanRepository;
+        this.transactionService = transactionService;
     }
 
     /**
@@ -113,7 +118,25 @@ public class BudgetPlanService {
      * @return a BudgetPlanSubmission with the current period and empty allocations if no active plan exists
      */
     public BudgetPlanSubmission getActivePlan() {
-        // For now, return a new empty submission for the current month
+        // Find approved plan for current date, or the latest pending plan
+        Optional<BudgetPlan> activePlan = getCurrentlyActivePlan();
+        
+        if (activePlan.isPresent()) {
+            BudgetPlan plan = activePlan.get();
+            Map<String, Double> allocations = new HashMap<>();
+            for (BudgetPosition pos : plan.getPositions()) {
+                allocations.put(pos.getCategory(), pos.getTargetAmount());
+            }
+            return new BudgetPlanSubmission(
+                    plan.getTitle(),
+                    plan.getStartDate(),
+                    plan.getEndDate(),
+                    "",
+                    java.time.LocalDateTime.now(),
+                    allocations
+            );
+        }
+
         LocalDate startDate = LocalDate.now().withDayOfMonth(1);
         LocalDate endDate = startDate.withDayOfMonth(startDate.lengthOfMonth());
         return new BudgetPlanSubmission(
@@ -124,6 +147,25 @@ public class BudgetPlanService {
                 java.time.LocalDateTime.now(),
                 new HashMap<>()
         );
+    }
+
+    private Optional<BudgetPlan> getCurrentlyActivePlan() {
+        List<BudgetPlan> allPlans = loadAll();
+        LocalDate now = LocalDate.now();
+        
+        // First priority: Approved plan covering today
+        Optional<BudgetPlan> approved = allPlans.stream()
+                .filter(p -> p.getStatus() == BudgetStatus.APPROVED)
+                .filter(p -> (p.getStartDate().isBefore(now) || p.getStartDate().isEqual(now)) 
+                          && (p.getEndDate().isAfter(now) || p.getEndDate().isEqual(now)))
+                .findFirst();
+        
+        if (approved.isPresent()) return approved;
+
+        // Second priority: Most recent pending plan
+        return allPlans.stream()
+                .filter(p -> p.getStatus() == BudgetStatus.PENDING)
+                .findFirst();
     }
 
     /**
@@ -156,37 +198,40 @@ public class BudgetPlanService {
      * @return a snapshot containing KPIs and category progress bars
      */
     public BudgetDashboardSnapshot buildDashboardSnapshot() {
-        List<BudgetPlan> allPlans = loadAll();
+        Optional<BudgetPlan> activePlanOpt = getCurrentlyActivePlan();
 
-        // Find the most recent PENDING plan
-        BudgetPlan activePlan = allPlans.stream()
-            .filter(p -> p.getStatus() == BudgetStatus.PENDING)
-            .findFirst()
-            .orElse(null);
-
-        if (activePlan == null) {
-            // No active plan, return empty snapshot
+        if (activePlanOpt.isEmpty()) {
             return new BudgetDashboardSnapshot(
                     "Kein Budgetplan aktiv",
                     "",
                     0.0,
                     0.0,
                     0.0,
-                    0,
+                    (int) loadAll().stream().filter(p -> p.getStatus() == BudgetStatus.PENDING).count(),
                     List.of()
             );
         }
 
+        BudgetPlan activePlan = activePlanOpt.get();
         double totalBudget = activePlan.computeTotal();
-        int openRequests = (int) allPlans.stream()
-            .filter(p -> p.getStatus() == BudgetStatus.PENDING)
-            .count();
+        
+        // Calculate actual spending from transactions within the plan's period
+        List<Transaction> allTransactions = transactionService.loadAll();
+        Map<String, Double> spendingByCategory = new HashMap<>();
+        
+        for (Transaction t : allTransactions) {
+            if (t.getType() == TransactionType.EXPENSE && isWithinPlan(t, activePlan)) {
+                spendingByCategory.merge(t.getCategory(), t.getAmount(), Double::sum);
+            }
+        }
+
+        double totalSpent = spendingByCategory.values().stream().mapToDouble(Double::doubleValue).sum();
 
         // Build category progress list
         List<BudgetCategoryProgress> progresses = new ArrayList<>();
         for (BudgetPosition position : activePlan.getPositions()) {
             double plannedAmount = position.getTargetAmount();
-            double actualAmount = 0.0; // Would need TransactionService to calculate this
+            double actualAmount = spendingByCategory.getOrDefault(position.getCategory(), 0.0);
 
             progresses.add(new BudgetCategoryProgress(
                     position.getCategory(),
@@ -199,10 +244,59 @@ public class BudgetPlanService {
                 activePlan.getTitle(),
                 activePlan.getStartDate().format(java.time.format.DateTimeFormatter.ofPattern("MM/yyyy")),
                 totalBudget,
-                0.0, // Total spent would be calculated from transactions
-                totalBudget, // Available = Total - Spent
-                openRequests,
+                totalSpent,
+                totalBudget - totalSpent,
+                (int) loadAll().stream().filter(p -> p.getStatus() == BudgetStatus.PENDING).count(),
                 progresses
         );
+    }
+
+    private boolean isWithinPlan(Transaction t, BudgetPlan plan) {
+        LocalDate d = t.getDate();
+        return (d.isAfter(plan.getStartDate()) || d.isEqual(plan.getStartDate()))
+                && (d.isBefore(plan.getEndDate()) || d.isEqual(plan.getEndDate()));
+    }
+
+    /**
+     * Checks if adding an expense will exceed the budget for a category.
+     *
+     * @param category the category to check
+     * @param newAmount the additional amount to add
+     * @return an Optional message if the budget is reached or exceeded, empty otherwise
+     */
+    public Optional<String> checkBudgetThreshold(String category, double newAmount) {
+        Optional<BudgetPlan> activePlanOpt = getCurrentlyActivePlan();
+        if (activePlanOpt.isEmpty()) return Optional.empty();
+        
+        BudgetPlan plan = activePlanOpt.get();
+        Optional<BudgetPosition> positionOpt = plan.getPositions().stream()
+                .filter(p -> p.getCategory().equalsIgnoreCase(category))
+                .findFirst();
+        
+        if (positionOpt.isEmpty()) return Optional.empty();
+        
+        double planned = positionOpt.get().getTargetAmount();
+        
+        // Calculate current spending for this category in this plan
+        double currentSpent = transactionService.loadAll().stream()
+                .filter(t -> t.getType() == TransactionType.EXPENSE && isWithinPlan(t, plan))
+                .filter(t -> t.getCategory().equalsIgnoreCase(category))
+                .mapToDouble(Transaction::getAmount)
+                .sum();
+        
+        double totalWithNew = currentSpent + newAmount;
+        
+        if (totalWithNew > planned) {
+            return Optional.of(String.format(
+                "Achtung: Das Budget für die Kategorie '%s' wird überschritten! " +
+                "(Geplant: CHF %.2f, Aktuell: CHF %.2f, Neu: CHF %.2f)",
+                category, planned, currentSpent, totalWithNew));
+        } else if (totalWithNew == planned) {
+            return Optional.of(String.format(
+                "Info: Mit dieser Ausgabe ist das Budget für die Kategorie '%s' genau erreicht. " +
+                "(CHF %.2f)", category, planned));
+        }
+        
+        return Optional.empty();
     }
 }

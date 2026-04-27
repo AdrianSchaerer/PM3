@@ -85,26 +85,41 @@ public abstract class AbstractRepository<T extends BaseModel> {
     }
     
     /**
-     * Saves an entity to the CSV file.
+     * Saves an entity to the CSV file. If an entity with the same ID already exists,
+     * it is replaced (updated). Otherwise, it is appended.
      *
-     * @param entity the entity to save (must not be {@code null})
-     * @throws IllegalArgumentException if the entity is {@code null}
+     * @param entity the entity to save or update
      */
     public void save(T entity) {
         if (entity == null) {
             throw new IllegalArgumentException(entityName + " must not be null.");
         }
 
-        String line = serializeToCsv(entity);
+        List<T> all = findAll();
+        boolean found = false;
+        for (int i = 0; i < all.size(); i++) {
+            if (all.get(i).getId().equals(entity.getId())) {
+                all.set(i, entity);
+                found = true;
+                break;
+            }
+        }
 
-        try (BufferedWriter writer = Files.newBufferedWriter(
-                csvPath, StandardCharsets.UTF_8,
-                StandardOpenOption.APPEND, StandardOpenOption.CREATE)) {
-            writer.write(line);
-            writer.newLine();
-            logOperation("saved", entity);
-        } catch (IOException e) {
-            throw new UncheckedIOException(entityName + " could not be saved.", e);
+        if (found) {
+            rewriteAll(all);
+            logOperation("updated", entity);
+        } else {
+            // Append new entry
+            String line = serializeToCsv(entity);
+            try (BufferedWriter writer = Files.newBufferedWriter(
+                    csvPath, StandardCharsets.UTF_8,
+                    StandardOpenOption.APPEND, StandardOpenOption.CREATE)) {
+                writer.write(line);
+                writer.newLine();
+                logOperation("saved", entity);
+            } catch (IOException e) {
+                throw new UncheckedIOException(entityName + " could not be saved.", e);
+            }
         }
     }
 

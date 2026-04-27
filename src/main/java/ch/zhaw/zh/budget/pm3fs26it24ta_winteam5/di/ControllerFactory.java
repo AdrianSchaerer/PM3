@@ -88,7 +88,9 @@ public class ControllerFactory implements Callback<Class<?>, Object> {
         }
 
         if (controllerClass == ExpenseController.class) {
-            return new ExpenseController(serviceContainer.getTransactionService());
+            return new ExpenseController(
+                    serviceContainer.getTransactionService(),
+                    serviceContainer.getBudgetPlanService());
         }
 
         if (controllerClass == IncomeController.class) {

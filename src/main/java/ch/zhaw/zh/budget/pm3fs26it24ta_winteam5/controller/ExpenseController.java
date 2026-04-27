@@ -8,10 +8,12 @@ import java.util.ResourceBundle;
 
 import ch.zhaw.zh.budget.pm3fs26it24ta_winteam5.model.Transaction;
 import ch.zhaw.zh.budget.pm3fs26it24ta_winteam5.model.TransactionType;
+import ch.zhaw.zh.budget.pm3fs26it24ta_winteam5.service.BudgetPlanService;
 import ch.zhaw.zh.budget.pm3fs26it24ta_winteam5.service.TransactionService;
 import javafx.collections.FXCollections;
 import javafx.fxml.FXML;
 import javafx.fxml.Initializable;
+import javafx.scene.control.Alert;
 import javafx.scene.control.ComboBox;
 import javafx.scene.control.DatePicker;
 import javafx.scene.control.Label;
@@ -101,6 +103,7 @@ public class ExpenseController implements Initializable, Cancellable {
     // -------------------------------------------------------------------------
 
     private final TransactionService transactionService;
+    private final BudgetPlanService  budgetPlanService;
 
     private Runnable onCancel;
 
@@ -117,9 +120,11 @@ public class ExpenseController implements Initializable, Cancellable {
      * Constructor for dependency injection.
      *
      * @param transactionService the service to handle transaction persistence
+     * @param budgetPlanService  the service to handle budget monitoring
      */
-    public ExpenseController(TransactionService transactionService) {
+    public ExpenseController(TransactionService transactionService, BudgetPlanService budgetPlanService) {
         this.transactionService = transactionService;
+        this.budgetPlanService = budgetPlanService;
     }
 
     // -------------------------------------------------------------------------
@@ -163,6 +168,15 @@ public class ExpenseController implements Initializable, Cancellable {
         LocalDate date = datePicker.getValue();
         String category = categoryCombo.getValue();
         String description = descriptionField.getText().trim();
+
+        // Check if budget is reached or exceeded
+        budgetPlanService.checkBudgetThreshold(category, amount).ifPresent(message -> {
+            Alert alert = new Alert(Alert.AlertType.WARNING);
+            alert.setTitle("Budget-Warnung");
+            alert.setHeaderText("Budgetlimit erreicht");
+            alert.setContentText(message);
+            alert.showAndWait();
+        });
 
         Transaction transaction = new Transaction(
                 amount, date, category, description,

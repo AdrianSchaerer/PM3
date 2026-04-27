@@ -44,7 +44,7 @@ public class ServiceContainer {
 
         this.transactionService = new TransactionService(transactionRepository);
         this.categoryService = new CategoryService(categoryRepository);
-        this.budgetPlanService = new BudgetPlanService(budgetPlanRepository);
+        this.budgetPlanService = new BudgetPlanService(budgetPlanRepository, transactionService);
         this.authService = new AuthService();
     }
     
