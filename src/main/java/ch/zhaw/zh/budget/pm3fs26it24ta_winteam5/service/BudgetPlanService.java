@@ -212,6 +212,42 @@ public class BudgetPlanService {
         );
     }
 
+    public BudgetDashboardSnapshot buildDashboardSnapshotForPlan(BudgetPlan plan, List<Transaction> allTransactions) {
+        int openRequests = (int) loadAll().stream()
+                .filter(p -> p.getStatus() == BudgetStatus.PENDING)
+                .count();
+
+        final String planId = plan.getId();
+        List<Transaction> planExpenses = allTransactions.stream()
+                .filter(t -> t.getType() == TransactionType.EXPENSE
+                        && planId.equals(t.getBudgetPlanId()))
+                .toList();
+
+        double totalBudget = plan.computeTotal();
+        double totalSpent  = planExpenses.stream().mapToDouble(Transaction::getAmount).sum();
+        double available   = totalBudget - totalSpent;
+
+        List<BudgetCategoryProgress> progresses = new ArrayList<>();
+        for (BudgetPosition position : plan.getPositions()) {
+            double actual = planExpenses.stream()
+                    .filter(t -> t.getCategory().equals(position.getCategory()))
+                    .mapToDouble(Transaction::getAmount)
+                    .sum();
+            progresses.add(new BudgetCategoryProgress(
+                    position.getCategory(), position.getTargetAmount(), actual));
+        }
+
+        return new BudgetDashboardSnapshot(
+                plan.getTitle(),
+                plan.getStartDate().format(java.time.format.DateTimeFormatter.ofPattern("MM/yyyy")),
+                totalBudget,
+                totalSpent,
+                available,
+                openRequests,
+                progresses
+        );
+    }
+
     private void validate(BudgetPlan plan) {
         if (plan.getTitle() == null || plan.getTitle().isBlank()) {
             throw new IllegalArgumentException("Titel darf nicht leer sein.");

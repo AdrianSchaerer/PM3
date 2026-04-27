@@ -125,6 +125,12 @@ public class IncomeController implements Initializable, Cancellable {
 
     private Runnable onCancel;
 
+    public void preselectPlan(String planId) {
+        if (planId == null || planId.isBlank()) return;
+        String display = planIdToDisplay.get(planId);
+        if (display != null) projectCombo.setValue(display);
+    }
+
     @Override
     public void setOnCancel(Runnable onCancel) {
         this.onCancel = onCancel;

@@ -356,14 +356,22 @@
     -fx-background-color: #dbeafe;
 }
 
-.dashboard-table .table-row-cell:hover .table-cell {
-    -fx-text-fill: #111827;
+.dashboard-table .table-row-cell:selected {
+    -fx-background-color: #cbd5e1;
+}
+
+.dashboard-table:focused .table-row-cell:selected {
+    -fx-background-color: #3b82f6;
 }
 
 .dashboard-table .table-cell {
     -fx-padding: 10 4;
     -fx-border-color: transparent;
     -fx-text-fill: #111827;
+}
+
+.dashboard-table:focused .table-row-cell:selected .table-cell {
+    -fx-text-fill: white;
 }
 
 /* ===== General Buttons ===== */
@@ -469,6 +477,17 @@
     -fx-background-color: #f9fafb;
     -fx-text-fill: #374151;
     -fx-font-weight: bold;
+    -fx-alignment: CENTER_LEFT;
+}
+
+.table-view .column-header .label {
+    -fx-alignment: CENTER_LEFT;
+    -fx-text-fill: #374151;
+    -fx-font-weight: bold;
+}
+
+.amount-column .label {
+    -fx-alignment: CENTER_RIGHT;
 }
 
 .table-view .table-row-cell {
@@ -487,10 +506,18 @@
     -fx-background-color: #dbeafe;
 }
 
+.table-view .table-row-cell:selected {
+    -fx-background-color: #cbd5e1;
+}
+
+.table-view:focused .table-row-cell:selected {
+    -fx-background-color: #3b82f6;
+}
+
 .table-view .table-cell {
     -fx-text-fill: #111827;
 }
 
-.table-view .table-row-cell:selected .table-cell {
+.table-view:focused .table-row-cell:selected .table-cell {
     -fx-text-fill: white;
 }

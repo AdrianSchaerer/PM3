@@ -27,6 +27,7 @@ import javafx.fxml.Initializable;
 import javafx.geometry.Pos;
 import javafx.scene.control.Alert;
 import javafx.scene.control.Button;
+import javafx.scene.control.ComboBox;
 import javafx.scene.control.Label;
 import javafx.scene.control.ProgressBar;
 import javafx.scene.control.TableCell;
@@ -40,6 +41,9 @@ import javafx.scene.layout.Region;
 import javafx.scene.layout.VBox;
 import javafx.stage.FileChooser;
 import javafx.stage.Window;
+import javafx.util.StringConverter;
+
+import ch.zhaw.zh.budget.pm3fs26it24ta_winteam5.model.BudgetStatus;
 
 /**
  * Controller for the main dashboard view.
@@ -60,6 +64,7 @@ public class DashboardController implements Initializable {
     @FXML private Button csvImportButton;
     @FXML private Button budgetPlanButton;
     @FXML private Button categoryButton;
+    @FXML private ComboBox<BudgetPlan> planSelectorCombo;
     @FXML private Button budgetOverviewButton;
     @FXML private FlowPane kpiCardsPane;
     @FXML private VBox budgetRowsContainer;
@@ -126,15 +131,20 @@ public class DashboardController implements Initializable {
     @FXML
     private void onLoadExpenseView() {
         if (mainController != null) {
-            mainController.loadExpenseView();
+            mainController.loadExpenseView(selectedPlanId());
         }
     }
 
     @FXML
     private void onLoadIncomeView() {
         if (mainController != null) {
-            mainController.loadIncomeView();
+            mainController.loadIncomeView(selectedPlanId());
         }
+    }
+
+    private String selectedPlanId() {
+        BudgetPlan selected = planSelectorCombo != null ? planSelectorCombo.getValue() : null;
+        return selected != null ? selected.getId() : null;
     }
 
     @FXML
@@ -167,6 +177,40 @@ public class DashboardController implements Initializable {
         if (mainController != null) {
             mainController.loadBudgetPlanView();
         }
+    }
+
+    private void initPlanSelector() {
+        if (planSelectorCombo == null) return;
+
+        List<BudgetPlan> plans = budgetPlanService.loadAll();
+        if (plans.isEmpty()) return;
+
+        planSelectorCombo.setConverter(new StringConverter<>() {
+            @Override
+            public String toString(BudgetPlan p) {
+                if (p == null) return "";
+                String status = switch (p.getStatus()) {
+                    case PENDING  -> "ausstehend";
+                    case REJECTED -> "abgelehnt";
+                    case APPROVED -> "genehmigt";
+                };
+                return p.getTitle() + " (" + status + ")";
+            }
+            @Override
+            public BudgetPlan fromString(String s) { return null; }
+        });
+
+        planSelectorCombo.setItems(FXCollections.observableArrayList(plans));
+
+        // Vorauswahl: zuletzt genehmigter Plan (wie die bisherige Logik)
+        plans.stream()
+                .filter(p -> p.getStatus() == BudgetStatus.APPROVED)
+                .max(Comparator.comparing(BudgetPlan::getStartDate))
+                .ifPresent(p -> planSelectorCombo.setValue(p));
+
+        planSelectorCombo.valueProperty().addListener((obs, oldVal, newVal) -> {
+            if (newVal != null) refreshBudgetOverviewForPlan(newVal);
+        });
     }
 
     @FXML
@@ -244,6 +288,7 @@ public class DashboardController implements Initializable {
         loadPlanIndex();
         loadTransactions();
         refreshBudgetOverview();
+        initPlanSelector();
     }
 
     private void refreshBudgetOverview() {
@@ -259,6 +304,40 @@ public class DashboardController implements Initializable {
                         "Gesamtbudget",
                         formatCurrency(snapshot.totalBudget()),
                         "Aktiver Budgetplan: " + snapshot.planName(),
+                        "kpi-card-budget"
+                ),
+                createKpiCard(
+                        "Verfügbar",
+                        formatCurrency(snapshot.availableBudget()),
+                        "Budget nach aktuellen Ausgaben",
+                        snapshot.availableBudget() < 0 ? "kpi-card-danger" : "kpi-card-success"
+                ),
+                createKpiCard(
+                        "Offene Anträge",
+                        Integer.toString(snapshot.openRequests()),
+                        "Aktuell wartende Budgetpläne",
+                        "kpi-card-warning"
+                )
+        );
+
+        budgetRowsContainer.getChildren().setAll(
+                snapshot.categoryProgresses().stream()
+                        .map(this::createProgressRow)
+                        .toList()
+        );
+    }
+
+    private void refreshBudgetOverviewForPlan(BudgetPlan plan) {
+        if (kpiCardsPane == null || budgetRowsContainer == null) return;
+
+        BudgetDashboardSnapshot snapshot = budgetPlanService.buildDashboardSnapshotForPlan(
+                plan, transactionService.loadAll());
+
+        kpiCardsPane.getChildren().setAll(
+                createKpiCard(
+                        "Gesamtbudget",
+                        formatCurrency(snapshot.totalBudget()),
+                        "Budgetplan: " + snapshot.planName(),
                         "kpi-card-budget"
                 ),
                 createKpiCard(

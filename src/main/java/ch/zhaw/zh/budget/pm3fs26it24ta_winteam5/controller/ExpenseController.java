@@ -80,7 +80,12 @@ public class ExpenseController implements Initializable, Cancellable {
         this.budgetPlanService  = budgetPlanService;
     }
 
-    @Override
+    public void preselectPlan(String planId) {
+        if (planId == null || planId.isBlank()) return;
+        String display = planIdToDisplay.get(planId);
+        if (display != null) projectCombo.setValue(display);
+    }
+
     public void setOnCancel(Runnable onCancel) {
         this.onCancel = onCancel;
     }
