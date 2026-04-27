@@ -314,44 +314,6 @@
     -fx-font-weight: bold;
 }
 
-/* ===== Budget Dialog ===== */
-.budget-dialog-root {
-    -fx-background-color: #f3f4f6;
-}
-
-.dialog-header {
-    -fx-padding: 0 0 2 0;
-}
-
-.form-label {
-    -fx-font-weight: bold;
-    -fx-text-fill: #111827;
-}
-
-.currency-suffix-label {
-    -fx-font-size: 13px;
-    -fx-font-weight: bold;
-    -fx-text-fill: #374151;
-}
-
-.budget-breakdown-card {
-    -fx-padding: 16;
-}
-
-.secondary-button {
-    -fx-background-color: transparent;
-    -fx-border-color: #d1d5db;
-    -fx-border-width: 1;
-    -fx-border-radius: 4;
-    -fx-background-radius: 4;
-    -fx-text-fill: #374151;
-    -fx-font-weight: bold;
-}
-
-.secondary-button:hover {
-    -fx-background-color: #f9fafb;
-}
-
 /* ===== Dashboard Table ===== */
 .dashboard-table {
     -fx-font-size: 13px;
@@ -377,14 +339,25 @@
 }
 
 .dashboard-table .table-row-cell {
-    -fx-background-color: white;
     -fx-border-color: transparent transparent #f3f4f6 transparent;
     -fx-border-width: 0 0 1 0;
     -fx-padding: 0;
 }
 
+.dashboard-table .table-row-cell:even {
+    -fx-background-color: #ffffff;
+}
+
+.dashboard-table .table-row-cell:odd {
+    -fx-background-color: #f1f5f9;
+}
+
 .dashboard-table .table-row-cell:hover {
-    -fx-background-color: #f9fafb;
+    -fx-background-color: #dbeafe;
+}
+
+.dashboard-table .table-row-cell:hover .table-cell {
+    -fx-text-fill: #111827;
 }
 
 .dashboard-table .table-cell {
@@ -502,6 +475,22 @@
     -fx-padding: 8;
 }
 
+.table-view .table-row-cell:even {
+    -fx-background-color: #ffffff;
+}
+
+.table-view .table-row-cell:odd {
+    -fx-background-color: #f1f5f9;
+}
+
 .table-view .table-row-cell:hover {
-    -fx-background-color: #f9fafb;
+    -fx-background-color: #dbeafe;
+}
+
+.table-view .table-cell {
+    -fx-text-fill: #111827;
+}
+
+.table-view .table-row-cell:selected .table-cell {
+    -fx-text-fill: white;
 }
