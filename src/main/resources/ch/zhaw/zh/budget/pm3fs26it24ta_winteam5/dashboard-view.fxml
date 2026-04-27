@@ -72,18 +72,6 @@
                     </graphic>
                 </Button>
 
-                <Button fx:id="budgetButton"
-                        text="Budget einreichen"
-                        onAction="#onOpenBudgetDialog"
-                        styleClass="action-btn action-btn-orange"
-                        HBox.hgrow="ALWAYS"
-                        maxWidth="Infinity"
-                        contentDisplay="TOP">
-                    <graphic>
-                        <Label text="⧉" styleClass="action-btn-icon"/>
-                    </graphic>
-                </Button>
-
           <Button fx:id="csvImportButton"
                     text="CSV importieren"
                     onAction="#onCsvImport"
