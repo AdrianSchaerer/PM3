@@ -249,9 +249,9 @@ class BudgetPlanServiceTest {
 
     @Test
     void buildDashboardSnapshot_noPendingPlan_returnsEmptySnapshot() {
-        BudgetDashboardSnapshot snapshot = service.buildDashboardSnapshot();
+        BudgetDashboardSnapshot snapshot = service.buildDashboardSnapshot(List.of());
 
-        assertEquals("Kein Budgetplan aktiv", snapshot.planName());
+        assertEquals("Kein genehmigter Budgetplan", snapshot.planName());
         assertEquals("", snapshot.period());
         assertEquals(0.0, snapshot.totalBudget(), 0.001);
         assertEquals(0.0, snapshot.totalSpent(), 0.001);
@@ -266,16 +266,17 @@ class BudgetPlanServiceTest {
                 new BudgetPosition("Events", 500.0),
                 new BudgetPosition("Material", 200.0));
 
+        plan.setStatus(BudgetStatus.APPROVED);
         repo.savedPlans.add(plan);
 
-        BudgetDashboardSnapshot snapshot = service.buildDashboardSnapshot();
+        BudgetDashboardSnapshot snapshot = service.buildDashboardSnapshot(List.of());
 
         assertEquals("Sommerfest", snapshot.planName());
         assertEquals(TODAY.format(java.time.format.DateTimeFormatter.ofPattern("MM/yyyy")), snapshot.period());
         assertEquals(700.0, snapshot.totalBudget(), 0.001);
         assertEquals(0.0, snapshot.totalSpent(), 0.001);
         assertEquals(700.0, snapshot.availableBudget(), 0.001);
-        assertEquals(1, snapshot.openRequests());
+        assertEquals(0, snapshot.openRequests());
         assertEquals(2, snapshot.categoryProgresses().size());
         assertEquals("Events", snapshot.categoryProgresses().get(0).category());
         assertEquals(500.0, snapshot.categoryProgresses().get(0).plannedAmount(), 0.001);
