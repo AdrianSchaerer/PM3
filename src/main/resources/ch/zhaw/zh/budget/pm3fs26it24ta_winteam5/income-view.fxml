@@ -66,12 +66,13 @@
                   maxWidth="Infinity"
                   GridPane.rowIndex="3" GridPane.columnIndex="1"/>
 
-        <!-- Event / Projekt-Zuordnung -->
-        <Label text="Event / Projekt"
+        <!-- Projekt -->
+        <Label text="Projekt (Budgetplan) *"
+               style="-fx-font-weight: bold;"
                GridPane.rowIndex="4" GridPane.columnIndex="0"/>
-        <TextField fx:id="eventProjectField"
-                   promptText="Optional: z.B. Vereinsfest 2026"
-                   GridPane.rowIndex="4" GridPane.columnIndex="1"/>
+        <ComboBox fx:id="projectCombo"
+                  maxWidth="Infinity"
+                  GridPane.rowIndex="4" GridPane.columnIndex="1"/>
     </GridPane>
 
     <!-- ===== Statusmeldung (Fehler / Erfolg) ===== -->

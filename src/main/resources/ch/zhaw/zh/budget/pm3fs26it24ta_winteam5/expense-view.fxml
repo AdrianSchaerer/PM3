@@ -59,12 +59,20 @@
                   maxWidth="Infinity"
                   GridPane.rowIndex="2" GridPane.columnIndex="1"/>
 
+        <!-- Projekt -->
+        <Label text="Projekt (Budgetplan) *"
+               style="-fx-font-weight: bold;"
+               GridPane.rowIndex="3" GridPane.columnIndex="0"/>
+        <ComboBox fx:id="projectCombo"
+                  maxWidth="Infinity"
+                  GridPane.rowIndex="3" GridPane.columnIndex="1"/>
+
         <!-- Beschreibung -->
         <Label text="Beschreibung"
-               GridPane.rowIndex="3" GridPane.columnIndex="0"/>
+               GridPane.rowIndex="4" GridPane.columnIndex="0"/>
         <TextField fx:id="descriptionField"
                    promptText="Optional: Kurze Beschreibung der Ausgabe"
-                   GridPane.rowIndex="3" GridPane.columnIndex="1"/>
+                   GridPane.rowIndex="4" GridPane.columnIndex="1"/>
     </GridPane>
 
     <!-- ===== Statusmeldung (Fehler / Erfolg) ===== -->
