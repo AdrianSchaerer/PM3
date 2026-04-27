@@ -1,5 +1,6 @@
 package ch.zhaw.zh.budget.pm3fs26it24ta_winteam5.service;
 
+import java.time.LocalDate;
 import java.util.List;
 
 import ch.zhaw.zh.budget.pm3fs26it24ta_winteam5.model.Transaction;
@@ -96,6 +97,36 @@ public class TransactionService {
      */
     public Transaction findById(String id) {
         return repository.findById(id);
+    }
+
+    /**
+     * Calculates the current club balance (Income - Expenses).
+     *
+     * @return current balance in CHF
+     */
+    public double getCurrentBalance() {
+        List<Transaction> all = loadAll();
+        double balance = 0.0;
+        for (Transaction t : all) {
+            if (t.getType() == TransactionType.INCOME) {
+                balance += t.getAmount();
+            } else {
+                balance -= t.getAmount();
+            }
+        }
+        return balance;
+    }
+
+    /**
+     * Gets the total count of transactions for the current year.
+     *
+     * @return count of transactions in current year
+     */
+    public int getYearlyTransactionCount() {
+        int currentYear = LocalDate.now().getYear();
+        return (int) loadAll().stream()
+                .filter(t -> t.getDate() != null && t.getDate().getYear() == currentYear)
+                .count();
     }
 
     /**

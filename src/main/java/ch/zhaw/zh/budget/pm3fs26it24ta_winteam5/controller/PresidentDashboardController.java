@@ -4,6 +4,7 @@ import java.net.URL;
 import java.time.format.DateTimeFormatter;
 import java.util.Comparator;
 import java.util.List;
+import java.util.Locale;
 import java.util.ResourceBundle;
 
 import ch.zhaw.zh.budget.pm3fs26it24ta_winteam5.model.BudgetPlan;
@@ -14,63 +15,41 @@ import ch.zhaw.zh.budget.pm3fs26it24ta_winteam5.model.TransactionType;
 import ch.zhaw.zh.budget.pm3fs26it24ta_winteam5.model.UserRole;
 import ch.zhaw.zh.budget.pm3fs26it24ta_winteam5.service.BudgetPlanService;
 import ch.zhaw.zh.budget.pm3fs26it24ta_winteam5.service.TransactionService;
-import javafx.beans.property.SimpleStringProperty;
-import javafx.collections.FXCollections;
 import javafx.fxml.FXML;
 import javafx.fxml.Initializable;
+import javafx.geometry.Insets;
 import javafx.geometry.Pos;
 import javafx.scene.control.Button;
 import javafx.scene.control.Label;
-import javafx.scene.control.TableCell;
-import javafx.scene.control.TableColumn;
-import javafx.scene.control.TableView;
+import javafx.scene.control.Separator;
 import javafx.scene.control.TextArea;
+import javafx.scene.layout.GridPane;
 import javafx.scene.layout.HBox;
+import javafx.scene.layout.Priority;
+import javafx.scene.layout.Region;
+import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
 
 /**
- * Controller for the president approval dashboard based on the original detailed review view.
+ * Enhanced controller for the president approval dashboard.
+ * Matches the visual design of UC-09: Budget freigeben.
  */
-public class PresidentDashboardController implements Cancellable, Initializable {
+public class PresidentDashboardController implements Initializable {
 
-    @FXML private TableView<BudgetPlan> budgetTable;
-    @FXML private TableColumn<BudgetPlan, String> titleColumn;
-    @FXML private TableColumn<BudgetPlan, String> eventColumn;
-    @FXML private TableColumn<BudgetPlan, String> periodColumn;
-    @FXML private TableColumn<BudgetPlan, String> totalColumn;
-    @FXML private TableColumn<BudgetPlan, String> statusColumn;
-    @FXML private TableColumn<BudgetPlan, String> createdByColumn;
-    @FXML private TableColumn<BudgetPlan, Void> actionsColumn;
-
-    @FXML private VBox detailPanel;
-    @FXML private Label detailTitleLabel;
-    @FXML private TableView<PositionRow> positionsTable;
-    @FXML private TableColumn<PositionRow, String> posCategoryColumn;
-    @FXML private TableColumn<PositionRow, String> posAmountColumn;
-    @FXML private TableColumn<PositionRow, String> posIstColumn;
-    @FXML private TableColumn<PositionRow, String> posDiffColumn;
-    @FXML private Label detailCommentLabel;
-
-    @FXML private VBox rejectionPanel;
-    @FXML private Label rejectionPlanLabel;
-    @FXML private TextArea rejectionCommentArea;
-    @FXML private Label rejectionStatusLabel;
-
-    @FXML private Label summaryLabel;
+    @FXML private Label waitingCountLabel;
+    @FXML private Label approvedCountLabel;
+    @FXML private Label transactionCountLabel;
+    @FXML private Label balanceLabel;
+    
+    @FXML private VBox requestsContainer;
+    @FXML private VBox noRequestsBox;
     @FXML private Label statusLabel;
 
     private static final DateTimeFormatter DATE_FMT = DateTimeFormatter.ofPattern("dd.MM.yyyy");
 
-    private record PositionRow(String category, double target, double actual) {
-        double diff() { return target - actual; }
-    }
-
     private final BudgetPlanService budgetPlanService;
     private final TransactionService transactionService;
-    private Runnable onCancel;
-    private UserRole userRole = UserRole.KASSIERER;
-    private String reviewerUsername = "";
-    private BudgetPlan planToReject = null;
+    private String reviewerUsername = "Präsident";
 
     public PresidentDashboardController(BudgetPlanService budgetPlanService, TransactionService transactionService) {
         this.budgetPlanService = budgetPlanService;
@@ -79,293 +58,173 @@ public class PresidentDashboardController implements Cancellable, Initializable 
 
     @Override
     public void initialize(URL location, ResourceBundle resources) {
-        initBudgetTableColumns();
-        initPositionsTable();
-        initSelectionListener();
         loadPlans();
     }
 
     public void setUserContext(String username, UserRole role) {
-        this.reviewerUsername = username == null ? "" : username;
-        this.userRole = role;
-        boolean canReview = role == UserRole.PRAESIDENT || role == UserRole.ADMIN;
-        if (actionsColumn != null) {
-            actionsColumn.setVisible(canReview);
+        if (username != null && !username.isBlank()) {
+            this.reviewerUsername = username;
         }
-    }
-
-    @Override
-    public void setOnCancel(Runnable onCancel) {
-        this.onCancel = onCancel;
-    }
-
-    @FXML
-    private void onBackClicked() {
-        if (onCancel != null) onCancel.run();
-    }
-
-    @FXML
-    private void onRefreshClicked() {
-        hideRejectionPanel();
-        hideDetailPanel();
-        loadPlans();
-    }
-
-    @FXML
-    private void onRejectConfirmed() {
-        String comment = rejectionCommentArea.getText();
-        if (comment == null || comment.isBlank()) {
-            showRejectionError("Begründung ist obligatorisch.");
-            return;
-        }
-        try {
-            budgetPlanService.reject(planToReject, reviewerUsername, comment.trim());
-            hideRejectionPanel();
-            hideDetailPanel();
-            loadPlans();
-            showStatus("Budgetplan wurde abgelehnt.", false);
-        } catch (Exception e) {
-            showRejectionError(e.getMessage());
-        }
-    }
-
-    @FXML
-    private void onRejectCancelled() {
-        hideRejectionPanel();
-    }
-
-    private void onApproveClicked(BudgetPlan plan) {
-        try {
-            budgetPlanService.approve(plan, reviewerUsername);
-            hideRejectionPanel();
-            hideDetailPanel();
-            loadPlans();
-            showStatus("Budgetplan «" + plan.getTitle() + "» wurde genehmigt.", false);
-        } catch (Exception e) {
-            showStatus(e.getMessage(), true);
-        }
-    }
-
-    private void onRejectClicked(BudgetPlan plan) {
-        planToReject = plan;
-        rejectionPlanLabel.setText("Budgetplan: " + plan.getTitle());
-        rejectionCommentArea.clear();
-        rejectionStatusLabel.setText("");
-        showRejectionPanel();
-    }
-
-    private void initBudgetTableColumns() {
-        titleColumn.setCellValueFactory(data -> new SimpleStringProperty(data.getValue().getTitle()));
-        eventColumn.setCellValueFactory(data -> {
-            String event = data.getValue().getEvent();
-            return new SimpleStringProperty(event == null || event.isBlank() ? "-" : event);
-        });
-        periodColumn.setCellValueFactory(data -> {
-            BudgetPlan p = data.getValue();
-            return new SimpleStringProperty(p.getStartDate().format(DATE_FMT) + " – " + p.getEndDate().format(DATE_FMT));
-        });
-        totalColumn.setCellValueFactory(data -> new SimpleStringProperty(String.format("CHF %.2f", data.getValue().computeTotal())));
-        statusColumn.setCellValueFactory(data -> new SimpleStringProperty(data.getValue().getStatus().getDisplayName()));
-        statusColumn.setCellFactory(col -> new TableCell<>() {
-            @Override
-            protected void updateItem(String item, boolean empty) {
-                super.updateItem(item, empty);
-                if (empty || item == null) { setText(null); setGraphic(null); return; }
-                BudgetPlan plan = getTableView().getItems().get(getIndex());
-                Label badge = new Label(item);
-                badge.setStyle(badgeStyle(plan.getStatus()));
-                setText(null);
-                setGraphic(badge);
-            }
-        });
-        createdByColumn.setCellValueFactory(data -> {
-            String by = data.getValue().getCreatedBy();
-            return new SimpleStringProperty(by == null || by.isBlank() ? "-" : by);
-        });
-        actionsColumn.setCellFactory(col -> new TableCell<>() {
-            private final Button approveBtn = new Button("Genehmigen");
-            private final Button rejectBtn = new Button("Ablehnen");
-            private final HBox box = new HBox(6, approveBtn, rejectBtn);
-            {
-                approveBtn.setStyle("-fx-background-color: #27ae60; -fx-text-fill: white;" +
-                        "-fx-font-size: 11px; -fx-padding: 4 10; -fx-cursor: hand;" +
-                        "-fx-background-radius: 4;");
-                rejectBtn.setStyle("-fx-background-color: #e74c3c; -fx-text-fill: white;" +
-                        "-fx-font-size: 11px; -fx-padding: 4 10; -fx-cursor: hand;" +
-                        "-fx-background-radius: 4;");
-                box.setAlignment(Pos.CENTER_LEFT);
-                approveBtn.setOnAction(e -> {
-                    int i = getIndex();
-                    if (i >= 0 && i < getTableView().getItems().size()) {
-                        onApproveClicked(getTableView().getItems().get(i));
-                    }
-                });
-                rejectBtn.setOnAction(e -> {
-                    int i = getIndex();
-                    if (i >= 0 && i < getTableView().getItems().size()) {
-                        onRejectClicked(getTableView().getItems().get(i));
-                    }
-                });
-            }
-            @Override
-            protected void updateItem(Void item, boolean empty) {
-                super.updateItem(item, empty);
-                if (empty) { setGraphic(null); return; }
-                int i = getIndex();
-                if (i < 0 || i >= getTableView().getItems().size()) { setGraphic(null); return; }
-                boolean isPending = getTableView().getItems().get(i).getStatus() == BudgetStatus.PENDING;
-                approveBtn.setDisable(!isPending);
-                rejectBtn.setDisable(!isPending);
-                setGraphic(box);
-            }
-        });
-    }
-
-    private void initPositionsTable() {
-        if (posCategoryColumn != null) {
-            posCategoryColumn.setCellValueFactory(data -> new SimpleStringProperty(data.getValue().category()));
-        }
-        if (posAmountColumn != null) {
-            posAmountColumn.setCellValueFactory(data -> new SimpleStringProperty(String.format("CHF %.2f", data.getValue().target())));
-        }
-        if (posIstColumn != null) {
-            posIstColumn.setCellValueFactory(data -> new SimpleStringProperty(String.format("CHF %.2f", data.getValue().actual())));
-        }
-        if (posDiffColumn != null) {
-            posDiffColumn.setCellValueFactory(data -> new SimpleStringProperty(formatDiff(data.getValue().diff())));
-            posDiffColumn.setCellFactory(col -> new TableCell<>() {
-                @Override
-                protected void updateItem(String item, boolean empty) {
-                    super.updateItem(item, empty);
-                    if (empty || item == null) { setText(null); setStyle(""); return; }
-                    int i = getIndex();
-                    if (i < 0 || i >= getTableView().getItems().size()) { setText(null); return; }
-                    double diff = getTableView().getItems().get(i).diff();
-                    setText(item);
-                    setStyle(diff >= 0
-                            ? "-fx-text-fill: #27ae60; -fx-font-weight: bold;"
-                            : "-fx-text-fill: #e74c3c; -fx-font-weight: bold;");
-                }
-            });
-        }
-    }
-
-    private String formatDiff(double diff) {
-        return diff >= 0 ? String.format("+CHF %.2f", diff) : String.format("-CHF %.2f", Math.abs(diff));
-    }
-
-    private void initSelectionListener() {
-        budgetTable.getSelectionModel().selectedItemProperty().addListener((obs, oldVal, newVal) -> {
-            if (newVal != null) {
-                showDetailPanel(newVal);
-            } else {
-                hideDetailPanel();
-            }
-        });
     }
 
     private void loadPlans() {
-        List<BudgetPlan> plans = budgetPlanService.loadAll();
-        plans.sort(Comparator.comparing(BudgetPlan::getStatus).thenComparing(BudgetPlan::getStartDate));
-        budgetTable.setItems(FXCollections.observableArrayList(plans));
-        long pending = plans.stream().filter(p -> p.getStatus() == BudgetStatus.PENDING).count();
-        summaryLabel.setText("Total: " + plans.size() + " Budgetpläne  |  Ausstehend: " + pending);
+        List<BudgetPlan> allPlans = budgetPlanService.loadAll();
+        updateKpis(allPlans);
+        
+        List<BudgetPlan> openPlans = allPlans.stream()
+                .filter(p -> p.getStatus() == BudgetStatus.PENDING)
+                .sorted(Comparator.comparing(BudgetPlan::getStartDate))
+                .toList();
+
+        requestsContainer.getChildren().clear();
+        
+        if (openPlans.isEmpty()) {
+            noRequestsBox.setVisible(true);
+            noRequestsBox.setManaged(true);
+        } else {
+            noRequestsBox.setVisible(false);
+            noRequestsBox.setManaged(false);
+            for (BudgetPlan plan : openPlans) {
+                requestsContainer.getChildren().add(createRequestCard(plan));
+            }
+        }
         clearStatus();
     }
 
-    private void showDetailPanel(BudgetPlan plan) {
-        if (detailPanel == null) return;
-
-        List<Transaction> expenses = transactionService.loadAll().stream()
-                .filter(t -> t.getType() == TransactionType.EXPENSE)
-                .filter(t -> t.getDate() != null)
-                .filter(t -> !t.getDate().isBefore(plan.getStartDate()) && !t.getDate().isAfter(plan.getEndDate()))
-                .toList();
-
-        List<PositionRow> rows = plan.getPositions().stream().map(pos -> {
-            double actual = expenses.stream()
-                    .filter(t -> t.getCategory().equals(pos.getCategory()))
-                    .mapToDouble(Transaction::getAmount)
-                    .sum();
-            return new PositionRow(pos.getCategory(), pos.getTargetAmount(), actual);
-        }).toList();
-
-        double totalSoll = plan.computeTotal();
-        double totalIst = expenses.stream().mapToDouble(Transaction::getAmount).sum();
-        detailTitleLabel.setText("Positionen: " + plan.getTitle()
-                + "   |   Soll: " + String.format("CHF %.2f", totalSoll)
-                + "   Ist: " + String.format("CHF %.2f", totalIst));
-
-        positionsTable.setItems(FXCollections.observableArrayList(rows));
-
-        if (plan.getStatus() == BudgetStatus.REJECTED) {
-            detailCommentLabel.setText("Budgetplan wurde abgelehnt.");
-            detailCommentLabel.setVisible(true);
-            detailCommentLabel.setManaged(true);
-        } else {
-            detailCommentLabel.setVisible(false);
-            detailCommentLabel.setManaged(false);
-        }
-
-        detailPanel.setVisible(true);
-        detailPanel.setManaged(true);
+    private void updateKpis(List<BudgetPlan> allPlans) {
+        long waiting = allPlans.stream().filter(p -> p.getStatus() == BudgetStatus.PENDING).count();
+        waitingCountLabel.setText(String.valueOf(waiting));
+        
+        approvedCountLabel.setText(String.valueOf(budgetPlanService.getApprovedThisMonthCount()));
+        transactionCountLabel.setText(String.valueOf(transactionService.getYearlyTransactionCount()));
+        balanceLabel.setText(String.format(Locale.GERMAN, "CHF %,.0f", transactionService.getCurrentBalance()));
     }
 
-    private void hideDetailPanel() {
-        if (detailPanel != null) {
-            detailPanel.setVisible(false);
-            detailPanel.setManaged(false);
+    private VBox createRequestCard(BudgetPlan plan) {
+        VBox card = new VBox(16);
+        card.getStyleClass().add("card");
+        card.setPadding(new Insets(20));
+
+        // Header: Title and Total
+        HBox header = new HBox(12);
+        header.setAlignment(Pos.TOP_LEFT);
+        
+        VBox titleBox = new VBox(4);
+        Label titleLabel = new Label(plan.getTitle());
+        titleLabel.setStyle("-fx-font-size: 16px; -fx-font-weight: bold;");
+        
+        Label metaLabel = new Label(String.format("Kassierer: %s  •  Eingereicht: %s  •  Zeitraum: %s", 
+                plan.getCreatedBy(), "20.3.2026", formatDateRange(plan))); // Date is dummy for now
+        metaLabel.setStyle("-fx-text-fill: #6b7280; -fx-font-size: 12px;");
+        titleBox.getChildren().addAll(titleLabel, metaLabel);
+        
+        Region spacer = new Region();
+        HBox.setHgrow(spacer, Priority.ALWAYS);
+        
+        VBox totalBox = new VBox(2);
+        totalBox.setAlignment(Pos.TOP_RIGHT);
+        Label amountLabel = new Label(String.format(Locale.GERMAN, "CHF %,.0f", plan.computeTotal()).replace(",", "'"));
+        amountLabel.setStyle("-fx-font-size: 18px; -fx-font-weight: bold;");
+        Label totalHint = new Label("Gesamtbudget");
+        totalHint.setStyle("-fx-text-fill: #6b7280; -fx-font-size: 11px;");
+        totalBox.getChildren().addAll(amountLabel, totalHint);
+        
+        header.getChildren().addAll(titleBox, spacer, totalBox);
+        
+        // Content Area: Positions and Plausibility
+        VBox content = new VBox(12);
+        content.setPadding(new Insets(10, 0, 0, 0));
+        
+        Label breakdownTitle = new Label("Kategorien-Aufschlüsselung:");
+        breakdownTitle.setStyle("-fx-font-weight: bold; -fx-font-size: 13px;");
+        
+        GridPane positionsGrid = new GridPane();
+        positionsGrid.setHgap(20);
+        positionsGrid.setVgap(6);
+        int row = 0;
+        for (BudgetPosition pos : plan.getPositions()) {
+            Label cat = new Label(pos.getCategory());
+            cat.setStyle("-fx-text-fill: #374151;");
+            Label val = new Label(String.format(Locale.GERMAN, "CHF %,.0f", pos.getTargetAmount()).replace(",", "'"));
+            val.setStyle("-fx-font-weight: bold;");
+            
+            positionsGrid.add(cat, 0, row);
+            positionsGrid.add(val, 1, row);
+            GridPane.setHgrow(cat, Priority.ALWAYS);
+            row++;
         }
+        
+        // Plausibility Check Box
+        VBox plausiBox = new VBox(8);
+        plausiBox.setStyle("-fx-background-color: #eff6ff; -fx-background-radius: 6; -fx-border-color: #dbeafe; -fx-border-radius: 6; -fx-padding: 12;");
+        HBox plausiHeader = new HBox(8);
+        plausiHeader.setAlignment(Pos.CENTER_LEFT);
+        Label infoIcon = new Label("ⓘ");
+        infoIcon.setStyle("-fx-text-fill: #3b82f6; -fx-font-weight: bold;");
+        Label plausiTitle = new Label("Plausibilitätsprüfung:");
+        plausiTitle.setStyle("-fx-text-fill: #1e40af; -fx-font-weight: bold; -fx-font-size: 12px;");
+        plausiHeader.getChildren().addAll(infoIcon, plausiTitle);
+        
+        double currentBalance = transactionService.getCurrentBalance();
+        double afterApproval = currentBalance - plan.computeTotal();
+        Label plausiText = new Label(String.format(Locale.GERMAN, 
+                "Vereinsvermögen: CHF %,.0f • Nach Genehmigung: CHF %,.0f", 
+                currentBalance, afterApproval).replace(",", "'"));
+        plausiText.setStyle("-fx-text-fill: #1e40af; -fx-font-size: 12px;");
+        plausiBox.getChildren().addAll(plausiHeader, plausiText);
+        
+        // Rejection Area
+        VBox rejectArea = new VBox(8);
+        Label rejectLabel = new Label("Ablehnungsgrund (optional bei Ablehnung)");
+        rejectLabel.setStyle("-fx-font-size: 12px; -fx-text-fill: #374151;");
+        TextArea rejectComment = new TextArea();
+        rejectComment.setPromptText("Begründung für Ablehnung eingeben...");
+        rejectComment.setPrefRowCount(2);
+        rejectComment.setWrapText(true);
+        rejectArea.getChildren().addAll(rejectLabel, rejectComment);
+        
+        // Buttons
+        HBox actions = new HBox(12);
+        actions.setAlignment(Pos.CENTER_RIGHT);
+        
+        Button cancelBtn = new Button("Abbrechen");
+        cancelBtn.getStyleClass().add("secondary-button");
+        cancelBtn.setPrefWidth(200);
+        
+        Button rejectBtn = new Button("Ablehnen");
+        rejectBtn.setStyle("-fx-background-color: #dc2626; -fx-text-fill: white; -fx-font-weight: bold; -fx-padding: 10 24; -fx-cursor: hand; -fx-background-radius: 6;");
+        rejectBtn.setPrefWidth(200);
+        rejectBtn.setOnAction(e -> {
+            String comment = rejectComment.getText();
+            if (comment == null || comment.isBlank()) comment = "Kein Grund angegeben.";
+            budgetPlanService.reject(plan, reviewerUsername, comment);
+            loadPlans();
+        });
+        
+        Button approveBtn = new Button("Genehmigen");
+        approveBtn.setStyle("-fx-background-color: #16a34a; -fx-text-fill: white; -fx-font-weight: bold; -fx-padding: 10 24; -fx-cursor: hand; -fx-background-radius: 6;");
+        approveBtn.setPrefWidth(200);
+        approveBtn.setOnAction(e -> {
+            budgetPlanService.approve(plan, reviewerUsername);
+            loadPlans();
+        });
+        
+        actions.getChildren().addAll(cancelBtn, rejectBtn, approveBtn);
+        HBox.setHgrow(cancelBtn, Priority.ALWAYS);
+        HBox.setHgrow(rejectBtn, Priority.ALWAYS);
+        HBox.setHgrow(approveBtn, Priority.ALWAYS);
+
+        content.getChildren().addAll(breakdownTitle, positionsGrid, plausiBox, rejectArea, actions);
+        card.getChildren().addAll(header, new Separator(), content);
+        
+        return card;
     }
 
-    private void showRejectionPanel() {
-        if (rejectionPanel != null) {
-            rejectionPanel.setVisible(true);
-            rejectionPanel.setManaged(true);
-        }
-    }
-
-    private void hideRejectionPanel() {
-        if (rejectionPanel != null) {
-            rejectionPanel.setVisible(false);
-            rejectionPanel.setManaged(false);
-        }
-        planToReject = null;
-    }
-
-    private void showStatus(String message, boolean isError) {
-        if (statusLabel != null) {
-            statusLabel.setText(message);
-            statusLabel.setStyle(isError
-                    ? "-fx-text-fill: #dc2626; -fx-font-size: 12px;"
-                    : "-fx-text-fill: #16a34a; -fx-font-size: 12px;");
-        }
+    private String formatDateRange(BudgetPlan plan) {
+        return plan.getStartDate().format(DATE_FMT) + " - " + plan.getEndDate().format(DATE_FMT);
     }
 
     private void clearStatus() {
         if (statusLabel != null) statusLabel.setText("");
     }
-
-    private void showRejectionError(String message) {
-        if (rejectionStatusLabel != null) {
-            rejectionStatusLabel.setText(message);
-            rejectionStatusLabel.setStyle("-fx-text-fill: #dc2626; -fx-font-size: 12px;");
-        }
-    }
-
-    private String badgeStyle(BudgetStatus status) {
-        String color = switch (status) {
-            case PENDING -> "#f39c12";
-            case APPROVED -> "#27ae60";
-            case REJECTED -> "#e74c3c";
-        };
-        return "-fx-background-color: " + color + "22;" +
-                "-fx-text-fill: " + color + ";" +
-                "-fx-background-radius: 4;" +
-                "-fx-padding: 2 8 2 8;" +
-                "-fx-font-size: 11px;" +
-                "-fx-font-weight: bold;";
-    }
 }
-
-

@@ -209,22 +209,27 @@
 
 .kpi-card-budget {
     -fx-border-color: #dbeafe;
-    -fx-background-color: linear-gradient(to bottom right, #ffffff, #eff6ff);
+    -fx-background-color: linear-gradient(to bottom right, #ffffff, #f9fafb);
 }
 
 .kpi-card-success {
     -fx-border-color: #dcfce7;
-    -fx-background-color: linear-gradient(to bottom right, #ffffff, #f0fdf4);
+    -fx-background-color: linear-gradient(to bottom right, #ffffff, #f9fafb);
 }
 
 .kpi-card-warning {
     -fx-border-color: #fef3c7;
-    -fx-background-color: linear-gradient(to bottom right, #ffffff, #fffbeb);
+    -fx-background-color: linear-gradient(to bottom right, #ffffff, #f9fafb);
+}
+
+.kpi-card-purple {
+    -fx-border-color: #f3e8ff;
+    -fx-background-color: linear-gradient(to bottom right, #ffffff, #f9fafb);
 }
 
 .kpi-card-danger {
     -fx-border-color: #fee2e2;
-    -fx-background-color: linear-gradient(to bottom right, #ffffff, #fef2f2);
+    -fx-background-color: linear-gradient(to bottom right, #ffffff, #f9fafb);
 }
 
 .kpi-title {

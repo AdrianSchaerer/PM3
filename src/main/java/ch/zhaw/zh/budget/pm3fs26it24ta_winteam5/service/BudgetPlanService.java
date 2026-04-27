@@ -258,6 +258,19 @@ public class BudgetPlanService {
     }
 
     /**
+     * Gets the count of approved budget plans for the current month.
+     *
+     * @return count of approved plans
+     */
+    public int getApprovedThisMonthCount() {
+        YearMonth now = YearMonth.now();
+        return (int) loadAll().stream()
+                .filter(p -> p.getStatus() == BudgetStatus.APPROVED)
+                .filter(p -> YearMonth.from(p.getStartDate()).equals(now))
+                .count();
+    }
+
+    /**
      * Checks if adding an expense will exceed the budget for a category.
      *
      * @param category the category to check
