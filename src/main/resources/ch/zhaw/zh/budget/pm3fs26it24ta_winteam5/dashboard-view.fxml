@@ -72,18 +72,6 @@
                     </graphic>
                 </Button>
 
-                <Button fx:id="budgetButton"
-                        text="Budget einreichen"
-                        onAction="#onOpenBudgetDialog"
-                        styleClass="action-btn action-btn-orange"
-                        HBox.hgrow="ALWAYS"
-                        maxWidth="Infinity"
-                        contentDisplay="TOP">
-                    <graphic>
-                        <Label text="⧉" styleClass="action-btn-icon"/>
-                    </graphic>
-                </Button>
-
           <Button fx:id="csvImportButton"
                     text="CSV importieren"
                     onAction="#onCsvImport"
@@ -146,11 +134,11 @@
                         <TableView fx:constant="CONSTRAINED_RESIZE_POLICY"/>
                     </columnResizePolicy>
                     <columns>
-                        <TableColumn fx:id="dateColumn"        text="DATUM"        minWidth="90"  maxWidth="110"/>
-                        <TableColumn fx:id="descriptionColumn" text="BESCHREIBUNG" minWidth="180"/>
-                        <TableColumn fx:id="categoryColumn"    text="KATEGORIE"    minWidth="110" maxWidth="140"/>
-                        <TableColumn fx:id="eventColumn"       text="EVENT"        minWidth="130"/>
-                        <TableColumn fx:id="amountColumn"      text="BETRAG"       minWidth="110" maxWidth="140"/>
+                        <TableColumn fx:id="dateColumn"        text="DATUM"        minWidth="90"  maxWidth="120"/>
+                        <TableColumn fx:id="descriptionColumn" text="BESCHREIBUNG" minWidth="150" maxWidth="280"/>
+                        <TableColumn fx:id="categoryColumn"    text="KATEGORIE"    minWidth="110" maxWidth="160"/>
+                        <TableColumn fx:id="eventColumn"       text="EVENT"        minWidth="130" maxWidth="220"/>
+                        <TableColumn fx:id="amountColumn"      text="BETRAG"       minWidth="130" maxWidth="160"/>
                     </columns>
                 </TableView>
             </VBox>
