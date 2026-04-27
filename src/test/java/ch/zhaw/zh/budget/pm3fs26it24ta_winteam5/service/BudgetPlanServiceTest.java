@@ -1,6 +1,8 @@
 package ch.zhaw.zh.budget.pm3fs26it24ta_winteam5.service;
 
+import ch.zhaw.zh.budget.pm3fs26it24ta_winteam5.model.BudgetDashboardSnapshot;
 import ch.zhaw.zh.budget.pm3fs26it24ta_winteam5.model.BudgetPlan;
+import ch.zhaw.zh.budget.pm3fs26it24ta_winteam5.model.BudgetPlanSubmission;
 import ch.zhaw.zh.budget.pm3fs26it24ta_winteam5.model.BudgetPosition;
 import ch.zhaw.zh.budget.pm3fs26it24ta_winteam5.model.BudgetStatus;
 import ch.zhaw.zh.budget.pm3fs26it24ta_winteam5.model.UserRole;
@@ -9,8 +11,10 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 import java.time.LocalDate;
+import java.time.YearMonth;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -26,8 +30,6 @@ class BudgetPlanServiceTest {
         repo = new StubBudgetPlanRepository();
         service = new BudgetPlanService(repo);
     }
-
-    // --- submit tests ---
 
     @Test
     void submit_validPlan_setsPendingAndSaves() {
@@ -101,100 +103,189 @@ class BudgetPlanServiceTest {
         assertEquals(1000.0, plan.computeTotal(), 0.001);
     }
 
-    // --- approve tests ---
-
     @Test
-    void approve_pendingPlan_setsApprovedAndSetsReviewedBy() {
-        BudgetPlan plan = submittedPlan("Sommerfest");
+    void approve_president_setsApprovedAndUpdates() {
+        BudgetPlan plan = planWithPositions("Fest", TODAY, NEXT_MONTH,
+                new BudgetPosition("Events", 500.0));
 
-        service.approve(plan, UserRole.PRAESIDENT, "praesident");
+        service.approve(plan, UserRole.PRAESIDENT, "Praesident");
 
         assertEquals(BudgetStatus.APPROVED, plan.getStatus());
-        assertEquals("praesident", plan.getReviewedBy());
+        assertEquals(1, repo.updatedPlans.size());
+        assertSame(plan, repo.updatedPlans.get(0));
     }
 
     @Test
-    void approve_byAdmin_succeeds() {
-        BudgetPlan plan = submittedPlan("Winterfest");
+    void approve_admin_setsApprovedAndUpdates() {
+        BudgetPlan plan = planWithPositions("Fest", TODAY, NEXT_MONTH,
+                new BudgetPosition("Events", 500.0));
 
-        service.approve(plan, UserRole.ADMIN, "admin");
+        service.approve(plan, UserRole.ADMIN, "Admin");
 
         assertEquals(BudgetStatus.APPROVED, plan.getStatus());
+        assertEquals(1, repo.updatedPlans.size());
     }
 
     @Test
-    void approve_byMitglied_throwsSecurityException() {
-        BudgetPlan plan = submittedPlan("Fest");
+    void approve_kassierer_throwsSecurityException() {
+        BudgetPlan plan = planWithPositions("Fest", TODAY, NEXT_MONTH,
+                new BudgetPosition("Events", 500.0));
+
         assertThrows(SecurityException.class,
-                () -> service.approve(plan, UserRole.MITGLIED, "mitglied"));
+                () -> service.approve(plan, UserRole.KASSIERER, "Kassierer"));
+
+        assertEquals(0, repo.updatedPlans.size());
     }
 
     @Test
-    void approve_alreadyApproved_throwsIllegalStateException() {
-        BudgetPlan plan = submittedPlan("Fest");
-        service.approve(plan, UserRole.PRAESIDENT, "praesident");
+    void approve_nonPendingPlan_throwsIllegalStateException() {
+        BudgetPlan plan = planWithPositions("Fest", TODAY, NEXT_MONTH,
+                new BudgetPosition("Events", 500.0));
+        plan.setStatus(BudgetStatus.APPROVED);
 
         assertThrows(IllegalStateException.class,
-                () -> service.approve(plan, UserRole.PRAESIDENT, "praesident"));
+                () -> service.approve(plan, UserRole.PRAESIDENT, "Praesident"));
+
+        assertEquals(0, repo.updatedPlans.size());
     }
 
-    // --- reject tests ---
-
     @Test
-    void reject_pendingPlan_setsRejectedWithComment() {
-        BudgetPlan plan = submittedPlan("Sommerfest");
+    void reject_president_setsRejectedStoresTrimmedCommentAndUpdates() {
+        BudgetPlan plan = planWithPositions("Fest", TODAY, NEXT_MONTH,
+                new BudgetPosition("Events", 500.0));
 
-        service.reject(plan, UserRole.PRAESIDENT, "praesident", "Budget zu hoch");
+        service.reject(plan, UserRole.PRAESIDENT, "Praesident", "  Zu teuer  ");
 
         assertEquals(BudgetStatus.REJECTED, plan.getStatus());
-        assertEquals("Budget zu hoch", plan.getReviewComment());
-        assertEquals("praesident", plan.getReviewedBy());
+        assertEquals("Zu teuer", plan.getReviewComment());
+        assertEquals(1, repo.updatedPlans.size());
+    }
+
+    @Test
+    void reject_admin_setsRejectedAndUpdates() {
+        BudgetPlan plan = planWithPositions("Fest", TODAY, NEXT_MONTH,
+                new BudgetPosition("Events", 500.0));
+
+        service.reject(plan, UserRole.ADMIN, "Admin", "Nicht plausibel");
+
+        assertEquals(BudgetStatus.REJECTED, plan.getStatus());
+        assertEquals("Nicht plausibel", plan.getReviewComment());
+        assertEquals(1, repo.updatedPlans.size());
+    }
+
+    @Test
+    void reject_kassierer_throwsSecurityException() {
+        BudgetPlan plan = planWithPositions("Fest", TODAY, NEXT_MONTH,
+                new BudgetPosition("Events", 500.0));
+
+        assertThrows(SecurityException.class,
+                () -> service.reject(plan, UserRole.KASSIERER, "Kassierer", "Nein"));
+
+        assertEquals(0, repo.updatedPlans.size());
     }
 
     @Test
     void reject_blankComment_throwsIllegalArgumentException() {
-        BudgetPlan plan = submittedPlan("Fest");
+        BudgetPlan plan = planWithPositions("Fest", TODAY, NEXT_MONTH,
+                new BudgetPosition("Events", 500.0));
+
         assertThrows(IllegalArgumentException.class,
-                () -> service.reject(plan, UserRole.PRAESIDENT, "praesident", "   "));
+                () -> service.reject(plan, UserRole.PRAESIDENT, "Praesident", "   "));
+
+        assertEquals(0, repo.updatedPlans.size());
     }
 
     @Test
-    void reject_nullComment_throwsIllegalArgumentException() {
-        BudgetPlan plan = submittedPlan("Fest");
-        assertThrows(IllegalArgumentException.class,
-                () -> service.reject(plan, UserRole.PRAESIDENT, "praesident", null));
-    }
-
-    @Test
-    void reject_byKassierer_throwsSecurityException() {
-        BudgetPlan plan = submittedPlan("Fest");
-        assertThrows(SecurityException.class,
-                () -> service.reject(plan, UserRole.KASSIERER, "kassierer", "Grund"));
-    }
-
-    @Test
-    void reject_alreadyRejected_throwsIllegalStateException() {
-        BudgetPlan plan = submittedPlan("Fest");
-        service.reject(plan, UserRole.PRAESIDENT, "praesident", "Grund");
+    void reject_nonPendingPlan_throwsIllegalStateException() {
+        BudgetPlan plan = planWithPositions("Fest", TODAY, NEXT_MONTH,
+                new BudgetPosition("Events", 500.0));
+        plan.setStatus(BudgetStatus.APPROVED);
 
         assertThrows(IllegalStateException.class,
-                () -> service.reject(plan, UserRole.PRAESIDENT, "praesident", "Grund 2"));
+                () -> service.reject(plan, UserRole.PRAESIDENT, "Praesident", "Zu spät"));
+
+        assertEquals(0, repo.updatedPlans.size());
+    }
+
+    @Test
+    void getActivePlan_returnsCurrentMonthDefaults() {
+        BudgetPlanSubmission submission = service.getActivePlan();
+
+        YearMonth currentMonth = YearMonth.now();
+
+        assertEquals("Budgetplan " + currentMonth, submission.planName());
+        assertEquals(LocalDate.now().withDayOfMonth(1), submission.startDate());
+        assertEquals(LocalDate.now().withDayOfMonth(LocalDate.now().lengthOfMonth()), submission.endDate());
+        assertTrue(submission.allocations().isEmpty());
+        assertNotNull(submission.submittedAt());
+    }
+
+    @Test
+    void submitBudgetPlan_validSubmission_createsPendingPlanWithPositions() {
+        BudgetPlanSubmission submission = new BudgetPlanSubmission(
+                "Budget Frühling",
+                TODAY,
+                NEXT_MONTH,
+                "Notiz",
+                java.time.LocalDateTime.now(),
+                Map.of(
+                        "Events", 500.0,
+                        "Material", 200.0
+                )
+        );
+
+        service.submitBudgetPlan(submission);
+
+        assertEquals(1, repo.savedPlans.size());
+
+        BudgetPlan saved = repo.savedPlans.get(0);
+        assertEquals("Budget Frühling", saved.getTitle());
+        assertEquals("Budgetplan", saved.getEvent());
+        assertEquals(BudgetStatus.PENDING, saved.getStatus());
+        assertEquals("System", saved.getCreatedBy());
+        assertEquals(2, saved.getPositions().size());
+        assertEquals(700.0, saved.computeTotal(), 0.001);
+    }
+
+    @Test
+    void buildDashboardSnapshot_noPendingPlan_returnsEmptySnapshot() {
+        BudgetDashboardSnapshot snapshot = service.buildDashboardSnapshot();
+
+        assertEquals("Kein Budgetplan aktiv", snapshot.planName());
+        assertEquals("", snapshot.period());
+        assertEquals(0.0, snapshot.totalBudget(), 0.001);
+        assertEquals(0.0, snapshot.totalSpent(), 0.001);
+        assertEquals(0.0, snapshot.availableBudget(), 0.001);
+        assertEquals(0, snapshot.openRequests());
+        assertTrue(snapshot.categoryProgresses().isEmpty());
+    }
+
+    @Test
+    void buildDashboardSnapshot_pendingPlan_returnsTotalsAndProgressRows() {
+        BudgetPlan plan = planWithPositions("Sommerfest", TODAY, NEXT_MONTH,
+                new BudgetPosition("Events", 500.0),
+                new BudgetPosition("Material", 200.0));
+
+        repo.savedPlans.add(plan);
+
+        BudgetDashboardSnapshot snapshot = service.buildDashboardSnapshot();
+
+        assertEquals("Sommerfest", snapshot.planName());
+        assertEquals(TODAY.format(java.time.format.DateTimeFormatter.ofPattern("MM/yyyy")), snapshot.period());
+        assertEquals(700.0, snapshot.totalBudget(), 0.001);
+        assertEquals(0.0, snapshot.totalSpent(), 0.001);
+        assertEquals(700.0, snapshot.availableBudget(), 0.001);
+        assertEquals(1, snapshot.openRequests());
+        assertEquals(2, snapshot.categoryProgresses().size());
+        assertEquals("Events", snapshot.categoryProgresses().get(0).category());
+        assertEquals(500.0, snapshot.categoryProgresses().get(0).plannedAmount(), 0.001);
     }
 
     // --- Helper methods ---
 
-    private BudgetPlan planWithPositions(String title, LocalDate start, LocalDate end,
-                                         BudgetPosition... positions) {
+    private BudgetPlan planWithPositions(String title, LocalDate start, LocalDate end, BudgetPosition... positions) {
         BudgetPlan plan = new BudgetPlan(title, "", start, end);
         plan.setPositions(new ArrayList<>(List.of(positions)));
-        return plan;
-    }
-
-    private BudgetPlan submittedPlan(String title) {
-        BudgetPlan plan = planWithPositions(title, TODAY, NEXT_MONTH,
-                new BudgetPosition("Events", 500.0));
-        service.submit(plan, "kassierer");
-        repo.updatedPlans.clear();
         return plan;
     }
 
@@ -221,6 +312,14 @@ class BudgetPlanServiceTest {
         @Override
         public List<BudgetPlan> findAll() {
             return savedPlans;
+        }
+
+        @Override
+        public BudgetPlan findById(String id) {
+            return savedPlans.stream()
+                    .filter(p -> p.getId().equals(id))
+                    .findFirst()
+                    .orElse(null);
         }
     }
 }

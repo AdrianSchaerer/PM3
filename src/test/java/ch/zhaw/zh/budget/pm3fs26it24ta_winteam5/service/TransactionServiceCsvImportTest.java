@@ -9,6 +9,7 @@ import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import org.junit.jupiter.api.Test;
 
@@ -121,12 +122,139 @@ class TransactionServiceCsvImportTest {
         assertEquals("Getränke für Zürich-Event", transaction.getDescription());
     }
 
+    @Test
+    void importFromCsv_nullFile_throwsIllegalArgumentException() {
+        TransactionService service = new TransactionService(new StubTransactionRepository());
+
+        assertThrows(IllegalArgumentException.class,
+                () -> service.importFromCsv(null));
+    }
+
+    @Test
+    void importFromCsv_missingFile_throwsIllegalArgumentException() {
+        TransactionService service = new TransactionService(new StubTransactionRepository());
+
+        assertThrows(IllegalArgumentException.class,
+                () -> service.importFromCsv(Path.of("does-not-exist.csv")));
+    }
+
+    @Test
+    void importFromCsv_invalidType_isReportedAsError() throws IOException {
+        StubTransactionRepository repository = new StubTransactionRepository();
+        TransactionService service = new TransactionService(repository);
+
+        Path csvFile = Files.createTempFile("transactions-invalid-type", ".csv");
+        Files.writeString(csvFile,
+                "id,amount,date,category,description,memberId,type\n"
+                        + "tx-001,25.50,2026-04-20,Events,Test,guest,WRONG\n",
+                StandardCharsets.UTF_8);
+
+        String result = service.importFromCsv(csvFile);
+
+        assertTrue(result.contains("Erfolgreich importiert: 0"));
+        assertTrue(result.contains("Fehlerhafte Zeilen: 1"));
+        assertTrue(result.contains("Typ 'WRONG' ist ungültig"));
+        assertEquals(0, repository.findAll().size());
+    }
+
+    @Test
+    void importFromCsv_emptyId_isReportedAsError() throws IOException {
+        StubTransactionRepository repository = new StubTransactionRepository();
+        TransactionService service = new TransactionService(repository);
+
+        Path csvFile = Files.createTempFile("transactions-empty-id", ".csv");
+        Files.writeString(csvFile,
+                "id,amount,date,category,description,memberId,type\n"
+                        + ",25.50,2026-04-20,Events,Leere ID,guest,EXPENSE\n",
+                StandardCharsets.UTF_8);
+
+        String result = service.importFromCsv(csvFile);
+
+        assertTrue(result.contains("Fehlerhafte Zeilen: 1"));
+        assertTrue(result.contains("ID darf nicht leer sein"));
+        assertEquals(0, repository.findAll().size());
+    }
+
+    @Test
+    void importFromCsv_emptyCategory_isReportedAsError() throws IOException {
+        StubTransactionRepository repository = new StubTransactionRepository();
+        TransactionService service = new TransactionService(repository);
+
+        Path csvFile = Files.createTempFile("transactions-empty-category", ".csv");
+        Files.writeString(csvFile,
+                "id,amount,date,category,description,memberId,type\n"
+                        + "tx-001,25.50,2026-04-20,,Leere Kategorie,guest,EXPENSE\n",
+                StandardCharsets.UTF_8);
+
+        String result = service.importFromCsv(csvFile);
+
+        assertTrue(result.contains("Fehlerhafte Zeilen: 1"));
+        assertTrue(result.contains("Kategorie darf nicht leer sein"));
+        assertEquals(0, repository.findAll().size());
+    }
+
+    @Test
+    void importFromCsv_emptyMemberId_isReportedAsError() throws IOException {
+        StubTransactionRepository repository = new StubTransactionRepository();
+        TransactionService service = new TransactionService(repository);
+
+        Path csvFile = Files.createTempFile("transactions-empty-member", ".csv");
+        Files.writeString(csvFile,
+                "id,amount,date,category,description,memberId,type\n"
+                        + "tx-001,25.50,2026-04-20,Events,Leere MemberId,,EXPENSE\n",
+                StandardCharsets.UTF_8);
+
+        String result = service.importFromCsv(csvFile);
+
+        assertTrue(result.contains("Fehlerhafte Zeilen: 1"));
+        assertTrue(result.contains("MemberId darf nicht leer sein"));
+        assertEquals(0, repository.findAll().size());
+    }
+
+    @Test
+    void importFromCsv_tooFewFields_isReportedAsError() throws IOException {
+        StubTransactionRepository repository = new StubTransactionRepository();
+        TransactionService service = new TransactionService(repository);
+
+        Path csvFile = Files.createTempFile("transactions-too-few-fields", ".csv");
+        Files.writeString(csvFile,
+                "id,amount,date,category,description,memberId,type\n"
+                        + "tx-001,25.50,2026-04-20\n",
+                StandardCharsets.UTF_8);
+
+        String result = service.importFromCsv(csvFile);
+
+        assertTrue(result.contains("Fehlerhafte Zeilen: 1"));
+        assertTrue(result.contains("Ungültige Anzahl Felder"));
+        assertEquals(0, repository.findAll().size());
+    }
+
+    @Test
+    void importFromCsv_quotedDescriptionWithComma_isImportedCorrectly() throws IOException {
+        StubTransactionRepository repository = new StubTransactionRepository();
+        TransactionService service = new TransactionService(repository);
+
+        Path csvFile = Files.createTempFile("transactions-quoted", ".csv");
+        Files.writeString(csvFile,
+                "id,amount,date,category,description,memberId,type\n"
+                        + "tx-quote,25.50,2026-04-20,Events,\"Apéro, Zürich\",guest,EXPENSE\n",
+                StandardCharsets.UTF_8);
+
+        String result = service.importFromCsv(csvFile);
+
+        assertTrue(result.contains("Erfolgreich importiert: 1"));
+
+        Transaction transaction = repository.findById("tx-quote");
+        assertNotNull(transaction);
+        assertEquals("Apéro, Zürich", transaction.getDescription());
+    }
+
     private static class StubTransactionRepository extends TransactionRepository {
 
         private final List<Transaction> transactions = new ArrayList<>();
 
         StubTransactionRepository() {
-            super(true);
+            //super(true);
         }
 
         @Override
