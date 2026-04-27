@@ -1,6 +1,5 @@
 package ch.zhaw.zh.budget.pm3fs26it24ta_winteam5.di;
 
-import ch.zhaw.zh.budget.pm3fs26it24ta_winteam5.controller.BudgetDialogController;
 import ch.zhaw.zh.budget.pm3fs26it24ta_winteam5.controller.BudgetPlanController;
 import ch.zhaw.zh.budget.pm3fs26it24ta_winteam5.controller.BudgetPlanOverviewController;
 import ch.zhaw.zh.budget.pm3fs26it24ta_winteam5.controller.CategoryController;
@@ -48,12 +47,6 @@ public class ControllerFactory implements Callback<Class<?>, Object> {
                     serviceContainer.getBudgetPlanService());
         }
 
-        if (controllerClass == BudgetDialogController.class) {
-            return new BudgetDialogController(
-                    serviceContainer.getBudgetPlanService(),
-                    serviceContainer.getCategoryService());
-        }
-
         if (controllerClass == ExpenseController.class) {
             return new ExpenseController(
                     serviceContainer.getTransactionService(),
@@ -62,7 +55,9 @@ public class ControllerFactory implements Callback<Class<?>, Object> {
         }
 
         if (controllerClass == IncomeController.class) {
-            return new IncomeController(serviceContainer.getTransactionService());
+            return new IncomeController(
+                    serviceContainer.getTransactionService(),
+                    serviceContainer.getBudgetPlanService());
         }
 
         if (controllerClass == CategoryController.class) {
