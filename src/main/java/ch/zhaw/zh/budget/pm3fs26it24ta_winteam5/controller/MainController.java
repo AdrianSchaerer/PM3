@@ -171,6 +171,7 @@ public class MainController {
             Stage stage = (Stage) logoutButton.getScene().getWindow();
             stage.setTitle("BudgetPlan – Login");
             stage.setScene(scene);
+            stage.setMaximized(false);
             stage.show();
         } catch (IOException e) {
             Stage stage = (Stage) logoutButton.getScene().getWindow();

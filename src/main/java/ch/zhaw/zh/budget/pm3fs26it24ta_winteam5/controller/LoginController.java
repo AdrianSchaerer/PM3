@@ -102,6 +102,7 @@ public class LoginController {
             Stage stage = (Stage) usernameField.getScene().getWindow();
             stage.setTitle("BudgetPlan – " + user.getRole().getDisplayName());
             stage.setScene(scene);
+            stage.setMaximized(true);
             stage.show();
         } catch (IOException e) {
             showError("Die Hauptansicht konnte nicht geladen werden.");
