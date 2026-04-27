@@ -163,6 +163,11 @@ public class ExpenseController implements Initializable, Cancellable {
             categoryCombo.requestFocus();
             return false;
         }
+        if (projectCombo.getValue() == null || projectCombo.getValue().equals(NO_PROJECT)) {
+            showErrorMessage("Bitte wählen Sie ein Projekt / einen Budgetplan aus der Liste.");
+            projectCombo.requestFocus();
+            return false;
+        }
         return true;
     }
 

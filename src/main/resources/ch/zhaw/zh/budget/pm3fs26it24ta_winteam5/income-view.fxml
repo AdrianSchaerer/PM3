@@ -69,9 +69,10 @@
         <!-- Event / Projekt-Zuordnung -->
         <Label text="Event / Projekt"
                GridPane.rowIndex="4" GridPane.columnIndex="0"/>
-        <TextField fx:id="eventProjectField"
-                   promptText="Optional: z.B. Vereinsfest 2026"
-                   GridPane.rowIndex="4" GridPane.columnIndex="1"/>
+        <ComboBox fx:id="projectCombo"
+                  maxWidth="Infinity"
+                  promptText="Budgetplan wählen …"
+                  GridPane.rowIndex="4" GridPane.columnIndex="1"/>
     </GridPane>
 
     <!-- ===== Statusmeldung (Fehler / Erfolg) ===== -->
@@ -103,10 +104,11 @@
                 <TableView fx:constant="CONSTRAINED_RESIZE_POLICY"/>
             </columnResizePolicy>
             <columns>
-                <TableColumn fx:id="amountColumn"      text="Betrag (CHF)"       minWidth="120"/>
-                <TableColumn fx:id="dateColumn"         text="Datum"               minWidth="110"/>
-                <TableColumn fx:id="categoryColumn"     text="Kategorie"           minWidth="130"/>
-                <TableColumn fx:id="descriptionColumn"  text="Quelle / Projekt"    minWidth="200"/>
+                <TableColumn fx:id="amountColumn"      text="Betrag (CHF)"          minWidth="120"/>
+                <TableColumn fx:id="dateColumn"         text="Datum"                  minWidth="100"/>
+                <TableColumn fx:id="categoryColumn"     text="Kategorie"              minWidth="130"/>
+                <TableColumn fx:id="projectColumn"      text="Projekt / Event"        minWidth="150"/>
+                <TableColumn fx:id="descriptionColumn"  text="Quelle / Beschreibung"  minWidth="200"/>
             </columns>
             <placeholder>
                 <Label text="Noch keine Einnahmen erfasst. Füllen Sie das Formular aus und klicken Sie auf «Speichern»."/>
