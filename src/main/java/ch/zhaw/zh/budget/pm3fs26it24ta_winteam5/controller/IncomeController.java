@@ -3,12 +3,18 @@ package ch.zhaw.zh.budget.pm3fs26it24ta_winteam5.controller;
 import java.net.URL;
 import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.ResourceBundle;
 
+import ch.zhaw.zh.budget.pm3fs26it24ta_winteam5.model.BudgetPlan;
+import ch.zhaw.zh.budget.pm3fs26it24ta_winteam5.model.BudgetStatus;
 import ch.zhaw.zh.budget.pm3fs26it24ta_winteam5.model.Transaction;
 import ch.zhaw.zh.budget.pm3fs26it24ta_winteam5.model.TransactionType;
+import ch.zhaw.zh.budget.pm3fs26it24ta_winteam5.service.BudgetPlanService;
 import ch.zhaw.zh.budget.pm3fs26it24ta_winteam5.service.TransactionService;
+import javafx.beans.property.SimpleStringProperty;
 import javafx.collections.FXCollections;
 import javafx.fxml.FXML;
 import javafx.fxml.Initializable;
@@ -58,8 +64,8 @@ public class IncomeController implements Initializable, Cancellable {
     /** Dropdown for predefined income categories. */
     @FXML private ComboBox<String> categoryCombo;
 
-    /** Optional free-text field for the event/project assignment. */
-    @FXML private TextField eventProjectField;
+    /** Dropdown for project/event assignment (approved budget plans). */
+    @FXML private ComboBox<String> projectCombo;
 
     /** Label for status and error messages. */
     @FXML private Label statusLabel;
@@ -80,7 +86,10 @@ public class IncomeController implements Initializable, Cancellable {
     /** Column: Category. */
     @FXML private TableColumn<Transaction, String> categoryColumn;
 
-    /** Column: Description (source + optional event). */
+    /** Column: Linked project/event. */
+    @FXML private TableColumn<Transaction, String> projectColumn;
+
+    /** Column: Description (source). */
     @FXML private TableColumn<Transaction, String> descriptionColumn;
 
     // -------------------------------------------------------------------------
@@ -99,11 +108,20 @@ public class IncomeController implements Initializable, Cancellable {
     /** Placeholder for the member ID until UC-01 is implemented. */
     private static final String PLACEHOLDER_MEMBER_ID = "guest";
 
+    private static final String NO_PROJECT = "– kein Projekt –";
+
     // -------------------------------------------------------------------------
     // Service
     // -------------------------------------------------------------------------
 
     private final TransactionService transactionService;
+    private final BudgetPlanService budgetPlanService;
+
+    /** Planname → Plan-ID (für Verlinkung beim Speichern). */
+    private final Map<String, String> planDisplayToId = new LinkedHashMap<>();
+
+    /** Plan-ID → Anzeigename (für Auflösung in der Tabelle). */
+    private final Map<String, String> planIdToDisplay = new LinkedHashMap<>();
 
     private Runnable onCancel;
 
@@ -120,9 +138,12 @@ public class IncomeController implements Initializable, Cancellable {
      * Constructor for dependency injection.
      *
      * @param transactionService the service to handle transaction persistence
+     * @param budgetPlanService  the service to load approved budget plans
      */
-    public IncomeController(TransactionService transactionService) {
+    public IncomeController(TransactionService transactionService,
+                            BudgetPlanService budgetPlanService) {
         this.transactionService = transactionService;
+        this.budgetPlanService  = budgetPlanService;
     }
 
     // -------------------------------------------------------------------------
@@ -139,6 +160,7 @@ public class IncomeController implements Initializable, Cancellable {
     @Override
     public void initialize(URL location, ResourceBundle resources) {
         initializeCategoryDropdown();
+        initializeProjectDropdown();
         initializeDatePicker();
         initializeTableColumns();
         loadTransactions();
@@ -165,12 +187,19 @@ public class IncomeController implements Initializable, Cancellable {
         double amount = parseAmount(amountField.getText().trim());
         LocalDate date = datePicker.getValue();
         String category = categoryCombo.getValue();
-        String description = buildDescription();
+        String description = sourceField.getText().trim();
+
+        String selectedProject = projectCombo.getValue();
+        String budgetPlanId = "";
+        if (selectedProject != null && !selectedProject.equals(NO_PROJECT)) {
+            budgetPlanId = planDisplayToId.getOrDefault(selectedProject, "");
+        }
 
         Transaction transaction = new Transaction(
                 amount, date, category, description,
                 PLACEHOLDER_MEMBER_ID, TransactionType.INCOME
         );
+        transaction.setBudgetPlanId(budgetPlanId);
 
         transactionService.createIncome(transaction);
 
@@ -260,6 +289,29 @@ public class IncomeController implements Initializable, Cancellable {
         categoryCombo.setPromptText("Kategorie wählen …");
     }
 
+    /** Populates the project dropdown with approved budget plans. */
+    private void initializeProjectDropdown() {
+        planDisplayToId.clear();
+        planIdToDisplay.clear();
+        planDisplayToId.put(NO_PROJECT, "");
+        planIdToDisplay.put("", NO_PROJECT);
+
+        List<BudgetPlan> plans = budgetPlanService.loadAll().stream()
+                .filter(p -> p.getStatus() == BudgetStatus.APPROVED)
+                .toList();
+        for (BudgetPlan plan : plans) {
+            String display = plan.getTitle();
+            if (plan.getEvent() != null && !plan.getEvent().isBlank()) {
+                display = plan.getTitle() + " – " + plan.getEvent();
+            }
+            planDisplayToId.put(display, plan.getId());
+            planIdToDisplay.put(plan.getId(), display);
+        }
+
+        projectCombo.setItems(FXCollections.observableArrayList(planDisplayToId.keySet()));
+        projectCombo.setValue(NO_PROJECT);
+    }
+
     /** Sets the DatePicker to today's date as the default value. */
     private void initializeDatePicker() {
         datePicker.setValue(LocalDate.now());
@@ -271,6 +323,12 @@ public class IncomeController implements Initializable, Cancellable {
         dateColumn.setCellValueFactory(new PropertyValueFactory<>("date"));
         categoryColumn.setCellValueFactory(new PropertyValueFactory<>("category"));
         descriptionColumn.setCellValueFactory(new PropertyValueFactory<>("description"));
+
+        projectColumn.setCellValueFactory(data -> {
+            String planId = data.getValue().getBudgetPlanId();
+            String display = planId.isBlank() ? "-" : planIdToDisplay.getOrDefault(planId, "-");
+            return new SimpleStringProperty(display);
+        });
 
         // Amount formatted as CHF
         amountColumn.setCellFactory(col -> new TableCell<>() {
@@ -297,33 +355,13 @@ public class IncomeController implements Initializable, Cancellable {
         transactionTable.setItems(FXCollections.observableArrayList(incomes));
     }
 
-    /**
-     * Builds the description string from source and optional event/project fields.
-     * Format: "Quelle: {source}" or "Quelle: {source} | Projekt: {event}"
-     */
-    private String buildDescription() {
-        String source = sourceField.getText().trim();
-        String event = eventProjectField.getText().trim();
-
-        if (source.isEmpty() && event.isEmpty()) {
-            return "";
-        }
-        if (event.isEmpty()) {
-            return source;
-        }
-        if (source.isEmpty()) {
-            return "Projekt: " + event;
-        }
-        return source + " | Projekt: " + event;
-    }
-
     /** Resets all form fields to their default values. */
     private void resetForm() {
         amountField.clear();
         datePicker.setValue(LocalDate.now());
         sourceField.clear();
         categoryCombo.setValue(null);
-        eventProjectField.clear();
+        projectCombo.setValue(NO_PROJECT);
     }
 
     /**

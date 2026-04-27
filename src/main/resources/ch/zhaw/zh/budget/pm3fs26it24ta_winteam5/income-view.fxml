@@ -69,9 +69,10 @@
         <!-- Event / Projekt-Zuordnung -->
         <Label text="Event / Projekt"
                GridPane.rowIndex="4" GridPane.columnIndex="0"/>
-        <TextField fx:id="eventProjectField"
-                   promptText="Optional: z.B. Vereinsfest 2026"
-                   GridPane.rowIndex="4" GridPane.columnIndex="1"/>
+        <ComboBox fx:id="projectCombo"
+                  maxWidth="Infinity"
+                  promptText="Budgetplan wählen …"
+                  GridPane.rowIndex="4" GridPane.columnIndex="1"/>
     </GridPane>
 
     <!-- ===== Statusmeldung (Fehler / Erfolg) ===== -->
@@ -98,10 +99,11 @@
 
     <TableView fx:id="transactionTable" VBox.vgrow="ALWAYS">
         <columns>
-            <TableColumn fx:id="amountColumn"      text="Betrag (CHF)"       prefWidth="120"/>
-            <TableColumn fx:id="dateColumn"         text="Datum"               prefWidth="110"/>
-            <TableColumn fx:id="categoryColumn"     text="Kategorie"           prefWidth="150"/>
-            <TableColumn fx:id="descriptionColumn"  text="Quelle / Projekt"    prefWidth="310"/>
+            <TableColumn fx:id="amountColumn"      text="Betrag (CHF)"         prefWidth="110"/>
+            <TableColumn fx:id="dateColumn"         text="Datum"                prefWidth="100"/>
+            <TableColumn fx:id="categoryColumn"     text="Kategorie"            prefWidth="130"/>
+            <TableColumn fx:id="projectColumn"      text="Projekt / Event"      prefWidth="160"/>
+            <TableColumn fx:id="descriptionColumn"  text="Quelle / Beschreibung" prefWidth="220"/>
         </columns>
         <placeholder>
             <Label text="Noch keine Einnahmen erfasst. Füllen Sie das Formular aus und klicken Sie auf «Speichern»."/>
