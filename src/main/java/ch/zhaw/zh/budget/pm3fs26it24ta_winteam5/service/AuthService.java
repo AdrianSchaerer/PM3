@@ -1,33 +1,41 @@
 package ch.zhaw.zh.budget.pm3fs26it24ta_winteam5.service;
 
 import ch.zhaw.zh.budget.pm3fs26it24ta_winteam5.model.AuthenticatedUser;
-import ch.zhaw.zh.budget.pm3fs26it24ta_winteam5.model.UserRole;
+import ch.zhaw.zh.budget.pm3fs26it24ta_winteam5.model.User;
+import ch.zhaw.zh.budget.pm3fs26it24ta_winteam5.repository.UserRepository;
+import ch.zhaw.zh.budget.pm3fs26it24ta_winteam5.util.PasswordUtil;
 
 /**
- * Minimal authentication service with fixed demo credentials.
+ * Authentication service for user login.
  *
- * <p>The service authenticates three hard-coded roles for UC-01 (Login):
- * Mitglied, Kassierer and Admin. It deliberately avoids database access
- * to keep the implementation small and easy to test.</p>
+ * <p>Authenticates users against the user database stored in user.csv.
+ * Passwords are verified using SHA-256 hashing with individual salts.</p>
  *
- * <p><strong>Demo credentials:</strong></p>
- * <ul>
- *   <li>mitglied / mitglied123</li>
- *   <li>kassierer / kassierer123</li>
- *   <li>admin / admin123</li>
- * </ul>
+ * <p>This service replaced the previous hard-coded authentication system
+ * to support dynamic user registration.</p>
  *
  * @author Rajaratnam Tizian, Tüscher Joe, Chamlagai Shramdeep, Schärer Adrian, Locher Andri
- * @version 1.0
- * @since 19.04.2026
+ * @version 2.0
+ * @since 20.04.2026
  */
 public class AuthService {
 
+    private final UserRepository userRepository;
+
     /**
-     * Authenticates a user against the fixed demo credentials.
+     * Creates a new AuthService with dependency injection.
+     *
+     * @param userRepository the repository for user data access
+     */
+    public AuthService(UserRepository userRepository) {
+        this.userRepository = userRepository;
+    }
+
+    /**
+     * Authenticates a user against the user database.
      *
      * @param username entered username
-     * @param password entered password
+     * @param password entered password (plain text)
      * @return authenticated user including role, or {@code null} if credentials are invalid
      */
     public AuthenticatedUser authenticate(String username, String password) {
@@ -35,22 +43,27 @@ public class AuthService {
             return null;
         }
 
-        String normalizedUsername = username.trim().toLowerCase();
-        String normalizedPassword = password.trim();
+        String trimmedUsername = username.trim();
+        String trimmedPassword = password.trim();
 
-        if ("mitglied".equals(normalizedUsername) && "mitglied123".equals(normalizedPassword)) {
-            return new AuthenticatedUser("Mitglied", UserRole.MITGLIED);
-        }
-        if ("kassierer".equals(normalizedUsername) && "kassierer123".equals(normalizedPassword)) {
-            return new AuthenticatedUser("Kassierer", UserRole.KASSIERER);
-        }
-        if ("admin".equals(normalizedUsername) && "admin123".equals(normalizedPassword)) {
-            return new AuthenticatedUser("Admin", UserRole.ADMIN);
-        }
-        if ("praesident".equals(normalizedUsername) && "praesident123".equals(normalizedPassword)) {
-            return new AuthenticatedUser("Präsident", UserRole.PRAESIDENT);
+        // Find user by username
+        User user = userRepository.findByUsername(trimmedUsername).orElse(null);
+        if (user == null) {
+            return null; // User not found
         }
 
-        return null;
+        // Verify password using stored hash and salt
+        boolean passwordValid = PasswordUtil.verifyPassword(
+                trimmedPassword,
+                user.getSalt(),
+                user.getPasswordHash()
+        );
+
+        if (!passwordValid) {
+            return null; // Invalid password
+        }
+
+        // Authentication successful
+        return new AuthenticatedUser(user.getUsername(), user.getRole());
     }
 }

@@ -6,20 +6,20 @@
 
 <!--
     UC-02: Ausgabe erfassen
+    Schritt 4: Ausgabe einem Event/Projekt (Budgetplan) zuordnen.
     Controller: ExpenseController
-    Architecture: View (FXML) → Controller → Service → CSV
 -->
 <VBox xmlns:fx="http://javafx.com/fxml/1"
       fx:controller="ch.zhaw.zh.budget.pm3fs26it24ta_winteam5.controller.ExpenseController"
       spacing="14"
-      prefWidth="740"
-      prefHeight="680">
+      prefWidth="760"
+      prefHeight="720">
 
     <padding>
         <Insets top="24" right="24" bottom="24" left="24"/>
     </padding>
 
-    <!-- ===== Titel ===== -->
+    <!-- Titel -->
     <Label text="Ausgabe erfassen"
            style="-fx-font-size: 22px; -fx-font-weight: bold; -fx-text-fill: #2c3e50;"/>
 
@@ -28,49 +28,50 @@
 
     <Separator/>
 
-    <!-- ===== Formular ===== -->
+    <!-- Formular -->
     <GridPane hgap="12" vgap="12">
         <columnConstraints>
             <ColumnConstraints minWidth="140" prefWidth="140"/>
-            <ColumnConstraints hgrow="ALWAYS" prefWidth="350"/>
+            <ColumnConstraints hgrow="ALWAYS" prefWidth="380"/>
         </columnConstraints>
 
         <!-- Betrag -->
-        <Label text="Betrag (CHF) *"
-               style="-fx-font-weight: bold;"
+        <Label text="Betrag (CHF) *" style="-fx-font-weight: bold;"
                GridPane.rowIndex="0" GridPane.columnIndex="0"/>
-        <TextField fx:id="amountField"
-                   promptText="z.B. 25.50"
+        <TextField fx:id="amountField" promptText="z.B. 25.50"
                    GridPane.rowIndex="0" GridPane.columnIndex="1"/>
 
         <!-- Datum -->
-        <Label text="Datum *"
-               style="-fx-font-weight: bold;"
+        <Label text="Datum *" style="-fx-font-weight: bold;"
                GridPane.rowIndex="1" GridPane.columnIndex="0"/>
-        <DatePicker fx:id="datePicker"
-                    maxWidth="Infinity"
+        <DatePicker fx:id="datePicker" maxWidth="Infinity"
                     GridPane.rowIndex="1" GridPane.columnIndex="1"/>
 
         <!-- Kategorie -->
-        <Label text="Kategorie *"
-               style="-fx-font-weight: bold;"
+        <Label text="Kategorie *" style="-fx-font-weight: bold;"
                GridPane.rowIndex="2" GridPane.columnIndex="0"/>
-        <ComboBox fx:id="categoryCombo"
-                  maxWidth="Infinity"
+        <ComboBox fx:id="categoryCombo" maxWidth="Infinity"
                   GridPane.rowIndex="2" GridPane.columnIndex="1"/>
+
+        <!-- Projekt/Event (UC-02 Schritt 4) -->
+        <Label text="Projekt / Event"
+               GridPane.rowIndex="3" GridPane.columnIndex="0"/>
+        <ComboBox fx:id="projectCombo" maxWidth="Infinity"
+                  promptText="Budgetplan wählen …"
+                  GridPane.rowIndex="3" GridPane.columnIndex="1"/>
 
         <!-- Beschreibung -->
         <Label text="Beschreibung"
-               GridPane.rowIndex="3" GridPane.columnIndex="0"/>
+               GridPane.rowIndex="4" GridPane.columnIndex="0"/>
         <TextField fx:id="descriptionField"
                    promptText="Optional: Kurze Beschreibung der Ausgabe"
-                   GridPane.rowIndex="3" GridPane.columnIndex="1"/>
+                   GridPane.rowIndex="4" GridPane.columnIndex="1"/>
     </GridPane>
 
-    <!-- ===== Statusmeldung (Fehler / Erfolg) ===== -->
+    <!-- Statusmeldung -->
     <Label fx:id="statusLabel" wrapText="true" minHeight="20"/>
 
-    <!-- ===== Buttons ===== -->
+    <!-- Buttons -->
     <HBox spacing="10">
         <Button text="Speichern"
                 onAction="#onSaveClicked"
@@ -85,19 +86,20 @@
 
     <Separator/>
 
-    <!-- ===== Übersicht bisheriger Ausgaben ===== -->
+    <!-- Übersicht bisheriger Ausgaben -->
     <Label text="Bisherige Ausgaben"
            style="-fx-font-size: 16px; -fx-font-weight: bold; -fx-text-fill: #2c3e50;"/>
 
     <TableView fx:id="transactionTable" VBox.vgrow="ALWAYS">
         <columns>
-            <TableColumn fx:id="amountColumn"      text="Betrag (CHF)"  prefWidth="120"/>
-            <TableColumn fx:id="dateColumn"         text="Datum"          prefWidth="110"/>
-            <TableColumn fx:id="categoryColumn"     text="Kategorie"      prefWidth="130"/>
-            <TableColumn fx:id="descriptionColumn"  text="Beschreibung"   prefWidth="330"/>
+            <TableColumn fx:id="amountColumn"      text="Betrag (CHF)"  prefWidth="110"/>
+            <TableColumn fx:id="dateColumn"         text="Datum"          prefWidth="100"/>
+            <TableColumn fx:id="categoryColumn"     text="Kategorie"      prefWidth="120"/>
+            <TableColumn fx:id="projectColumn"      text="Projekt/Event"  prefWidth="180"/>
+            <TableColumn fx:id="descriptionColumn"  text="Beschreibung"   prefWidth="230"/>
         </columns>
         <placeholder>
-            <Label text="Noch keine Ausgaben erfasst. Füllen Sie das Formular aus und klicken Sie auf «Speichern»."/>
+            <Label text="Noch keine Ausgaben erfasst."/>
         </placeholder>
     </TableView>
 

@@ -3,10 +3,12 @@ package ch.zhaw.zh.budget.pm3fs26it24ta_winteam5.di;
 import ch.zhaw.zh.budget.pm3fs26it24ta_winteam5.repository.BudgetPlanRepository;
 import ch.zhaw.zh.budget.pm3fs26it24ta_winteam5.repository.CategoryRepository;
 import ch.zhaw.zh.budget.pm3fs26it24ta_winteam5.repository.TransactionRepository;
-import ch.zhaw.zh.budget.pm3fs26it24ta_winteam5.service.BudgetPlanService;
+import ch.zhaw.zh.budget.pm3fs26it24ta_winteam5.repository.UserRepository;
 import ch.zhaw.zh.budget.pm3fs26it24ta_winteam5.service.AuthService;
+import ch.zhaw.zh.budget.pm3fs26it24ta_winteam5.service.BudgetPlanService;
 import ch.zhaw.zh.budget.pm3fs26it24ta_winteam5.service.CategoryService;
 import ch.zhaw.zh.budget.pm3fs26it24ta_winteam5.service.TransactionService;
+import ch.zhaw.zh.budget.pm3fs26it24ta_winteam5.service.UserService;
 
 /**
  * Simple service container for dependency injection.
@@ -25,11 +27,13 @@ public class ServiceContainer {
     private final TransactionRepository transactionRepository;
     private final CategoryRepository categoryRepository;
     private final BudgetPlanRepository budgetPlanRepository;
+    private final UserRepository userRepository;
 
     // Service instances
     private final TransactionService transactionService;
     private final CategoryService categoryService;
     private final BudgetPlanService budgetPlanService;
+    private final UserService userService;
 
     /** Service handling minimal login authentication. */
     private final AuthService authService;
@@ -41,11 +45,16 @@ public class ServiceContainer {
         this.transactionRepository = new TransactionRepository();
         this.categoryRepository = new CategoryRepository();
         this.budgetPlanRepository = new BudgetPlanRepository();
+        this.userRepository = new UserRepository();
+
+        // Initialize default users if user.csv doesn't exist
+        this.userRepository.initializeDefaultUsers();
 
         this.transactionService = new TransactionService(transactionRepository);
         this.categoryService = new CategoryService(categoryRepository);
         this.budgetPlanService = new BudgetPlanService(budgetPlanRepository);
-        this.authService = new AuthService();
+        this.userService = new UserService(userRepository);
+        this.authService = new AuthService(userRepository);
     }
     
     /**
@@ -86,5 +95,23 @@ public class ServiceContainer {
 
     public CategoryService getCategoryService() {
         return categoryService;
+    }
+
+    /**
+     * Gets the user repository instance.
+     *
+     * @return singleton instance of UserRepository
+     */
+    public UserRepository getUserRepository() {
+        return userRepository;
+    }
+
+    /**
+     * Gets the user service instance.
+     *
+     * @return singleton instance of UserService
+     */
+    public UserService getUserService() {
+        return userService;
     }
 }
