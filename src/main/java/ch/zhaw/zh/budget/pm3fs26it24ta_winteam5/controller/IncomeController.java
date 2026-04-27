@@ -7,7 +7,6 @@ import java.util.List;
 import java.util.ResourceBundle;
 
 import ch.zhaw.zh.budget.pm3fs26it24ta_winteam5.model.BudgetPlan;
-import ch.zhaw.zh.budget.pm3fs26it24ta_winteam5.model.BudgetStatus;
 import ch.zhaw.zh.budget.pm3fs26it24ta_winteam5.model.Transaction;
 import ch.zhaw.zh.budget.pm3fs26it24ta_winteam5.model.TransactionType;
 import ch.zhaw.zh.budget.pm3fs26it24ta_winteam5.service.BudgetPlanService;
@@ -23,7 +22,6 @@ import javafx.scene.control.TableColumn;
 import javafx.scene.control.TableView;
 import javafx.scene.control.TextField;
 import javafx.scene.control.cell.PropertyValueFactory;
-import javafx.util.StringConverter;
 
 /**
  * JavaFX controller for UC-03 "Einnahme erfassen".
@@ -34,7 +32,6 @@ public class IncomeController implements Initializable, Cancellable {
     @FXML private DatePicker datePicker;
     @FXML private TextField sourceField;
     @FXML private ComboBox<String> categoryCombo;
-    @FXML private ComboBox<BudgetPlan> projectCombo;
     @FXML private Label statusLabel;
 
     @FXML private TableView<Transaction> transactionTable;
@@ -52,11 +49,16 @@ public class IncomeController implements Initializable, Cancellable {
 
     private final TransactionService transactionService;
     private final BudgetPlanService budgetPlanService;
+    private MainController mainController;
     private Runnable onCancel;
 
     public IncomeController(TransactionService transactionService, BudgetPlanService budgetPlanService) {
         this.transactionService = transactionService;
         this.budgetPlanService = budgetPlanService;
+    }
+
+    public void setMainController(MainController mainController) {
+        this.mainController = mainController;
     }
 
     @Override
@@ -67,7 +69,6 @@ public class IncomeController implements Initializable, Cancellable {
     @Override
     public void initialize(URL location, ResourceBundle resources) {
         initializeCategoryDropdown();
-        initializeProjectDropdown();
         initializeDatePicker();
         initializeTableColumns();
         loadTransactions();
@@ -81,10 +82,15 @@ public class IncomeController implements Initializable, Cancellable {
             return;
         }
 
+        BudgetPlan selectedPlan = mainController.getSelectedPlan();
+        if (selectedPlan == null) {
+            showErrorMessage("Kein Projekt ausgewählt.");
+            return;
+        }
+
         double amount = parseAmount(amountField.getText().trim());
         LocalDate date = datePicker.getValue();
         String category = categoryCombo.getValue();
-        BudgetPlan selectedPlan = projectCombo.getValue();
         String description = sourceField.getText().trim();
 
         Transaction transaction = new Transaction(
@@ -138,28 +144,11 @@ public class IncomeController implements Initializable, Cancellable {
             return false;
         }
 
-        if (projectCombo.getValue() == null) {
-            showErrorMessage("Bitte wählen Sie ein Projekt aus.");
-            return false;
-        }
-
         return true;
     }
 
     private void initializeCategoryDropdown() {
         categoryCombo.setItems(FXCollections.observableArrayList(CATEGORIES));
-    }
-
-    private void initializeProjectDropdown() {
-        List<BudgetPlan> approvedPlans = budgetPlanService.loadAll().stream()
-                .filter(p -> p.getStatus() == BudgetStatus.APPROVED)
-                .toList();
-        projectCombo.setItems(FXCollections.observableArrayList(approvedPlans));
-        
-        projectCombo.setConverter(new StringConverter<>() {
-            @Override public String toString(BudgetPlan p) { return p == null ? "" : p.getTitle(); }
-            @Override public BudgetPlan fromString(String string) { return null; }
-        });
     }
 
     private void initializeDatePicker() {
@@ -197,7 +186,6 @@ public class IncomeController implements Initializable, Cancellable {
         datePicker.setValue(LocalDate.now());
         sourceField.clear();
         categoryCombo.setValue(null);
-        projectCombo.setValue(null);
     }
 
     private void showErrorMessage(String message) {

@@ -154,25 +154,32 @@ public class BudgetPlanService {
     }
 
     public BudgetDashboardSnapshot buildDashboardSnapshot() {
-        Optional<BudgetPlan> activePlanOpt = getCurrentlyActivePlan();
+        return getCurrentlyActivePlan()
+                .map(p -> buildDashboardSnapshot(p.getId()))
+                .orElse(new BudgetDashboardSnapshot(
+                        "Kein Budgetplan aktiv", "", 0.0, 0.0, 0.0,
+                        (int) loadAll().stream().filter(pl -> pl.getStatus() == BudgetStatus.PENDING).count(),
+                        List.of()
+                ));
+    }
 
-        if (activePlanOpt.isEmpty()) {
+    public BudgetDashboardSnapshot buildDashboardSnapshot(String planId) {
+        Optional<BudgetPlan> planOpt = findById(planId);
+
+        if (planOpt.isEmpty()) {
             return new BudgetDashboardSnapshot(
-                    "Kein Budgetplan aktiv", "", 0.0, 0.0, 0.0,
-                    (int) loadAll().stream().filter(p -> p.getStatus() == BudgetStatus.PENDING).count(),
-                    List.of()
+                    "Projekt nicht gefunden", "", 0.0, 0.0, 0.0, 0, List.of()
             );
         }
 
-        BudgetPlan activePlan = activePlanOpt.get();
-        double totalBudget = activePlan.computeTotal();
+        BudgetPlan plan = planOpt.get();
+        double totalBudget = plan.computeTotal();
         
         List<Transaction> allTransactions = transactionService.loadAll();
         Map<String, Double> spendingByCategory = new HashMap<>();
         
         for (Transaction t : allTransactions) {
-            // Filter by specific project (planId)
-            if (t.getType() == TransactionType.EXPENSE && activePlan.getId().equals(t.getPlanId())) {
+            if (t.getType() == TransactionType.EXPENSE && plan.getId().equals(t.getPlanId())) {
                 spendingByCategory.merge(t.getCategory(), t.getAmount(), Double::sum);
             }
         }
@@ -180,15 +187,15 @@ public class BudgetPlanService {
         double totalSpent = spendingByCategory.values().stream().mapToDouble(Double::doubleValue).sum();
 
         List<BudgetCategoryProgress> progresses = new ArrayList<>();
-        for (BudgetPosition position : activePlan.getPositions()) {
+        for (BudgetPosition position : plan.getPositions()) {
             double plannedAmount = position.getTargetAmount();
             double actualAmount = spendingByCategory.getOrDefault(position.getCategory(), 0.0);
             progresses.add(new BudgetCategoryProgress(position.getCategory(), plannedAmount, actualAmount));
         }
 
         return new BudgetDashboardSnapshot(
-                activePlan.getTitle(),
-                activePlan.getStartDate().format(java.time.format.DateTimeFormatter.ofPattern("MM/yyyy")),
+                plan.getTitle(),
+                plan.getStartDate().format(java.time.format.DateTimeFormatter.ofPattern("MM/yyyy")),
                 totalBudget, totalSpent, totalBudget - totalSpent,
                 (int) loadAll().stream().filter(p -> p.getStatus() == BudgetStatus.PENDING).count(),
                 progresses

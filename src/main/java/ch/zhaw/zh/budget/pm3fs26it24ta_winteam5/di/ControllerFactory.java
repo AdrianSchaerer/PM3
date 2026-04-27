@@ -11,6 +11,7 @@ import ch.zhaw.zh.budget.pm3fs26it24ta_winteam5.controller.LoginController;
 import ch.zhaw.zh.budget.pm3fs26it24ta_winteam5.controller.MemberDashboardController;
 import ch.zhaw.zh.budget.pm3fs26it24ta_winteam5.controller.MainController;
 import ch.zhaw.zh.budget.pm3fs26it24ta_winteam5.controller.PresidentDashboardController;
+import ch.zhaw.zh.budget.pm3fs26it24ta_winteam5.controller.ProjectSelectionController;
 import javafx.util.Callback;
 /**
  * Controller factory for JavaFX dependency injection.
@@ -55,6 +56,10 @@ public class ControllerFactory implements Callback<Class<?>, Object> {
 
         if (controllerClass == LoginController.class) {
             return new LoginController(serviceContainer.getAuthService(), this);
+        }
+        
+        if (controllerClass == ProjectSelectionController.class) {
+            return new ProjectSelectionController(serviceContainer.getBudgetPlanService());
         }
         
         if (controllerClass == MainController.class) {

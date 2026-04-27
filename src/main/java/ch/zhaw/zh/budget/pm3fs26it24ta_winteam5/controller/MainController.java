@@ -5,6 +5,7 @@ import java.io.IOException;
 import ch.zhaw.zh.budget.pm3fs26it24ta_winteam5.BudgetApplication;
 import ch.zhaw.zh.budget.pm3fs26it24ta_winteam5.di.ControllerFactory;
 import ch.zhaw.zh.budget.pm3fs26it24ta_winteam5.model.AuthenticatedUser;
+import ch.zhaw.zh.budget.pm3fs26it24ta_winteam5.model.BudgetPlan;
 import ch.zhaw.zh.budget.pm3fs26it24ta_winteam5.model.UserRole;
 import javafx.fxml.FXML;
 import javafx.fxml.FXMLLoader;
@@ -36,6 +37,7 @@ public class MainController {
 
     private String currentUsername = "";
     private UserRole currentRole = UserRole.MITGLIED;
+    private BudgetPlan selectedPlan;
 
     private ControllerFactory controllerFactory;
 
@@ -51,11 +53,38 @@ public class MainController {
     public void loadDashboardView() {
         try {
             switch (currentRole) {
-                case MITGLIED -> loadDashboardView("/ch/zhaw/zh/budget/pm3fs26it24ta_winteam5/mitglied-dashboard-view.fxml");
+                case MITGLIED -> {
+                    if (selectedPlan == null) {
+                        loadProjectSelectionView();
+                    } else {
+                        loadDashboardView("/ch/zhaw/zh/budget/pm3fs26it24ta_winteam5/mitglied-dashboard-view.fxml");
+                    }
+                }
                 case KASSIERER -> loadDashboardView("/ch/zhaw/zh/budget/pm3fs26it24ta_winteam5/kassierer-dashboard-view.fxml");
                 case ADMIN -> loadDashboardView("/ch/zhaw/zh/budget/pm3fs26it24ta_winteam5/admin-dashboard-view.fxml");
                 case PRAESIDENT -> loadDashboardView("/ch/zhaw/zh/budget/pm3fs26it24ta_winteam5/praesident-dashboard-view.fxml");
             }
+        } catch (IOException e) {
+            e.printStackTrace();
+        }
+    }
+
+    private void loadProjectSelectionView() throws IOException {
+        FXMLLoader loader = new FXMLLoader(getClass().getResource("/ch/zhaw/zh/budget/pm3fs26it24ta_winteam5/project-selection-view.fxml"));
+        if (controllerFactory != null) {
+            loader.setControllerFactory(controllerFactory);
+        }
+        Node view = loader.load();
+        ProjectSelectionController controller = loader.getController();
+        controller.setMainController(this);
+        
+        contentContainer.getChildren().clear();
+        contentContainer.getChildren().add(view);
+    }
+
+    public void loadMemberDashboardViewAfterSelection() {
+        try {
+            loadDashboardView("/ch/zhaw/zh/budget/pm3fs26it24ta_winteam5/mitglied-dashboard-view.fxml");
         } catch (IOException e) {
             e.printStackTrace();
         }
@@ -76,6 +105,8 @@ public class MainController {
             memberDashboardController.setUserContext(currentUsername, currentRole);
         } else if (controller instanceof PresidentDashboardController presidentDashboardController) {
             presidentDashboardController.setUserContext(currentUsername, currentRole);
+        } else if (controller instanceof ProjectSelectionController projectSelectionController) {
+            projectSelectionController.setMainController(this);
         }
         if (controller instanceof Cancellable cancellable) {
             cancellable.setOnCancel(this::loadDashboardView);
@@ -144,6 +175,13 @@ public class MainController {
             contentContainer.getChildren().clear();
             contentContainer.getChildren().add(loader.load());
             Object controller = loader.getController();
+            
+            if (controller instanceof ExpenseController expenseController) {
+                expenseController.setMainController(this);
+            } else if (controller instanceof IncomeController incomeController) {
+                incomeController.setMainController(this);
+            }
+            
             if (controller instanceof Cancellable cancellable) {
                 cancellable.setOnCancel(this::loadDashboardView);
             }
@@ -194,6 +232,14 @@ public class MainController {
 
     public UserRole getCurrentRole() {
         return currentRole;
+    }
+
+    public BudgetPlan getSelectedPlan() {
+        return selectedPlan;
+    }
+
+    public void setSelectedPlan(BudgetPlan selectedPlan) {
+        this.selectedPlan = selectedPlan;
     }
 
     /**
