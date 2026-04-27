@@ -1,5 +1,1 @@
-id,amount,date,category,description,memberId,type,budgetPlanId
-b5333fd3-dbfe-4372-98e3-3ced44c04675,999.0,2026-04-18,Sponsoring,asdf,guest,INCOME,
-022eca4e-0c90-4360-8bf2-8f0d4aef9526,500.0,2026-04-25,Essen,,guest,EXPENSE,a6341b95-f8bf-4172-8a24-10d7c191358a
-d3a88aae-5b20-488b-bc3d-22d7a08a3fac,500.0,2026-04-20,Events,Plakate,guest,EXPENSE,
-95f8d3ad-8bf7-4cbc-b9b6-a4717470e92b,342.0,2026-04-20,Events,,guest,EXPENSE,
+id,amount,date,category,description,memberId,type,budgetPlanId,status,eventId,receiptId

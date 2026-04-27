@@ -1,5 +1,7 @@
 package ch.zhaw.zh.budget.pm3fs26it24ta_winteam5.model;
 
+import ch.zhaw.zh.budget.pm3fs26it24ta_winteam5.util.PasswordUtil;
+
 /**
  * Data model for a registered user in the BudgetPlan application.
  *
@@ -188,6 +190,19 @@ public class User extends BaseModel {
      */
     public String getFullName() {
         return firstName + " " + lastName;
+    }
+
+    /**
+     * Checks whether the given plain-text password matches this user's stored hash.
+     *
+     * @param password plain-text password to verify
+     * @return {@code true} if the password matches, {@code false} otherwise
+     */
+    public boolean checkPassword(String password) {
+        if (password == null) {
+            return false;
+        }
+        return PasswordUtil.verifyPassword(password, this.salt, this.passwordHash);
     }
 
     @Override

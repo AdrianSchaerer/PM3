@@ -21,7 +21,7 @@ import ch.zhaw.zh.budget.pm3fs26it24ta_winteam5.util.PasswordUtil;
  * @version 1.0
  * @since 20.04.2026
  */
-public class UserRepository extends AbstractRepository<User> {
+public class UserRepository extends AbstractRepository<User> implements IUserRepository {
 
     private static final Logger LOG = Logger.getLogger(UserRepository.class.getName());
 

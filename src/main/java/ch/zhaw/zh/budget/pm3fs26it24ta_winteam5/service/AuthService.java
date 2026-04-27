@@ -2,8 +2,7 @@ package ch.zhaw.zh.budget.pm3fs26it24ta_winteam5.service;
 
 import ch.zhaw.zh.budget.pm3fs26it24ta_winteam5.model.AuthenticatedUser;
 import ch.zhaw.zh.budget.pm3fs26it24ta_winteam5.model.User;
-import ch.zhaw.zh.budget.pm3fs26it24ta_winteam5.repository.UserRepository;
-import ch.zhaw.zh.budget.pm3fs26it24ta_winteam5.util.PasswordUtil;
+import ch.zhaw.zh.budget.pm3fs26it24ta_winteam5.repository.IUserRepository;
 
 /**
  * Authentication service for user login.
@@ -20,14 +19,14 @@ import ch.zhaw.zh.budget.pm3fs26it24ta_winteam5.util.PasswordUtil;
  */
 public class AuthService {
 
-    private final UserRepository userRepository;
+    private final IUserRepository userRepository;
 
     /**
      * Creates a new AuthService with dependency injection.
      *
      * @param userRepository the repository for user data access
      */
-    public AuthService(UserRepository userRepository) {
+    public AuthService(IUserRepository userRepository) {
         this.userRepository = userRepository;
     }
 
@@ -52,15 +51,8 @@ public class AuthService {
             return null; // User not found
         }
 
-        // Verify password using stored hash and salt
-        boolean passwordValid = PasswordUtil.verifyPassword(
-                trimmedPassword,
-                user.getSalt(),
-                user.getPasswordHash()
-        );
-
-        if (!passwordValid) {
-            return null; // Invalid password
+        if (!user.checkPassword(trimmedPassword)) {
+            return null;
         }
 
         // Authentication successful

@@ -5,14 +5,15 @@ import java.time.LocalDate;
 /**
  * Data model for a financial transaction of a club.
  *
- * <p>A transaction represents either an expense or income recorded
- * by a club member. The class is kept as a POJO (Plain Old Java Object)
- * so it can be used independently of JavaFX.</p>
+ * <p>A transaction represents either an expense or income recorded by a club
+ * member. Transactions are immutable in the sense that they must never be
+ * physically deleted — use {@link TransactionStatus#CANCELLED} to void one.</p>
  *
- * <p>CSV persistence: {@code id,amount,date,category,description,memberId,type,budgetPlanId}</p>
+ * <p>CSV persistence:
+ * {@code id,amount,date,category,description,memberId,type,budgetPlanId,status,eventId,receiptId}</p>
  *
  * @author Rajaratnam Tizian, Tüscher Joe, Chamlagai Shramdeep, Schärer Adrian, Locher Andri
- * @version 1.0
+ * @version 2.0
  * @since 09.03.2026
  */
 public class Transaction extends BaseModel {
@@ -41,6 +42,25 @@ public class Transaction extends BaseModel {
     /** ID of the budget plan this expense is assigned to; empty string if unassigned. */
     private String budgetPlanId;
 
+    /** Lifecycle status of this transaction. Defaults to {@link TransactionStatus#OPEN}. */
+    private TransactionStatus status;
+
+    /** Optional ID of the event this transaction belongs to; empty if unassigned. */
+    private String eventId;
+
+    /** Optional ID of the receipt attached to this transaction; empty if none. */
+    private String receiptId;
+
+    /**
+     * Creates a new transaction with an auto-generated UUID and OPEN status.
+     *
+     * @param amount      amount in CHF (must be &gt; 0)
+     * @param date        date of the transaction
+     * @param category    category name
+     * @param description optional free-text note
+     * @param memberId    ID of the recording member
+     * @param type        EXPENSE or INCOME
+     */
     public Transaction(double amount, LocalDate date, String category,
                        String description, String memberId, TransactionType type) {
         super();
@@ -51,8 +71,22 @@ public class Transaction extends BaseModel {
         this.memberId = memberId;
         this.type = type;
         this.budgetPlanId = "";
+        this.status = TransactionStatus.OPEN;
+        this.eventId = "";
+        this.receiptId = "";
     }
 
+    /**
+     * Creates a transaction with an existing ID (used when loading from CSV).
+     *
+     * @param id          existing UUID
+     * @param amount      amount in CHF
+     * @param date        date of the transaction
+     * @param category    category name
+     * @param description optional free-text note
+     * @param memberId    ID of the recording member
+     * @param type        EXPENSE or INCOME
+     */
     public Transaction(String id, double amount, LocalDate date, String category,
                        String description, String memberId, TransactionType type) {
         super(id);
@@ -63,6 +97,9 @@ public class Transaction extends BaseModel {
         this.memberId = memberId;
         this.type = type;
         this.budgetPlanId = "";
+        this.status = TransactionStatus.OPEN;
+        this.eventId = "";
+        this.receiptId = "";
     }
 
     public double getAmount() { return amount; }
@@ -84,12 +121,25 @@ public class Transaction extends BaseModel {
     public void setType(TransactionType type) { this.type = type; }
 
     public String getBudgetPlanId() { return budgetPlanId != null ? budgetPlanId : ""; }
-    public void setBudgetPlanId(String budgetPlanId) { this.budgetPlanId = budgetPlanId != null ? budgetPlanId : ""; }
+    public void setBudgetPlanId(String budgetPlanId) {
+        this.budgetPlanId = budgetPlanId != null ? budgetPlanId : "";
+    }
+
+    public TransactionStatus getStatus() { return status; }
+    public void setStatus(TransactionStatus status) {
+        this.status = status != null ? status : TransactionStatus.OPEN;
+    }
+
+    public String getEventId() { return eventId != null ? eventId : ""; }
+    public void setEventId(String eventId) { this.eventId = eventId != null ? eventId : ""; }
+
+    public String getReceiptId() { return receiptId != null ? receiptId : ""; }
+    public void setReceiptId(String receiptId) { this.receiptId = receiptId != null ? receiptId : ""; }
 
     @Override
     public String toString() {
         return "Transaction{id='" + getId() + "', amount=" + amount
                 + ", date=" + date + ", category='" + category
-                + "', type=" + type + "}";
+                + "', type=" + type + ", status=" + status + "}";
     }
 }

@@ -20,6 +20,8 @@ public class BudgetPlan extends BaseModel {
     private List<BudgetPosition> positions;
     private BudgetStatus status;
     private String createdBy;
+    /** Username of the president or admin who approved/rejected this plan. */
+    private String reviewedBy;
     private String reviewComment;
 
     public BudgetPlan(String title, String event, LocalDate startDate, LocalDate endDate) {
@@ -31,6 +33,7 @@ public class BudgetPlan extends BaseModel {
         this.positions = new ArrayList<>();
         this.status = BudgetStatus.PENDING;
         this.createdBy = "";
+        this.reviewedBy = "";
         this.reviewComment = "";
     }
 
@@ -44,6 +47,7 @@ public class BudgetPlan extends BaseModel {
         this.positions = positions != null ? positions : new ArrayList<>();
         this.status = status;
         this.createdBy = createdBy;
+        this.reviewedBy = "";
         this.reviewComment = "";
     }
 
@@ -67,6 +71,9 @@ public class BudgetPlan extends BaseModel {
 
     public String getCreatedBy() { return createdBy; }
     public void setCreatedBy(String createdBy) { this.createdBy = createdBy; }
+
+    public String getReviewedBy() { return reviewedBy != null ? reviewedBy : ""; }
+    public void setReviewedBy(String reviewedBy) { this.reviewedBy = reviewedBy != null ? reviewedBy : ""; }
 
     public String getReviewComment() { return reviewComment != null ? reviewComment : ""; }
     public void setReviewComment(String reviewComment) { this.reviewComment = reviewComment != null ? reviewComment : ""; }

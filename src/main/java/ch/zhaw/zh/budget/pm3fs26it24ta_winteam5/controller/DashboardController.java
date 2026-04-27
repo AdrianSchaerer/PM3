@@ -259,7 +259,8 @@ public class DashboardController implements Initializable {
             return;
         }
 
-        BudgetDashboardSnapshot snapshot = budgetPlanService.buildDashboardSnapshot();
+        BudgetDashboardSnapshot snapshot = budgetPlanService.buildDashboardSnapshot(
+                transactionService.loadAll());
 
         kpiCardsPane.getChildren().setAll(
                 createKpiCard(

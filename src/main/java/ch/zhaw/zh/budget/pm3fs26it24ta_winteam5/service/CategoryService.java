@@ -2,7 +2,7 @@ package ch.zhaw.zh.budget.pm3fs26it24ta_winteam5.service;
 
 import ch.zhaw.zh.budget.pm3fs26it24ta_winteam5.model.Category;
 import ch.zhaw.zh.budget.pm3fs26it24ta_winteam5.model.UserRole;
-import ch.zhaw.zh.budget.pm3fs26it24ta_winteam5.repository.CategoryRepository;
+import ch.zhaw.zh.budget.pm3fs26it24ta_winteam5.repository.ICategoryRepository;
 
 import java.util.List;
 
@@ -17,9 +17,9 @@ import java.util.List;
  */
 public class CategoryService {
 
-    private final CategoryRepository categoryRepository;
+    private final ICategoryRepository categoryRepository;
 
-    public CategoryService(CategoryRepository categoryRepository) {
+    public CategoryService(ICategoryRepository categoryRepository) {
         this.categoryRepository = categoryRepository;
     }
 

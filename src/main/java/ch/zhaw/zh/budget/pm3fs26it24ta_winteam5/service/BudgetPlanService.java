@@ -6,8 +6,10 @@ import ch.zhaw.zh.budget.pm3fs26it24ta_winteam5.model.BudgetPlan;
 import ch.zhaw.zh.budget.pm3fs26it24ta_winteam5.model.BudgetPlanSubmission;
 import ch.zhaw.zh.budget.pm3fs26it24ta_winteam5.model.BudgetPosition;
 import ch.zhaw.zh.budget.pm3fs26it24ta_winteam5.model.BudgetStatus;
+import ch.zhaw.zh.budget.pm3fs26it24ta_winteam5.model.Transaction;
+import ch.zhaw.zh.budget.pm3fs26it24ta_winteam5.model.TransactionType;
 import ch.zhaw.zh.budget.pm3fs26it24ta_winteam5.model.UserRole;
-import ch.zhaw.zh.budget.pm3fs26it24ta_winteam5.repository.BudgetPlanRepository;
+import ch.zhaw.zh.budget.pm3fs26it24ta_winteam5.repository.IBudgetPlanRepository;
 
 import java.time.LocalDate;
 import java.time.YearMonth;
@@ -30,9 +32,9 @@ public class BudgetPlanService {
 
     private static final Logger LOG = Logger.getLogger(BudgetPlanService.class.getName());
 
-    private final BudgetPlanRepository budgetPlanRepository;
+    private final IBudgetPlanRepository budgetPlanRepository;
 
-    public BudgetPlanService(BudgetPlanRepository budgetPlanRepository) {
+    public BudgetPlanService(IBudgetPlanRepository budgetPlanRepository) {
         this.budgetPlanRepository = budgetPlanRepository;
     }
 
@@ -68,6 +70,7 @@ public class BudgetPlanService {
             throw new IllegalStateException("Nur ausstehende Budgetpläne können genehmigt werden.");
         }
         plan.setStatus(BudgetStatus.APPROVED);
+        plan.setReviewedBy(reviewerUsername);
         budgetPlanRepository.update(plan);
         LOG.info("Budgetplan '" + plan.getTitle() + "' von " + reviewerUsername + " genehmigt.");
     }
@@ -94,6 +97,7 @@ public class BudgetPlanService {
             throw new IllegalStateException("Nur ausstehende Budgetpläne können abgelehnt werden.");
         }
         plan.setStatus(BudgetStatus.REJECTED);
+        plan.setReviewedBy(reviewerUsername);
         plan.setReviewComment(comment.trim());
         budgetPlanRepository.update(plan);
         LOG.info("Budgetplan '" + plan.getTitle() + "' von " + reviewerUsername + " abgelehnt.");
@@ -110,7 +114,7 @@ public class BudgetPlanService {
     /**
      * Gets a new empty submission for the current period.
      *
-     * @return a BudgetPlanSubmission initialized for the current month
+     * @return a BudgetPlanSubmission initialised for the current month
      */
     public BudgetPlanSubmission getActivePlan() {
         LocalDate startDate = LocalDate.now().withDayOfMonth(1);
@@ -139,59 +143,70 @@ public class BudgetPlanService {
                 submission.endDate()
         );
         for (Map.Entry<String, Double> entry : submission.allocations().entrySet()) {
-            BudgetPosition position = new BudgetPosition(entry.getKey(), entry.getValue());
-            plan.getPositions().add(position);
+            plan.getPositions().add(new BudgetPosition(entry.getKey(), entry.getValue()));
         }
         submit(plan, "System");
     }
 
     /**
-     * Builds a dashboard snapshot with current budget status and category progress.
+     * Builds a dashboard snapshot with the currently active (APPROVED) budget plan,
+     * actual spending per category, and the number of open (PENDING) requests.
      *
-     * @return a snapshot containing KPIs and category progress bars
+     * @param allTransactions all transactions loaded by the caller
+     * @return an immutable snapshot for the dashboard UI
      */
-    public BudgetDashboardSnapshot buildDashboardSnapshot() {
+    public BudgetDashboardSnapshot buildDashboardSnapshot(List<Transaction> allTransactions) {
         List<BudgetPlan> allPlans = loadAll();
 
+        // Use the most recently started approved plan as the active plan
         BudgetPlan activePlan = allPlans.stream()
-            .filter(p -> p.getStatus() == BudgetStatus.PENDING)
-            .findFirst()
-            .orElse(null);
+                .filter(p -> p.getStatus() == BudgetStatus.APPROVED)
+                .max(java.util.Comparator.comparing(BudgetPlan::getStartDate))
+                .orElse(null);
+
+        int openRequests = (int) allPlans.stream()
+                .filter(p -> p.getStatus() == BudgetStatus.PENDING)
+                .count();
 
         if (activePlan == null) {
             return new BudgetDashboardSnapshot(
-                    "Kein Budgetplan aktiv",
+                    "Kein genehmigter Budgetplan",
                     "",
                     0.0,
                     0.0,
                     0.0,
-                    0,
+                    openRequests,
                     List.of()
             );
         }
 
+        // Filter expenses assigned to the active plan
+        final String activePlanId = activePlan.getId();
+        List<Transaction> planExpenses = allTransactions.stream()
+                .filter(t -> t.getType() == TransactionType.EXPENSE
+                        && activePlanId.equals(t.getBudgetPlanId()))
+                .toList();
+
         double totalBudget = activePlan.computeTotal();
-        int openRequests = (int) allPlans.stream()
-            .filter(p -> p.getStatus() == BudgetStatus.PENDING)
-            .count();
+        double totalSpent  = planExpenses.stream().mapToDouble(Transaction::getAmount).sum();
+        double available   = totalBudget - totalSpent;
 
         List<BudgetCategoryProgress> progresses = new ArrayList<>();
         for (BudgetPosition position : activePlan.getPositions()) {
-            double plannedAmount = position.getTargetAmount();
-            double actualAmount = 0.0;
+            double actual = planExpenses.stream()
+                    .filter(t -> t.getCategory().equals(position.getCategory()))
+                    .mapToDouble(Transaction::getAmount)
+                    .sum();
             progresses.add(new BudgetCategoryProgress(
-                    position.getCategory(),
-                    plannedAmount,
-                    actualAmount
-            ));
+                    position.getCategory(), position.getTargetAmount(), actual));
         }
 
         return new BudgetDashboardSnapshot(
                 activePlan.getTitle(),
                 activePlan.getStartDate().format(java.time.format.DateTimeFormatter.ofPattern("MM/yyyy")),
                 totalBudget,
-                0.0,
-                totalBudget,
+                totalSpent,
+                available,
                 openRequests,
                 progresses
         );

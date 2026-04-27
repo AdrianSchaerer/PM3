@@ -4,7 +4,7 @@ import java.util.regex.Pattern;
 
 import ch.zhaw.zh.budget.pm3fs26it24ta_winteam5.model.User;
 import ch.zhaw.zh.budget.pm3fs26it24ta_winteam5.model.UserRole;
-import ch.zhaw.zh.budget.pm3fs26it24ta_winteam5.repository.UserRepository;
+import ch.zhaw.zh.budget.pm3fs26it24ta_winteam5.repository.IUserRepository;
 import ch.zhaw.zh.budget.pm3fs26it24ta_winteam5.util.PasswordUtil;
 
 /**
@@ -20,7 +20,7 @@ import ch.zhaw.zh.budget.pm3fs26it24ta_winteam5.util.PasswordUtil;
  */
 public class UserService {
 
-    private final UserRepository userRepository;
+    private final IUserRepository userRepository;
 
     /** Pattern for valid usernames: 3-20 characters, alphanumeric + underscore. */
     private static final Pattern USERNAME_PATTERN = Pattern.compile("^[a-zA-Z0-9_]{3,20}$");
@@ -36,7 +36,7 @@ public class UserService {
      *
      * @param userRepository the repository for data access
      */
-    public UserService(UserRepository userRepository) {
+    public UserService(IUserRepository userRepository) {
         this.userRepository = userRepository;
     }
 
