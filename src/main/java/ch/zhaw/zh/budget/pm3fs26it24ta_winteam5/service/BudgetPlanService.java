@@ -8,7 +8,8 @@ import ch.zhaw.zh.budget.pm3fs26it24ta_winteam5.model.BudgetPosition;
 import ch.zhaw.zh.budget.pm3fs26it24ta_winteam5.model.BudgetStatus;
 import ch.zhaw.zh.budget.pm3fs26it24ta_winteam5.model.Transaction;
 import ch.zhaw.zh.budget.pm3fs26it24ta_winteam5.model.TransactionType;
-import ch.zhaw.zh.budget.pm3fs26it24ta_winteam5.repository.BudgetPlanRepository;
+import ch.zhaw.zh.budget.pm3fs26it24ta_winteam5.model.UserRole;
+import ch.zhaw.zh.budget.pm3fs26it24ta_winteam5.repository.IBudgetPlanRepository;
 
 import java.time.LocalDate;
 import java.time.YearMonth;
@@ -16,24 +17,34 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.Optional;
 import java.util.logging.Logger;
 
 /**
- * Business logic for budget plan submission (UC-05) and budget monitoring.
+ * Business logic for budget plan management (UC-05, UC-09).
+ *
+ * <p>Handles plan submission, approval/rejection, and dashboard snapshot generation.</p>
+ *
+ * @author Team 5
+ * @version 2.0
+ * @since 20.04.2026
  */
 public class BudgetPlanService {
 
     private static final Logger LOG = Logger.getLogger(BudgetPlanService.class.getName());
 
-    private final BudgetPlanRepository budgetPlanRepository;
-    private final TransactionService transactionService;
+    private final IBudgetPlanRepository budgetPlanRepository;
 
-    public BudgetPlanService(BudgetPlanRepository budgetPlanRepository, TransactionService transactionService) {
+    public BudgetPlanService(IBudgetPlanRepository budgetPlanRepository) {
         this.budgetPlanRepository = budgetPlanRepository;
-        this.transactionService = transactionService;
     }
 
+    /**
+     * Validates, persists and submits a budget plan for president approval.
+     *
+     * @param plan      the plan to submit
+     * @param createdBy display name of the submitting user
+     * @throws IllegalArgumentException if validation fails
+     */
     public void submit(BudgetPlan plan, String createdBy) {
         validate(plan);
         plan.setCreatedBy(createdBy);
@@ -42,24 +53,43 @@ public class BudgetPlanService {
         notifyPresident(plan);
     }
 
-    public List<BudgetPlan> loadAll() {
-        return budgetPlanRepository.findAll();
-    }
-
-    public Optional<BudgetPlan> findById(String id) {
-        return loadAll().stream().filter(p -> p.getId().equals(id)).findFirst();
-    }
-
-    public void approve(BudgetPlan plan, String reviewerUsername) {
+    /**
+     * Approves a pending budget plan (UC-09).
+     *
+     * @param plan             the plan to approve (must be PENDING)
+     * @param reviewerRole     role of the user performing the action
+     * @param reviewerUsername display name of the reviewer
+     * @throws SecurityException     if the reviewer lacks the required role
+     * @throws IllegalStateException if the plan is not in PENDING status
+     */
+    public void approve(BudgetPlan plan, UserRole reviewerRole, String reviewerUsername) {
+        if (reviewerRole != UserRole.PRAESIDENT && reviewerRole != UserRole.ADMIN) {
+            throw new SecurityException("Nur der Präsident oder Admin kann Budgetpläne genehmigen.");
+        }
         if (plan.getStatus() != BudgetStatus.PENDING) {
             throw new IllegalStateException("Nur ausstehende Budgetpläne können genehmigt werden.");
         }
         plan.setStatus(BudgetStatus.APPROVED);
-        budgetPlanRepository.save(plan);
+        plan.setReviewedBy(reviewerUsername);
+        budgetPlanRepository.update(plan);
         LOG.info("Budgetplan '" + plan.getTitle() + "' von " + reviewerUsername + " genehmigt.");
     }
 
-    public void reject(BudgetPlan plan, String reviewerUsername, String comment) {
+    /**
+     * Rejects a pending budget plan with a mandatory comment (UC-09).
+     *
+     * @param plan             the plan to reject (must be PENDING)
+     * @param reviewerRole     role of the user performing the action
+     * @param reviewerUsername display name of the reviewer
+     * @param comment          mandatory rejection reason (must not be blank)
+     * @throws SecurityException        if the reviewer lacks the required role
+     * @throws IllegalArgumentException if the comment is blank
+     * @throws IllegalStateException    if the plan is not in PENDING status
+     */
+    public void reject(BudgetPlan plan, UserRole reviewerRole, String reviewerUsername, String comment) {
+        if (reviewerRole != UserRole.PRAESIDENT && reviewerRole != UserRole.ADMIN) {
+            throw new SecurityException("Nur der Präsident oder Admin kann Budgetpläne ablehnen.");
+        }
         if (comment == null || comment.isBlank()) {
             throw new IllegalArgumentException("Ein Kommentar ist bei Ablehnung obligatorisch.");
         }
@@ -67,8 +97,163 @@ public class BudgetPlanService {
             throw new IllegalStateException("Nur ausstehende Budgetpläne können abgelehnt werden.");
         }
         plan.setStatus(BudgetStatus.REJECTED);
-        budgetPlanRepository.save(plan);
-        LOG.info("Budgetplan '" + plan.getTitle() + "' von " + reviewerUsername + " abgelehnt: " + comment.trim());
+        plan.setReviewedBy(reviewerUsername);
+        plan.setReviewComment(comment.trim());
+        budgetPlanRepository.update(plan);
+        LOG.info("Budgetplan '" + plan.getTitle() + "' von " + reviewerUsername + " abgelehnt.");
+    }
+
+    public List<BudgetPlan> loadAll() {
+        return budgetPlanRepository.findAll();
+    }
+
+    public BudgetPlan loadById(String id) {
+        return budgetPlanRepository.findById(id);
+    }
+
+    /**
+     * Gets a new empty submission for the current period.
+     *
+     * @return a BudgetPlanSubmission initialised for the current month
+     */
+    public BudgetPlanSubmission getActivePlan() {
+        LocalDate startDate = LocalDate.now().withDayOfMonth(1);
+        LocalDate endDate = startDate.withDayOfMonth(startDate.lengthOfMonth());
+        return new BudgetPlanSubmission(
+                "Budgetplan " + YearMonth.from(startDate),
+                startDate,
+                endDate,
+                "",
+                java.time.LocalDateTime.now(),
+                new HashMap<>()
+        );
+    }
+
+    /**
+     * Submits a new budget plan from a dialog form submission.
+     *
+     * @param submission the form data from the budget dialog
+     * @throws IllegalArgumentException if validation fails
+     */
+    public void submitBudgetPlan(BudgetPlanSubmission submission) {
+        BudgetPlan plan = new BudgetPlan(
+                submission.planName(),
+                "Budgetplan",
+                submission.startDate(),
+                submission.endDate()
+        );
+        for (Map.Entry<String, Double> entry : submission.allocations().entrySet()) {
+            plan.getPositions().add(new BudgetPosition(entry.getKey(), entry.getValue()));
+        }
+        submit(plan, "System");
+    }
+
+    /**
+     * Builds a dashboard snapshot with the currently active (APPROVED) budget plan,
+     * actual spending per category, and the number of open (PENDING) requests.
+     *
+     * @param allTransactions all transactions loaded by the caller
+     * @return an immutable snapshot for the dashboard UI
+     */
+    public BudgetDashboardSnapshot buildDashboardSnapshot(List<Transaction> allTransactions) {
+        List<BudgetPlan> allPlans = loadAll();
+
+        // Use the most recently started approved plan as the active plan
+        BudgetPlan activePlan = allPlans.stream()
+                .filter(p -> p.getStatus() == BudgetStatus.APPROVED)
+                .max(java.util.Comparator.comparing(BudgetPlan::getStartDate))
+                .orElse(null);
+
+        int openRequests = (int) allPlans.stream()
+                .filter(p -> p.getStatus() == BudgetStatus.PENDING)
+                .count();
+
+        if (activePlan == null) {
+            return new BudgetDashboardSnapshot(
+                    "Kein genehmigter Budgetplan",
+                    "",
+                    0.0,
+                    0.0,
+                    0.0,
+                    openRequests,
+                    List.of()
+            );
+        }
+
+        // Filter expenses assigned to the active plan
+        final String activePlanId = activePlan.getId();
+        List<Transaction> planExpenses = allTransactions.stream()
+                .filter(t -> t.getType() == TransactionType.EXPENSE
+                        && activePlanId.equals(t.getBudgetPlanId()))
+                .toList();
+
+        double totalBudget = activePlan.computeTotal();
+        double totalSpent  = planExpenses.stream().mapToDouble(Transaction::getAmount).sum();
+        double available   = totalBudget - totalSpent;
+
+        List<BudgetCategoryProgress> progresses = new ArrayList<>();
+        for (BudgetPosition position : activePlan.getPositions()) {
+            double actual = planExpenses.stream()
+                    .filter(t -> t.getCategory().equals(position.getCategory()))
+                    .mapToDouble(Transaction::getAmount)
+                    .sum();
+            progresses.add(new BudgetCategoryProgress(
+                    position.getCategory(), position.getTargetAmount(), actual));
+        }
+
+        return new BudgetDashboardSnapshot(
+                activePlan.getTitle(),
+                activePlan.getStartDate().format(java.time.format.DateTimeFormatter.ofPattern("MM/yyyy")),
+                totalBudget,
+                totalSpent,
+                available,
+                openRequests,
+                progresses
+        );
+    }
+
+    public BudgetDashboardSnapshot buildDashboardSnapshotForPlan(BudgetPlan plan, List<Transaction> allTransactions) {
+        int openRequests = (int) loadAll().stream()
+                .filter(p -> p.getStatus() == BudgetStatus.PENDING)
+                .count();
+
+        final String planId = plan.getId();
+        List<Transaction> planExpenses = allTransactions.stream()
+                .filter(t -> t.getType() == TransactionType.EXPENSE
+                        && planId.equals(t.getBudgetPlanId()))
+                .toList();
+
+        double totalBudget = plan.computeTotal();
+        double totalSpent  = planExpenses.stream().mapToDouble(Transaction::getAmount).sum();
+        double available   = totalBudget - totalSpent;
+
+        List<BudgetCategoryProgress> progresses = new ArrayList<>();
+        for (BudgetPosition position : plan.getPositions()) {
+            double actual = planExpenses.stream()
+                    .filter(t -> t.getCategory().equals(position.getCategory()))
+                    .mapToDouble(Transaction::getAmount)
+                    .sum();
+            progresses.add(new BudgetCategoryProgress(
+                    position.getCategory(), position.getTargetAmount(), actual));
+        }
+
+        return new BudgetDashboardSnapshot(
+                plan.getTitle(),
+                plan.getStartDate().format(java.time.format.DateTimeFormatter.ofPattern("MM/yyyy")),
+                totalBudget,
+                totalSpent,
+                available,
+                openRequests,
+                progresses
+        );
+    }
+
+    public int getApprovedThisMonthCount() {
+        YearMonth currentMonth = YearMonth.now();
+        return (int) loadAll().stream()
+                .filter(p -> p.getStatus() == BudgetStatus.APPROVED)
+                .filter(p -> p.getStartDate() != null && YearMonth.from(p.getStartDate()).equals(currentMonth))
+                .count();
     }
 
     private void validate(BudgetPlan plan) {
@@ -100,151 +285,5 @@ public class BudgetPlanService {
     private void notifyPresident(BudgetPlan plan) {
         LOG.info("Präsident wurde über neuen Budgetplan '" + plan.getTitle()
                 + "' (Total: CHF " + String.format("%.2f", plan.computeTotal()) + ") informiert.");
-    }
-
-    public BudgetPlanSubmission getActivePlan() {
-        Optional<BudgetPlan> activePlan = getCurrentlyActivePlan();
-        
-        if (activePlan.isPresent()) {
-            BudgetPlan plan = activePlan.get();
-            Map<String, Double> allocations = new HashMap<>();
-            for (BudgetPosition pos : plan.getPositions()) {
-                allocations.put(pos.getCategory(), pos.getTargetAmount());
-            }
-            return new BudgetPlanSubmission(
-                    plan.getTitle(), plan.getStartDate(), plan.getEndDate(),
-                    "", java.time.LocalDateTime.now(), allocations
-            );
-        }
-
-        LocalDate startDate = LocalDate.now().withDayOfMonth(1);
-        LocalDate endDate = startDate.withDayOfMonth(startDate.lengthOfMonth());
-        return new BudgetPlanSubmission(
-                "Budgetplan " + YearMonth.from(startDate),
-                startDate, endDate, "", java.time.LocalDateTime.now(), new HashMap<>()
-        );
-    }
-
-    private Optional<BudgetPlan> getCurrentlyActivePlan() {
-        List<BudgetPlan> allPlans = loadAll();
-        LocalDate now = LocalDate.now();
-        
-        Optional<BudgetPlan> approved = allPlans.stream()
-                .filter(p -> p.getStatus() == BudgetStatus.APPROVED)
-                .filter(p -> (p.getStartDate().isBefore(now) || p.getStartDate().isEqual(now)) 
-                          && (p.getEndDate().isAfter(now) || p.getEndDate().isEqual(now)))
-                .findFirst();
-        
-        if (approved.isPresent()) return approved;
-
-        return allPlans.stream()
-                .filter(p -> p.getStatus() == BudgetStatus.PENDING)
-                .findFirst();
-    }
-
-    public void submitBudgetPlan(BudgetPlanSubmission submission) {
-        BudgetPlan plan = new BudgetPlan(
-                submission.planName(), "Budgetplan",
-                submission.startDate(), submission.endDate()
-        );
-        for (Map.Entry<String, Double> entry : submission.allocations().entrySet()) {
-            plan.getPositions().add(new BudgetPosition(entry.getKey(), entry.getValue()));
-        }
-        submit(plan, "System");
-    }
-
-    public BudgetDashboardSnapshot buildDashboardSnapshot() {
-        return getCurrentlyActivePlan()
-                .map(p -> buildDashboardSnapshot(p.getId()))
-                .orElse(new BudgetDashboardSnapshot(
-                        "Kein Budgetplan aktiv", "", 0.0, 0.0, 0.0,
-                        (int) loadAll().stream().filter(pl -> pl.getStatus() == BudgetStatus.PENDING).count(),
-                        List.of()
-                ));
-    }
-
-    public BudgetDashboardSnapshot buildDashboardSnapshot(String planId) {
-        Optional<BudgetPlan> planOpt = findById(planId);
-
-        if (planOpt.isEmpty()) {
-            return new BudgetDashboardSnapshot(
-                    "Projekt nicht gefunden", "", 0.0, 0.0, 0.0, 0, List.of()
-            );
-        }
-
-        BudgetPlan plan = planOpt.get();
-        double totalBudget = plan.computeTotal();
-        
-        List<Transaction> allTransactions = transactionService.loadAll();
-        Map<String, Double> spendingByCategory = new HashMap<>();
-        
-        for (Transaction t : allTransactions) {
-            if (t.getType() == TransactionType.EXPENSE && plan.getId().equals(t.getPlanId())) {
-                spendingByCategory.merge(t.getCategory(), t.getAmount(), Double::sum);
-            }
-        }
-
-        double totalSpent = spendingByCategory.values().stream().mapToDouble(Double::doubleValue).sum();
-
-        List<BudgetCategoryProgress> progresses = new ArrayList<>();
-        for (BudgetPosition position : plan.getPositions()) {
-            double plannedAmount = position.getTargetAmount();
-            double actualAmount = spendingByCategory.getOrDefault(position.getCategory(), 0.0);
-            progresses.add(new BudgetCategoryProgress(position.getCategory(), plannedAmount, actualAmount));
-        }
-
-        return new BudgetDashboardSnapshot(
-                plan.getTitle(),
-                plan.getStartDate().format(java.time.format.DateTimeFormatter.ofPattern("MM/yyyy")),
-                totalBudget, totalSpent, totalBudget - totalSpent,
-                (int) loadAll().stream().filter(p -> p.getStatus() == BudgetStatus.PENDING).count(),
-                progresses
-        );
-    }
-
-    public int getApprovedThisMonthCount() {
-        YearMonth now = YearMonth.now();
-        return (int) loadAll().stream()
-                .filter(p -> p.getStatus() == BudgetStatus.APPROVED)
-                .filter(p -> YearMonth.from(p.getStartDate()).equals(now))
-                .count();
-    }
-
-    /**
-     * Checks if adding an expense will exceed the budget for a category in a specific plan.
-     */
-    public Optional<String> checkBudgetThreshold(String planId, String category, double newAmount) {
-        Optional<BudgetPlan> planOpt = findById(planId);
-        if (planOpt.isEmpty()) return Optional.empty();
-        
-        BudgetPlan plan = planOpt.get();
-        Optional<BudgetPosition> positionOpt = plan.getPositions().stream()
-                .filter(p -> p.getCategory().equalsIgnoreCase(category))
-                .findFirst();
-        
-        if (positionOpt.isEmpty()) return Optional.empty();
-        
-        double planned = positionOpt.get().getTargetAmount();
-        
-        double currentSpent = transactionService.loadAll().stream()
-                .filter(t -> t.getType() == TransactionType.EXPENSE && plan.getId().equals(t.getPlanId()))
-                .filter(t -> t.getCategory().equalsIgnoreCase(category))
-                .mapToDouble(Transaction::getAmount)
-                .sum();
-        
-        double totalWithNew = currentSpent + newAmount;
-        
-        if (totalWithNew > planned) {
-            return Optional.of(String.format(
-                "Achtung: Das Budget für die Kategorie '%s' im Projekt '%s' wird überschritten! " +
-                "(Geplant: CHF %.2f, Aktuell: CHF %.2f, Neu: CHF %.2f)",
-                category, plan.getTitle(), planned, currentSpent, totalWithNew));
-        } else if (totalWithNew == planned) {
-            return Optional.of(String.format(
-                "Info: Mit dieser Ausgabe ist das Budget für '%s' im Projekt '%s' genau erreicht.", 
-                category, plan.getTitle()));
-        }
-        
-        return Optional.empty();
     }
 }

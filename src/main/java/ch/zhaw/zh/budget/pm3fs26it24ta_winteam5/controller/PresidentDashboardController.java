@@ -50,6 +50,7 @@ public class PresidentDashboardController implements Initializable {
     private final BudgetPlanService budgetPlanService;
     private final TransactionService transactionService;
     private String reviewerUsername = "Präsident";
+    private UserRole reviewerRole = UserRole.PRAESIDENT;
 
     public PresidentDashboardController(BudgetPlanService budgetPlanService, TransactionService transactionService) {
         this.budgetPlanService = budgetPlanService;
@@ -64,6 +65,9 @@ public class PresidentDashboardController implements Initializable {
     public void setUserContext(String username, UserRole role) {
         if (username != null && !username.isBlank()) {
             this.reviewerUsername = username;
+        }
+        if (role != null) {
+            this.reviewerRole = role;
         }
     }
 
@@ -197,7 +201,7 @@ public class PresidentDashboardController implements Initializable {
         rejectBtn.setOnAction(e -> {
             String comment = rejectComment.getText();
             if (comment == null || comment.isBlank()) comment = "Kein Grund angegeben.";
-            budgetPlanService.reject(plan, reviewerUsername, comment);
+            budgetPlanService.reject(plan, reviewerRole, reviewerUsername, comment);
             loadPlans();
         });
         
@@ -205,7 +209,7 @@ public class PresidentDashboardController implements Initializable {
         approveBtn.setStyle("-fx-background-color: #16a34a; -fx-text-fill: white; -fx-font-weight: bold; -fx-padding: 10 24; -fx-cursor: hand; -fx-background-radius: 6;");
         approveBtn.setPrefWidth(200);
         approveBtn.setOnAction(e -> {
-            budgetPlanService.approve(plan, reviewerUsername);
+            budgetPlanService.approve(plan, reviewerRole, reviewerUsername);
             loadPlans();
         });
         

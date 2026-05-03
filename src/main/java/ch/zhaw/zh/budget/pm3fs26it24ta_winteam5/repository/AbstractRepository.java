@@ -67,7 +67,7 @@ public abstract class AbstractRepository<T extends BaseModel> {
 
         Path directory = Paths.get(System.getProperty("user.dir"),
                 "src", "main", "resources",
-                "ch", "zhaw", "zh", "budget", "pm3fs26it24ta_winteam5");
+                "ch", "zhaw", "zh", "budget", "pm3fs26it24ta_winteam5", "data");
         this.csvPath = directory.resolve(entityName.toLowerCase() + ".csv");
 
         initializeCsvFile(directory);

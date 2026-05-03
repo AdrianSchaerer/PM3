@@ -1,35 +1,43 @@
 package ch.zhaw.zh.budget.pm3fs26it24ta_winteam5.service;
 
+import java.io.BufferedReader;
+import java.io.IOException;
+import java.io.UncheckedIOException;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.time.LocalDate;
+import java.time.format.DateTimeParseException;
+import java.util.ArrayList;
 import java.util.List;
 
 import ch.zhaw.zh.budget.pm3fs26it24ta_winteam5.model.Transaction;
+import ch.zhaw.zh.budget.pm3fs26it24ta_winteam5.model.TransactionStatus;
 import ch.zhaw.zh.budget.pm3fs26it24ta_winteam5.model.TransactionType;
-import ch.zhaw.zh.budget.pm3fs26it24ta_winteam5.repository.TransactionRepository;
+import ch.zhaw.zh.budget.pm3fs26it24ta_winteam5.repository.ITransactionRepository;
+import ch.zhaw.zh.budget.pm3fs26it24ta_winteam5.util.CsvUtil;
 
 /**
  * Service layer for transaction business logic.
  *
- * <p>Delegates data access operations to {@link TransactionRepository}
- * and provides business-specific methods for transaction management.</p>
+ * <p>Delegates data access operations to {@link ITransactionRepository}
+ * and enforces domain rules such as "transactions must never be deleted,
+ * only cancelled".</p>
  *
- * <p>Currently implemented operations: <strong>Create</strong> and
- * <strong>Read</strong> (UC-02). Update and Delete follow in later sprints.</p>
- * 
  * @author Rajaratnam Tizian, Tüscher Joe, Chamlagai Shramdeep, Schärer Adrian, Locher Andri
- * @version 1.0
+ * @version 2.0
  * @since 09.03.2026
  */
 public class TransactionService {
 
-    private final TransactionRepository repository;
+    private final ITransactionRepository repository;
 
     /**
      * Creates a new TransactionService with dependency injection.
      *
      * @param repository the repository for data access
      */
-    public TransactionService(TransactionRepository repository) {
+    public TransactionService(ITransactionRepository repository) {
         this.repository = repository;
     }
 
@@ -37,7 +45,6 @@ public class TransactionService {
      * Saves a new transaction.
      *
      * @param transaction the transaction to save (must not be {@code null})
-     * @throws IllegalArgumentException if the transaction is {@code null}
      */
     public void save(Transaction transaction) {
         repository.save(transaction);
@@ -46,16 +53,32 @@ public class TransactionService {
     /**
      * Saves a new income transaction.
      *
-     * @param transaction the income transaction to save (must not be {@code null})
+     * @param transaction the income transaction to save
      */
     public void createIncome(Transaction transaction) {
         repository.save(transaction);
     }
 
     /**
+     * Cancels a transaction by setting its status to {@link TransactionStatus#CANCELLED}.
+     *
+     * <p>Transactions must never be physically deleted to preserve the audit trail.</p>
+     *
+     * @param transaction the transaction to cancel
+     * @throws IllegalStateException if the transaction is already cancelled
+     */
+    public void cancel(Transaction transaction) {
+        if (transaction.getStatus() == TransactionStatus.CANCELLED) {
+            throw new IllegalStateException("Transaktion ist bereits storniert.");
+        }
+        transaction.setStatus(TransactionStatus.CANCELLED);
+        repository.update(transaction);
+    }
+
+    /**
      * Loads all transactions of type {@link TransactionType#EXPENSE}.
      *
-     * @return list of all expenses (oldest first); never {@code null}
+     * @return list of all expenses; never {@code null}
      */
     public List<Transaction> loadAllExpenses() {
         return repository.findAllExpenses();
@@ -64,7 +87,7 @@ public class TransactionService {
     /**
      * Loads all transactions of type {@link TransactionType#INCOME}.
      *
-     * @return list of all income transactions (oldest first); never {@code null}
+     * @return list of all income transactions; never {@code null}
      */
     public List<Transaction> loadAllIncomes() {
         return repository.findByType(TransactionType.INCOME);
@@ -99,42 +122,160 @@ public class TransactionService {
         return repository.findById(id);
     }
 
-    /**
-     * Calculates the current club balance (Income - Expenses).
-     *
-     * @return current balance in CHF
-     */
     public double getCurrentBalance() {
-        List<Transaction> all = loadAll();
         double balance = 0.0;
-        for (Transaction t : all) {
-            if (t.getType() == TransactionType.INCOME) {
-                balance += t.getAmount();
-            } else {
-                balance -= t.getAmount();
+        for (Transaction t : loadAll()) {
+            if (t.getStatus() == TransactionStatus.CANCELLED) {
+                continue;
             }
+            balance += t.getType() == TransactionType.INCOME ? t.getAmount() : -t.getAmount();
         }
         return balance;
     }
 
-    /**
-     * Gets the total count of transactions for the current year.
-     *
-     * @return count of transactions in current year
-     */
     public int getYearlyTransactionCount() {
         int currentYear = LocalDate.now().getYear();
         return (int) loadAll().stream()
                 .filter(t -> t.getDate() != null && t.getDate().getYear() == currentYear)
+                .filter(t -> t.getStatus() != TransactionStatus.CANCELLED)
                 .count();
     }
 
     /**
-     * Deletes a transaction.
+     * Imports transactions from a CSV file.
      *
-     * @param transaction the transaction to delete
+     * <p>The CSV file must use the transaction format:</p>
+     * <pre>
+     * id,amount,date,category,description,memberId,type
+     * </pre>
+     *
+     * <p>Each valid row is converted into a {@link Transaction} and persisted.
+     * Invalid rows are skipped and collected in the import summary.</p>
+     *
+     * @param csvFile the selected CSV file
+     * @return summary text containing successful and failed imports
+     * @throws IllegalArgumentException if the selected file is invalid
+     * @throws UncheckedIOException if the file cannot be read
      */
-    public void delete(Transaction transaction) {
-        repository.delete(transaction);
+    public String importFromCsv(Path csvFile) {
+        if (csvFile == null) {
+            throw new IllegalArgumentException("Es wurde keine CSV-Datei ausgewählt.");
+        }
+
+        if (!Files.exists(csvFile) || !Files.isRegularFile(csvFile)) {
+            throw new IllegalArgumentException("Die ausgewählte Datei ist ungültig.");
+        }
+
+        int importedCount = 0;
+        int lineNumber = 0;
+        List<String> errors = new ArrayList<>();
+
+        try (BufferedReader reader = Files.newBufferedReader(csvFile, StandardCharsets.UTF_8)) {
+            String line;
+
+            while ((line = reader.readLine()) != null) {
+                lineNumber++;
+
+                if (line.isBlank()) {
+                    continue;
+                }
+
+                if (lineNumber == 1 && line.toLowerCase().startsWith("id,")) {
+                    continue;
+                }
+
+                try {
+                    Transaction transaction = parseTransactionCsvLine(line);
+
+                    if (repository.findById(transaction.getId()) != null) {
+                        throw new IllegalArgumentException(
+                                "Transaktion mit ID '" + transaction.getId() + "' existiert bereits.");
+                    }
+
+                    repository.save(transaction);
+                    importedCount++;
+                } catch (IllegalArgumentException e) {
+                    errors.add("Zeile " + lineNumber + ": " + e.getMessage());
+                }
+            }
+        } catch (IOException e) {
+            throw new UncheckedIOException("CSV-Datei konnte nicht gelesen werden.", e);
+        }
+
+        return buildImportSummary(importedCount, errors);
+    }
+
+    private Transaction parseTransactionCsvLine(String line) {
+        String[] fields = CsvUtil.parseLine(line);
+
+        if (fields.length < 7) {
+            throw new IllegalArgumentException(
+                    "Ungültige Anzahl Felder. Erwartet: id,amount,date,category,description,memberId,type");
+        }
+
+        String id = fields[0].trim();
+        double amount = parseAmount(fields[1]);
+        LocalDate date = parseDate(fields[2]);
+        String category = fields[3].trim();
+        String description = fields[4].trim();
+        String memberId = fields[5].trim();
+        TransactionType type = parseTransactionType(fields[6]);
+
+        if (id.isBlank()) {
+            throw new IllegalArgumentException("ID darf nicht leer sein.");
+        }
+        if (amount <= 0) {
+            throw new IllegalArgumentException("Betrag muss grösser als 0 sein.");
+        }
+        if (category.isBlank()) {
+            throw new IllegalArgumentException("Kategorie darf nicht leer sein.");
+        }
+        if (memberId.isBlank()) {
+            throw new IllegalArgumentException("MemberId darf nicht leer sein.");
+        }
+
+        return new Transaction(id, amount, date, category, description, memberId, type);
+    }
+
+    private double parseAmount(String value) {
+        try {
+            return Double.parseDouble(value.trim());
+        } catch (NumberFormatException e) {
+            throw new IllegalArgumentException("Betrag '" + value + "' ist ungültig.");
+        }
+    }
+
+    private LocalDate parseDate(String value) {
+        try {
+            return LocalDate.parse(value.trim());
+        } catch (DateTimeParseException e) {
+            throw new IllegalArgumentException(
+                    "Datum '" + value + "' ist ungültig. Erwartetes Format: yyyy-MM-dd.");
+        }
+    }
+
+    private TransactionType parseTransactionType(String value) {
+        try {
+            return TransactionType.valueOf(value.trim().toUpperCase());
+        } catch (IllegalArgumentException e) {
+            throw new IllegalArgumentException(
+                    "Typ '" + value + "' ist ungültig. Erlaubt sind EXPENSE oder INCOME.");
+        }
+    }
+
+    private String buildImportSummary(int importedCount, List<String> errors) {
+        StringBuilder summary = new StringBuilder();
+        summary.append("Erfolgreich importiert: ").append(importedCount).append(System.lineSeparator());
+        summary.append("Fehlerhafte Zeilen: ").append(errors.size());
+
+        if (!errors.isEmpty()) {
+            summary.append(System.lineSeparator()).append(System.lineSeparator())
+                    .append("Details:").append(System.lineSeparator());
+            for (String error : errors) {
+                summary.append("- ").append(error).append(System.lineSeparator());
+            }
+        }
+
+        return summary.toString();
     }
 }

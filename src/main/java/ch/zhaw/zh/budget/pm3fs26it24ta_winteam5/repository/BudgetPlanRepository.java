@@ -18,7 +18,7 @@ import java.util.List;
  * @version 1.0
  * @since 20.04.2026
  */
-public class BudgetPlanRepository extends AbstractRepository<BudgetPlan> {
+public class BudgetPlanRepository extends AbstractRepository<BudgetPlan> implements IBudgetPlanRepository {
 
     public BudgetPlanRepository() { super(); }
 
@@ -27,7 +27,7 @@ public class BudgetPlanRepository extends AbstractRepository<BudgetPlan> {
 
     @Override
     protected String getCsvHeader() {
-        return "id,title,event,startDate,endDate,positions,status,createdBy";
+        return "id,title,event,startDate,endDate,positions,status,createdBy,reviewedBy,reviewComment";
     }
 
     @Override
@@ -40,7 +40,9 @@ public class BudgetPlanRepository extends AbstractRepository<BudgetPlan> {
             plan.getEndDate().toString(),
             serializePositions(plan.getPositions()),
             plan.getStatus().name(),
-            plan.getCreatedBy() != null ? plan.getCreatedBy() : ""
+            plan.getCreatedBy() != null ? plan.getCreatedBy() : "",
+            plan.getReviewedBy(),
+            plan.getReviewComment()
         );
     }
 
@@ -58,7 +60,16 @@ public class BudgetPlanRepository extends AbstractRepository<BudgetPlan> {
         BudgetStatus status = BudgetStatus.valueOf(fields[6]);
         String createdBy = fields[7];
 
-        return new BudgetPlan(id, title, event, startDate, endDate, positions, status, createdBy);
+        BudgetPlan plan = new BudgetPlan(id, title, event, startDate, endDate, positions, status, createdBy);
+
+        // Backward compat: old rows had reviewComment at position 8, no reviewedBy
+        if (fields.length == 9) {
+            plan.setReviewComment(fields[8]);
+        } else if (fields.length >= 10) {
+            plan.setReviewedBy(fields[8]);
+            plan.setReviewComment(fields[9]);
+        }
+        return plan;
     }
 
     private String serializePositions(List<BudgetPosition> positions) {

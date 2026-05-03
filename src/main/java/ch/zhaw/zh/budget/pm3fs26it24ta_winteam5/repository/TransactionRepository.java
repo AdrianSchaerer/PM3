@@ -5,6 +5,7 @@ import java.time.format.DateTimeFormatter;
 import java.util.List;
 
 import ch.zhaw.zh.budget.pm3fs26it24ta_winteam5.model.Transaction;
+import ch.zhaw.zh.budget.pm3fs26it24ta_winteam5.model.TransactionStatus;
 import ch.zhaw.zh.budget.pm3fs26it24ta_winteam5.model.TransactionType;
 import ch.zhaw.zh.budget.pm3fs26it24ta_winteam5.util.CsvUtil;
 
@@ -13,19 +14,23 @@ import ch.zhaw.zh.budget.pm3fs26it24ta_winteam5.util.CsvUtil;
  *
  * <p>Handles serialization/deserialization of transactions to/from CSV format.
  * All file I/O operations are handled by {@link AbstractRepository}.</p>
- * 
+ *
  * @author Rajaratnam Tizian, Tüscher Joe, Chamlagai Shramdeep, Schärer Adrian, Locher Andri
  * @version 1.0
  * @since 13.04.2026
  */
-public class TransactionRepository extends AbstractRepository<Transaction> {
+public class TransactionRepository extends AbstractRepository<Transaction> implements ITransactionRepository {
 
-    /** Date format for CSV serialization (ISO 8601). */
     private static final DateTimeFormatter DATE_FORMAT = DateTimeFormatter.ISO_LOCAL_DATE;
+
+    public TransactionRepository() { super(); }
+
+    /** For unit-test stubs — skips CSV file initialization. */
+    protected TransactionRepository(boolean skipFileInit) { super(skipFileInit); }
 
     @Override
     protected String getCsvHeader() {
-        return "id,amount,date,category,description,memberId,type,planId";
+        return "id,amount,date,category,description,memberId,type,budgetPlanId,status,eventId,receiptId";
     }
 
     @Override
@@ -38,7 +43,10 @@ public class TransactionRepository extends AbstractRepository<Transaction> {
                 entity.getDescription() == null ? "" : entity.getDescription(),
                 entity.getMemberId(),
                 entity.getType().name(),
-                entity.getPlanId() == null ? "" : entity.getPlanId()
+                entity.getBudgetPlanId(),
+                entity.getStatus().name(),
+                entity.getEventId(),
+                entity.getReceiptId()
         );
     }
 
@@ -58,30 +66,25 @@ public class TransactionRepository extends AbstractRepository<Transaction> {
         String description = fields[4];
         String memberId = fields[5];
         TransactionType type = TransactionType.valueOf(fields[6]);
-        String planId = fields.length >= 8 ? fields[7] : "";
+        String budgetPlanId = fields.length >= 8 ? fields[7] : "";
+        // Backward compat: rows written before status/eventId/receiptId columns existed
+        TransactionStatus status = fields.length >= 9 && !fields[8].isBlank()
+                ? TransactionStatus.valueOf(fields[8]) : TransactionStatus.OPEN;
+        String eventId   = fields.length >= 10 ? fields[9]  : "";
+        String receiptId = fields.length >= 11 ? fields[10] : "";
 
-        return new Transaction(id, amount, date, category, description, memberId, type, planId);
+        Transaction t = new Transaction(id, amount, date, category, description, memberId, type);
+        t.setBudgetPlanId(budgetPlanId);
+        t.setStatus(status);
+        t.setEventId(eventId);
+        t.setReceiptId(receiptId);
+        return t;
     }
 
-    // -------------------------------------------------------------------------
-    // Business-specific query methods
-    // -------------------------------------------------------------------------
-
-    /**
-     * Loads all transactions of type {@link TransactionType#EXPENSE}.
-     *
-     * @return list of all expenses (oldest first); never {@code null}
-     */
     public List<Transaction> findAllExpenses() {
         return findByType(TransactionType.EXPENSE);
     }
 
-    /**
-     * Loads all transactions of a specific type.
-     *
-     * @param type the desired transaction type
-     * @return list of filtered transactions; never {@code null}
-     */
     public List<Transaction> findByType(TransactionType type) {
         return findAll().stream()
                 .filter(t -> t.getType() == type)

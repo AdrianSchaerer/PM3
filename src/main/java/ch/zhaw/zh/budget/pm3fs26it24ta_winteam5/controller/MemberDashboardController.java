@@ -180,8 +180,8 @@ public class MemberDashboardController implements Initializable {
         if (kpiCardsPane == null || budgetRowsContainer == null) return;
         
         BudgetPlan plan = mainController.getSelectedPlan();
-        BudgetDashboardSnapshot snapshot = budgetPlanService.buildDashboardSnapshot(plan.getId());
-        
+        BudgetDashboardSnapshot snapshot = budgetPlanService.buildDashboardSnapshotForPlan(plan, transactionService.loadAll());
+
         kpiCardsPane.getChildren().setAll(
                 createKpiCard("Gesamtbudget", formatCurrency(snapshot.totalBudget()), "Projekt: " + snapshot.planName(), "kpi-card-budget"),
                 createKpiCard("Verfügbar", formatCurrency(snapshot.availableBudget()), "Verbleibend in diesem Projekt", 
@@ -258,7 +258,7 @@ public class MemberDashboardController implements Initializable {
         
         String pid = mainController.getSelectedPlan().getId();
         List<Transaction> filtered = transactionService.loadAll().stream()
-                .filter(t -> pid.equals(t.getPlanId()))
+                .filter(t -> pid.equals(t.getBudgetPlanId()))
                 .sorted(Comparator.comparing(Transaction::getDate, Comparator.nullsLast(Comparator.naturalOrder())).reversed())
                 .toList();
         transactionTable.setItems(FXCollections.observableArrayList(filtered));

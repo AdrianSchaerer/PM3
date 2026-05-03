@@ -12,7 +12,7 @@ import java.util.List;
  * @version 1.0
  * @since 20.04.2026
  */
-public class CategoryRepository extends AbstractRepository<Category> {
+public class CategoryRepository extends AbstractRepository<Category> implements ICategoryRepository {
 
     public CategoryRepository() { super(); }
 
