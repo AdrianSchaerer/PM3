@@ -13,8 +13,23 @@ package ch.zhaw.zh.budget.pm3fs26it24ta_winteam5.model;
 public enum TransactionType {
 
     /** Financial expense – money flows out of the club. */
-    EXPENSE,
+    EXPENSE("Ausgabe"),
 
     /** Financial income – money flows into the club. */
-    INCOME
+    INCOME("Einnahme");
+
+    private final String displayName;
+
+    TransactionType(String displayName) {
+        this.displayName = displayName;
+    }
+
+    public String getDisplayName() {
+        return displayName;
+    }
+
+    @Override
+    public String toString() {
+        return displayName;
+    }
 }

@@ -13,6 +13,7 @@ import ch.zhaw.zh.budget.pm3fs26it24ta_winteam5.controller.BudgetDialogControlle
 import ch.zhaw.zh.budget.pm3fs26it24ta_winteam5.controller.PresidentDashboardController;
 import ch.zhaw.zh.budget.pm3fs26it24ta_winteam5.controller.ProjectSelectionController;
 import ch.zhaw.zh.budget.pm3fs26it24ta_winteam5.controller.RegistrationController;
+import ch.zhaw.zh.budget.pm3fs26it24ta_winteam5.controller.StandingOrderController;
 import javafx.util.Callback;
 
 /**
@@ -100,6 +101,13 @@ public class ControllerFactory implements Callback<Class<?>, Object> {
 
         if (controllerClass == RegistrationController.class) {
             return new RegistrationController(serviceContainer.getUserService(), this);
+        }
+
+        if (controllerClass == StandingOrderController.class) {
+            return new StandingOrderController(
+                    serviceContainer.getStandingOrderService(),
+                    serviceContainer.getCategoryService(),
+                    serviceContainer.getBudgetPlanService());
         }
 
         throw new IllegalArgumentException(

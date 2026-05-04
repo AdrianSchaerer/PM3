@@ -191,6 +191,21 @@ public class MainController {
         }
     }
 
+    public void loadStandingOrderView() {
+        try {
+            FXMLLoader loader = new FXMLLoader(getClass().getResource(
+                    "/ch/zhaw/zh/budget/pm3fs26it24ta_winteam5/standing-order-view.fxml"));
+            if (controllerFactory != null) loader.setControllerFactory(controllerFactory);
+            contentContainer.getChildren().clear();
+            contentContainer.getChildren().add(loader.load());
+            StandingOrderController controller = loader.getController();
+            controller.setUserContext(currentUsername);
+            controller.setOnCancel(this::loadDashboardView);
+        } catch (IOException e) {
+            e.printStackTrace();
+        }
+    }
+
     @FXML
     public void loadBudgetPlanOverviewView() {
         try {

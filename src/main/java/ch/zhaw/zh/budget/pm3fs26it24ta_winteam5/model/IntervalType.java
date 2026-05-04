@@ -10,11 +10,26 @@ package ch.zhaw.zh.budget.pm3fs26it24ta_winteam5.model;
 public enum IntervalType {
 
     /** Payment is triggered once per week. */
-    WEEKLY,
+    WEEKLY("Wöchentlich"),
 
     /** Payment is triggered once per month. */
-    MONTHLY,
+    MONTHLY("Monatlich"),
 
     /** Payment is triggered once per year. */
-    YEARLY
+    YEARLY("Jährlich");
+
+    private final String displayName;
+
+    IntervalType(String displayName) {
+        this.displayName = displayName;
+    }
+
+    public String getDisplayName() {
+        return displayName;
+    }
+
+    @Override
+    public String toString() {
+        return displayName;
+    }
 }
