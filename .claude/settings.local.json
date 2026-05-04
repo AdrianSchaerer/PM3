@@ -13,7 +13,19 @@
       "Bash(git add *)",
       "Bash(git commit *)",
       "Bash(python3 -c ' *)",
-      "Bash(grep -E \"\\\\.\\(java|fxml\\)$\")"
+      "Bash(grep -E \"\\\\.\\(java|fxml\\)$\")",
+      "Bash(Get-ChildItem -Recurse -Directory)",
+      "Bash(Select-Object -First 50)",
+      "Bash(Format-Table FullName)",
+      "PowerShell($env:JAVA_HOME = \"C:\\\\Program Files\\\\Java\\\\jdk-21\"; cd D:\\\\Projects\\\\PM3-FS26-IT24ta_WIN-Team5; .\\\\mvnw.cmd compile 2>&1 | Select-Object -Last 50)",
+      "PowerShell($env:JAVA_HOME = \"C:\\\\Program Files\\\\Java\\\\jdk-21\"; cd D:\\\\Projects\\\\PM3-FS26-IT24ta_WIN-Team5; Start-Process -FilePath \".\\\\mvnw.cmd\" -ArgumentList \"javafx:run\" -NoNewWindow)",
+      "Bash(Get-ChildItem -Path \"D:\\\\Projects\\\\PM3-FS26-IT24ta_WIN-Team5\\\\src\\\\test\" -Recurse -File)",
+      "Bash(Select-Object FullName)",
+      "PowerShell(Get-ChildItem -Path \"D:\\\\Projects\\\\PM3-FS26-IT24ta_WIN-Team5\\\\src\\\\test\" -Recurse | ForEach-Object { $_.FullName })",
+      "PowerShell($env:JAVA_HOME = \"C:\\\\Program Files\\\\Java\\\\jdk-21\"; cd D:\\\\Projects\\\\PM3-FS26-IT24ta_WIN-Team5; .\\\\mvnw.cmd test -pl . -Dtest=\"StandingOrderModelTest,StandingOrderServiceTest\" 2>&1 | Select-Object -Last 60)",
+      "PowerShell($env:JAVA_HOME = \"C:\\\\Program Files\\\\Java\\\\jdk-21\"; cd D:\\\\Projects\\\\PM3-FS26-IT24ta_WIN-Team5; .\\\\mvnw.cmd test -Dtest=\"StandingOrderModelTest,StandingOrderServiceTest\" 2>&1 | Select-Object -Last 25)",
+      "PowerShell($env:JAVA_HOME = \"C:\\\\Program Files\\\\Java\\\\jdk-21\"; cd D:\\\\Projects\\\\PM3-FS26-IT24ta_WIN-Team5; .\\\\mvnw.cmd test 2>&1 | Select-Object -Last 20)",
+      "PowerShell($env:JAVA_HOME = \"C:\\\\Program Files\\\\Java\\\\jdk-21\"; cd D:\\\\Projects\\\\PM3-FS26-IT24ta_WIN-Team5; .\\\\mvnw.cmd compile 2>&1 | Select-Object -Last 20)"
     ]
   }
 }
