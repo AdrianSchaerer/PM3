@@ -10,6 +10,8 @@ import java.time.LocalDate;
 import java.time.format.DateTimeParseException;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
+import java.util.stream.Collectors;
 
 import ch.zhaw.zh.budget.pm3fs26it24ta_winteam5.model.Transaction;
 import ch.zhaw.zh.budget.pm3fs26it24ta_winteam5.model.TransactionStatus;
@@ -131,6 +133,30 @@ public class TransactionService {
             balance += t.getType() == TransactionType.INCOME ? t.getAmount() : -t.getAmount();
         }
         return balance;
+    }
+
+    public double computeTotalIncome() {
+        return loadAll().stream()
+                .filter(t -> t.getStatus() != TransactionStatus.CANCELLED)
+                .filter(t -> t.getType() == TransactionType.INCOME)
+                .mapToDouble(Transaction::getAmount).sum();
+    }
+
+    public double computeTotalExpense() {
+        return loadAll().stream()
+                .filter(t -> t.getStatus() != TransactionStatus.CANCELLED)
+                .filter(t -> t.getType() == TransactionType.EXPENSE)
+                .mapToDouble(Transaction::getAmount).sum();
+    }
+
+    public Map<String, Double> computeExpenseByCategory() {
+        return loadAll().stream()
+                .filter(t -> t.getStatus() != TransactionStatus.CANCELLED)
+                .filter(t -> t.getType() == TransactionType.EXPENSE)
+                .collect(Collectors.groupingBy(
+                        t -> t.getCategory() != null && !t.getCategory().isBlank()
+                                ? t.getCategory() : "Sonstige",
+                        Collectors.summingDouble(Transaction::getAmount)));
     }
 
     public int getYearlyTransactionCount() {

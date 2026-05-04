@@ -2,6 +2,7 @@ package ch.zhaw.zh.budget.pm3fs26it24ta_winteam5.di;
 
 import ch.zhaw.zh.budget.pm3fs26it24ta_winteam5.controller.BudgetPlanController;
 import ch.zhaw.zh.budget.pm3fs26it24ta_winteam5.controller.BudgetPlanOverviewController;
+import ch.zhaw.zh.budget.pm3fs26it24ta_winteam5.controller.FinancialReportController;
 import ch.zhaw.zh.budget.pm3fs26it24ta_winteam5.controller.CategoryController;
 import ch.zhaw.zh.budget.pm3fs26it24ta_winteam5.controller.DashboardController;
 import ch.zhaw.zh.budget.pm3fs26it24ta_winteam5.controller.ExpenseController;
@@ -96,6 +97,12 @@ public class ControllerFactory implements Callback<Class<?>, Object> {
             return new BudgetPlanOverviewController(
                     serviceContainer.getBudgetPlanService(),
                     serviceContainer.getTransactionService());
+        }
+
+        if (controllerClass == FinancialReportController.class) {
+            return new FinancialReportController(
+                    serviceContainer.getTransactionService(),
+                    serviceContainer.getBudgetPlanService());
         }
 
         if (controllerClass == RegistrationController.class) {

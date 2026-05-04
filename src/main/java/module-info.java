@@ -7,6 +7,7 @@ module ch.zhaw.zh.budget.pm3fs26it24ta_winteam5 {
     requires net.synedra.validatorfx;
     requires org.kordamp.bootstrapfx.core;
     requires java.logging;
+    requires org.apache.pdfbox;
 
     // Main package (BudgetApplication)
     opens ch.zhaw.zh.budget.pm3fs26it24ta_winteam5 to javafx.fxml;
