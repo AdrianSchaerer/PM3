@@ -1,0 +1,101 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.geometry.Insets?>
+<?import javafx.scene.control.*?>
+<?import javafx.scene.layout.*?>
+
+<ScrollPane xmlns:fx="http://javafx.com/fxml/1"
+            fx:controller="ch.zhaw.zh.budget.pm3fs26it24ta_winteam5.controller.PresidentDashboardController"
+            fitToWidth="true"
+            styleClass="dashboard-scroll">
+
+    <VBox spacing="20" styleClass="dashboard-root">
+        <padding>
+            <Insets top="24" right="30" bottom="30" left="30"/>
+        </padding>
+
+        <!-- Header Card -->
+        <VBox styleClass="card" spacing="4">
+            <padding>
+                <Insets top="20" right="24" bottom="20" left="24"/>
+            </padding>
+            <Label text="Präsident Dashboard" styleClass="welcome-title"/>
+            <Label text="Genehmigen Sie Budgets und führen Sie Revisionsprüfungen durch." styleClass="welcome-subtitle"/>
+        </VBox>
+
+        <!-- KPI Row -->
+        <HBox spacing="16">
+            <VBox fx:id="kpiWaiting" styleClass="card kpi-card kpi-card-warning" spacing="8" HBox.hgrow="ALWAYS"
+                  style="-fx-background-color: linear-gradient(to bottom right, #ffffff, #f9fafb);">
+                <padding><Insets top="16" right="20" bottom="16" left="20"/></padding>
+                <HBox spacing="10" alignment="CENTER_LEFT">
+                    <StackPane style="-fx-background-color: #fef3c7; -fx-background-radius: 6; -fx-padding: 6;">
+                        <Label text="&#9203;" style="-fx-text-fill: #d97706; -fx-font-size: 16px;"/>
+                    </StackPane>
+                    <Label text="Wartend" styleClass="kpi-title"/>
+                </HBox>
+                <Label fx:id="waitingCountLabel" text="-" styleClass="kpi-value"/>
+                <Label text="Budgetanträge" styleClass="kpi-detail"/>
+            </VBox>
+
+            <VBox fx:id="kpiApproved" styleClass="card kpi-card kpi-card-success" spacing="8" HBox.hgrow="ALWAYS"
+                  style="-fx-background-color: linear-gradient(to bottom right, #ffffff, #f9fafb);">
+                <padding><Insets top="16" right="20" bottom="16" left="20"/></padding>
+                <HBox spacing="10" alignment="CENTER_LEFT">
+                    <StackPane style="-fx-background-color: #dcfce7; -fx-background-radius: 6; -fx-padding: 6;">
+                        <Label text="&#10003;" style="-fx-text-fill: #16a34a; -fx-font-size: 16px;"/>
+                    </StackPane>
+                    <Label text="Genehmigt" styleClass="kpi-title"/>
+                </HBox>
+                <Label fx:id="approvedCountLabel" text="-" styleClass="kpi-value"/>
+                <Label text="Diesen Monat" styleClass="kpi-detail"/>
+            </VBox>
+
+            <VBox fx:id="kpiTransactions" styleClass="card kpi-card kpi-card-budget" spacing="8" HBox.hgrow="ALWAYS"
+                  style="-fx-background-color: linear-gradient(to bottom right, #ffffff, #f9fafb);">
+                <padding><Insets top="16" right="20" bottom="16" left="20"/></padding>
+                <HBox spacing="10" alignment="CENTER_LEFT">
+                    <StackPane style="-fx-background-color: #dbeafe; -fx-background-radius: 6; -fx-padding: 6;">
+                        <Label text="&#128196;" style="-fx-text-fill: #3b82f6; -fx-font-size: 16px;"/>
+                    </StackPane>
+                    <Label text="Transaktionen" styleClass="kpi-title"/>
+                </HBox>
+                <Label fx:id="transactionCountLabel" text="-" styleClass="kpi-value"/>
+                <Label text="Gesamt dieses Jahr" styleClass="kpi-detail"/>
+            </VBox>
+
+            <VBox fx:id="kpiBalance" styleClass="card kpi-card kpi-card-purple" spacing="8" HBox.hgrow="ALWAYS"
+                  style="-fx-background-color: linear-gradient(to bottom right, #ffffff, #f9fafb);">
+                <padding><Insets top="16" right="20" bottom="16" left="20"/></padding>
+                <HBox spacing="10" alignment="CENTER_LEFT">
+                    <StackPane style="-fx-background-color: #f3e8ff; -fx-background-radius: 6; -fx-padding: 6;">
+                        <Label text="\$" style="-fx-text-fill: #a855f7; -fx-font-size: 16px;"/>
+                    </StackPane>
+                    <Label text="Vereinsvermögen" styleClass="kpi-title"/>
+                </HBox>
+                <Label fx:id="balanceLabel" text="-" styleClass="kpi-value"/>
+                <Label text="Stand heute" styleClass="kpi-detail"/>
+            </VBox>
+        </HBox>
+
+        <!-- Requests Section -->
+        <VBox spacing="16" VBox.vgrow="ALWAYS">
+            <HBox alignment="CENTER_LEFT" spacing="10">
+                <Label text="Offene Budgetanträge" styleClass="section-title"/>
+            </HBox>
+
+            <!-- Card List Container -->
+            <VBox fx:id="requestsContainer" spacing="16"/>
+            
+            <!-- Fallback Table if no cards -->
+            <VBox fx:id="noRequestsBox" visible="false" managed="false" alignment="CENTER" styleClass="card" spacing="10">
+                <padding><Insets top="40" bottom="40"/></padding>
+                <Label text="Keine offenen Budgetanträge vorhanden." styleClass="welcome-subtitle"/>
+            </VBox>
+        </VBox>
+
+        <HBox alignment="CENTER_RIGHT">
+            <Label fx:id="statusLabel"/>
+        </HBox>
+    </VBox>
+</ScrollPane>

@@ -1,0 +1,98 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.geometry.*?>
+<?import javafx.scene.control.*?>
+<?import javafx.scene.layout.*?>
+
+<ScrollPane fitToWidth="true" hbarPolicy="NEVER" styleClass="dashboard-scroll" vbarPolicy="AS_NEEDED" xmlns="http://javafx.com/javafx/17.0.12" xmlns:fx="http://javafx.com/fxml/1" fx:controller="ch.zhaw.zh.budget.pm3fs26it24ta_winteam5.controller.DashboardController">
+
+    <content>
+        <VBox fillWidth="true" spacing="16" styleClass="dashboard-root">
+
+            <padding>
+                <Insets bottom="24" left="24" right="24" top="24" />
+            </padding>
+
+            <VBox spacing="6" styleClass="card">
+                <padding>
+                    <Insets bottom="20" left="24" right="24" top="20" />
+                </padding>
+                <Label fx:id="welcomeTitleLabel" styleClass="welcome-title" text="Willkommen" />
+                <Label fx:id="welcomeSubtitleLabel" styleClass="welcome-subtitle" text="Finanzübersicht und Budgetsteuerung auf einen Blick." wrapText="true" />
+            </VBox>
+
+            <HBox spacing="12" styleClass="dashboard-actions-row">
+                <Button fx:id="budgetButton" contentDisplay="TOP" maxWidth="Infinity" onAction="#onOpenBudgetDialog" styleClass="action-btn action-btn-orange" text="Budget einreichen" HBox.hgrow="ALWAYS">
+                    <graphic>
+                        <Label styleClass="action-btn-icon" text="B" />
+                    </graphic>
+                </Button>
+
+                <Button fx:id="categoryButton" contentDisplay="TOP" maxWidth="Infinity" onAction="#onLoadCategoryView" styleClass="action-btn action-btn-green" text="Kategorien" HBox.hgrow="ALWAYS">
+                    <graphic>
+                        <Label styleClass="action-btn-icon" text="K" />
+                    </graphic>
+                </Button>
+
+                <Button fx:id="financeReportButton" contentDisplay="TOP" maxWidth="Infinity" onAction="#onFinanceReport" styleClass="action-btn action-btn-blue" text="Finanzbericht" HBox.hgrow="ALWAYS">
+                    <graphic>
+                        <Label styleClass="action-btn-icon" text="F" />
+                    </graphic>
+                </Button>
+
+                <Button fx:id="standingOrdersButton" contentDisplay="TOP" maxWidth="Infinity" onAction="#onStandingOrders" styleClass="action-btn action-btn-dark" text="Daueraufträge" HBox.hgrow="ALWAYS">
+                    <graphic>
+                        <Label styleClass="action-btn-icon" text="D" />
+                    </graphic>
+                </Button>
+            </HBox>
+
+            <VBox spacing="12" styleClass="card" VBox.vgrow="ALWAYS">
+                <padding>
+                    <Insets bottom="20" left="24" right="24" top="20" />
+                </padding>
+
+                <Label styleClass="card-title" text="Budgetpläne" />
+
+                <TableView fx:id="budgetPlansTable" styleClass="dashboard-table" VBox.vgrow="ALWAYS">
+                    <columnResizePolicy>
+                        <TableView fx:constant="CONSTRAINED_RESIZE_POLICY" />
+                    </columnResizePolicy>
+                    <columns>
+                        <TableColumn fx:id="planNameColumn" minWidth="180" text="NAME" />
+                        <TableColumn fx:id="planDateColumn" maxWidth="220" minWidth="180" text="DATUM" />
+                        <TableColumn fx:id="planStatusColumn" maxWidth="150" minWidth="130" text="STATUS" />
+                        <TableColumn fx:id="planAmountColumn" maxWidth="150" minWidth="130" text="BETRAG" />
+                        <TableColumn fx:id="planActionColumn" maxWidth="140" minWidth="120" text="AKTION" />
+                    </columns>
+                </TableView>
+            </VBox>
+
+            <HBox alignment="CENTER_LEFT" spacing="12">
+                <ComboBox fx:id="planSelectionCombo" maxWidth="400" promptText="Plan auswählen..." />
+                <Region HBox.hgrow="ALWAYS" />
+            </HBox>
+
+            <VBox spacing="12" styleClass="card">
+                <padding>
+                    <Insets bottom="20" left="24" right="24" top="20" />
+                </padding>
+                <Label styleClass="card-title" text="Kennzahlen" />
+                <FlowPane fx:id="kpiCardsPane" hgap="12" prefWrapLength="1000" vgap="12" />
+            </VBox>
+
+            <VBox spacing="12" styleClass="card">
+                <padding>
+                    <Insets bottom="20" left="24" right="24" top="20" />
+                </padding>
+                <HBox alignment="CENTER_LEFT" spacing="12">
+                    <Label styleClass="card-title" text="Soll-Ist-Vergleich pro Kategorie" />
+                    <Region HBox.hgrow="ALWAYS" />
+                    <Label styleClass="section-subtitle" text="Rot = über Budget" />
+                </HBox>
+                <VBox fx:id="budgetRowsContainer" spacing="14" />
+            </VBox>
+
+        </VBox>
+    </content>
+</ScrollPane>

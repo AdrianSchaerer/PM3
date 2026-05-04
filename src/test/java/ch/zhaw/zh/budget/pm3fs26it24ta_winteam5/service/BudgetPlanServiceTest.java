@@ -5,8 +5,10 @@ import ch.zhaw.zh.budget.pm3fs26it24ta_winteam5.model.BudgetPlan;
 import ch.zhaw.zh.budget.pm3fs26it24ta_winteam5.model.BudgetPlanSubmission;
 import ch.zhaw.zh.budget.pm3fs26it24ta_winteam5.model.BudgetPosition;
 import ch.zhaw.zh.budget.pm3fs26it24ta_winteam5.model.BudgetStatus;
+import ch.zhaw.zh.budget.pm3fs26it24ta_winteam5.model.Transaction;
 import ch.zhaw.zh.budget.pm3fs26it24ta_winteam5.model.UserRole;
 import ch.zhaw.zh.budget.pm3fs26it24ta_winteam5.repository.BudgetPlanRepository;
+import ch.zhaw.zh.budget.pm3fs26it24ta_winteam5.repository.TransactionRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
@@ -21,6 +23,7 @@ import static org.junit.jupiter.api.Assertions.*;
 class BudgetPlanServiceTest {
 
     private StubBudgetPlanRepository repo;
+    private TransactionService transactionService;
     private BudgetPlanService service;
     private static final LocalDate TODAY = LocalDate.now();
     private static final LocalDate NEXT_MONTH = TODAY.plusMonths(1);
@@ -28,6 +31,7 @@ class BudgetPlanServiceTest {
     @BeforeEach
     void setUp() {
         repo = new StubBudgetPlanRepository();
+        transactionService = new TransactionService(new StubTransactionRepository());
         service = new BudgetPlanService(repo);
     }
 
@@ -321,6 +325,15 @@ class BudgetPlanServiceTest {
                     .filter(p -> p.getId().equals(id))
                     .findFirst()
                     .orElse(null);
+        }
+    }
+
+    static class StubTransactionRepository extends TransactionRepository {
+        final List<Transaction> transactions = new ArrayList<>();
+
+        @Override
+        public List<Transaction> findAll() {
+            return transactions;
         }
     }
 }

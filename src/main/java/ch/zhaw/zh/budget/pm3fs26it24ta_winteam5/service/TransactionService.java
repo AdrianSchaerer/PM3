@@ -122,6 +122,25 @@ public class TransactionService {
         return repository.findById(id);
     }
 
+    public double getCurrentBalance() {
+        double balance = 0.0;
+        for (Transaction t : loadAll()) {
+            if (t.getStatus() == TransactionStatus.CANCELLED) {
+                continue;
+            }
+            balance += t.getType() == TransactionType.INCOME ? t.getAmount() : -t.getAmount();
+        }
+        return balance;
+    }
+
+    public int getYearlyTransactionCount() {
+        int currentYear = LocalDate.now().getYear();
+        return (int) loadAll().stream()
+                .filter(t -> t.getDate() != null && t.getDate().getYear() == currentYear)
+                .filter(t -> t.getStatus() != TransactionStatus.CANCELLED)
+                .count();
+    }
+
     /**
      * Imports transactions from a CSV file.
      *

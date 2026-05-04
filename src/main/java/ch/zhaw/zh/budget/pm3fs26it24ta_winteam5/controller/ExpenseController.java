@@ -31,25 +31,17 @@ import javafx.scene.control.cell.PropertyValueFactory;
 
 /**
  * JavaFX controller for UC-02 "Ausgabe erfassen".
- *
- * <p>Per UC-02 Schritt 4 wird die Ausgabe einem Event/Projekt (Budgetplan) zugeordnet.
- * Die Kategorien werden aus dem {@link CategoryService} geladen, die Projekte aus dem
- * {@link BudgetPlanService}. Die Verlinkung erfolgt über die {@code budgetPlanId}.</p>
- *
- * @author Team 5
- * @version 2.0
- * @since 25.04.2026
  */
 public class ExpenseController implements Initializable, Cancellable {
 
-    @FXML private TextField       amountField;
-    @FXML private DatePicker      datePicker;
+    @FXML private TextField amountField;
+    @FXML private DatePicker datePicker;
     @FXML private ComboBox<String> categoryCombo;
-    @FXML private ComboBox<String> projectCombo;
-    @FXML private TextField       descriptionField;
-    @FXML private Label           statusLabel;
+    @FXML private Label projectLabel;
+    @FXML private TextField descriptionField;
+    @FXML private Label statusLabel;
 
-    @FXML private TableView<Transaction>          transactionTable;
+    @FXML private TableView<Transaction> transactionTable;
     @FXML private TableColumn<Transaction, Double> amountColumn;
     @FXML private TableColumn<Transaction, LocalDate> dateColumn;
     @FXML private TableColumn<Transaction, String> categoryColumn;
@@ -60,40 +52,42 @@ public class ExpenseController implements Initializable, Cancellable {
     private static final String PLACEHOLDER_MEMBER_ID = "guest";
     private static final String NO_PROJECT = "– kein Projekt –";
 
-    private final TransactionService  transactionService;
-    private final CategoryService     categoryService;
-    private final BudgetPlanService   budgetPlanService;
+    private final TransactionService transactionService;
+    private final CategoryService categoryService;
+    private final BudgetPlanService budgetPlanService;
+    private MainController mainController;
 
-    /** Planname → Plan-ID (für Verlinkung beim Speichern). */
     private final Map<String, String> planDisplayToId = new LinkedHashMap<>();
-
-    /** Plan-ID → Anzeigename (für Auflösung in der Tabelle). */
     private final Map<String, String> planIdToDisplay = new LinkedHashMap<>();
 
     private Runnable onCancel;
+    private String selectedBudgetPlanId = "";
 
     public ExpenseController(TransactionService transactionService,
                              CategoryService categoryService,
                              BudgetPlanService budgetPlanService) {
         this.transactionService = transactionService;
-        this.categoryService    = categoryService;
-        this.budgetPlanService  = budgetPlanService;
+        this.categoryService = categoryService;
+        this.budgetPlanService = budgetPlanService;
     }
 
     public void preselectPlan(String planId) {
-        if (planId == null || planId.isBlank()) return;
-        String display = planIdToDisplay.get(planId);
-        if (display != null) projectCombo.setValue(display);
+        selectedBudgetPlanId = (planId == null) ? "" : planId.trim();
+        updateProjectDisplay();
     }
 
     public void setOnCancel(Runnable onCancel) {
         this.onCancel = onCancel;
     }
 
+    public void setMainController(MainController mainController) {
+        this.mainController = mainController;
+    }
+
     @Override
     public void initialize(URL location, ResourceBundle resources) {
         initializeCategoryDropdown();
-        initializeProjectDropdown();
+        initializeProjectDisplay();
         initializeDatePicker();
         initializeTableColumns();
         loadTransactions();
@@ -102,28 +96,27 @@ public class ExpenseController implements Initializable, Cancellable {
     @FXML
     private void onSaveClicked() {
         statusLabel.setText("");
-        if (!validateInputs()) return;
-
-        double amount    = parseAmount(amountField.getText().trim());
-        LocalDate date   = datePicker.getValue();
-        String category  = categoryCombo.getValue();
-        String desc      = descriptionField.getText().trim();
-
-        String selectedProject = projectCombo.getValue();
-        String budgetPlanId = "";
-        if (selectedProject != null && !selectedProject.equals(NO_PROJECT)) {
-            budgetPlanId = planDisplayToId.getOrDefault(selectedProject, "");
+        if (!validateInputs()) {
+            return;
         }
 
-        if (!validateBudget(budgetPlanId, category, amount)) return;
+        double amount = parseAmount(amountField.getText().trim());
+        LocalDate date = datePicker.getValue();
+        String category = categoryCombo.getValue();
+        String desc = descriptionField.getText().trim();
 
-        Transaction transaction = new Transaction(
-                amount, date, category, desc, PLACEHOLDER_MEMBER_ID, TransactionType.EXPENSE);
+        String budgetPlanId = selectedBudgetPlanId;
+
+        /*
+        if (!validateBudget(budgetPlanId, category, amount)) {
+            return;
+        }*/
+
+        Transaction transaction = new Transaction(amount, date, category, desc, PLACEHOLDER_MEMBER_ID, TransactionType.EXPENSE);
         transaction.setBudgetPlanId(budgetPlanId);
 
         transactionService.save(transaction);
-        showSuccessMessage(String.format(
-                "Ausgabe von CHF %.2f (%s) wurde erfolgreich gespeichert.", amount, category));
+        showSuccessMessage(String.format("Ausgabe von CHF %.2f (%s) wurde erfolgreich gespeichert.", amount, category));
         resetForm();
         loadTransactions();
     }
@@ -168,19 +161,18 @@ public class ExpenseController implements Initializable, Cancellable {
             categoryCombo.requestFocus();
             return false;
         }
-        if (projectCombo.getValue() == null || projectCombo.getValue().equals(NO_PROJECT)) {
-            showErrorMessage("Bitte wählen Sie ein Projekt / einen Budgetplan aus der Liste.");
-            projectCombo.requestFocus();
-            return false;
-        }
         return true;
     }
 
     private boolean validateBudget(String budgetPlanId, String category, double amount) {
-        if (budgetPlanId == null || budgetPlanId.isBlank()) return true;
+        if (budgetPlanId == null || budgetPlanId.isBlank()) {
+            return true;
+        }
 
         BudgetPlan plan = budgetPlanService.loadById(budgetPlanId);
-        if (plan == null) return true;
+        if (plan == null) {
+            return true;
+        }
 
         BudgetPosition position = plan.getPositions().stream()
                 .filter(p -> p.getCategory().equals(category))
@@ -195,17 +187,14 @@ public class ExpenseController implements Initializable, Cancellable {
         }
 
         double spent = transactionService.loadAllExpenses().stream()
-                .filter(t -> budgetPlanId.equals(t.getBudgetPlanId())
-                        && t.getCategory().equals(category))
+                .filter(t -> budgetPlanId.equals(t.getBudgetPlanId()) && t.getCategory().equals(category))
                 .mapToDouble(Transaction::getAmount)
                 .sum();
 
         double remaining = position.getTargetAmount() - spent;
-
         if (amount > remaining) {
             showErrorMessage(String.format(
-                    "Budget überschritten: Kategorie «%s» im Plan «%s» – "
-                    + "verfügbar CHF %.2f, beantragt CHF %.2f.",
+                    "Budget überschritten: Kategorie «%s» im Plan «%s» – verfügbar CHF %.2f, beantragt CHF %.2f.",
                     category, plan.getTitle(), remaining, amount));
             amountField.requestFocus();
             return false;
@@ -220,7 +209,7 @@ public class ExpenseController implements Initializable, Cancellable {
         categoryCombo.setPromptText("Kategorie wählen …");
     }
 
-    private void initializeProjectDropdown() {
+    private void initializeProjectDisplay() {
         planDisplayToId.clear();
         planIdToDisplay.clear();
         planDisplayToId.put(NO_PROJECT, "");
@@ -237,9 +226,16 @@ public class ExpenseController implements Initializable, Cancellable {
             planDisplayToId.put(display, plan.getId());
             planIdToDisplay.put(plan.getId(), display);
         }
+        updateProjectDisplay();
+    }
 
-        projectCombo.setItems(FXCollections.observableArrayList(planDisplayToId.keySet()));
-        projectCombo.setValue(NO_PROJECT);
+    private void updateProjectDisplay() {
+        String normalized = selectedBudgetPlanId == null ? "" : selectedBudgetPlanId.trim();
+        selectedBudgetPlanId = normalized;
+        String display = normalized.isBlank() ? NO_PROJECT : planIdToDisplay.getOrDefault(normalized, NO_PROJECT);
+        if (projectLabel != null) {
+            projectLabel.setText(display);
+        }
     }
 
     private void initializeDatePicker() {
@@ -284,7 +280,7 @@ public class ExpenseController implements Initializable, Cancellable {
         amountField.clear();
         datePicker.setValue(LocalDate.now());
         categoryCombo.setValue(null);
-        projectCombo.setValue(NO_PROJECT);
+        updateProjectDisplay();
         descriptionField.clear();
     }
 

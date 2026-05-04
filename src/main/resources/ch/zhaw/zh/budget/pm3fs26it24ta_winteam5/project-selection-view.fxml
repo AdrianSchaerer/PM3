@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.geometry.Insets?>
+<?import javafx.scene.control.*?>
+<?import javafx.scene.layout.*?>
+
+<VBox xmlns:fx="http://javafx.com/fxml/1"
+      fx:controller="ch.zhaw.zh.budget.pm3fs26it24ta_winteam5.controller.ProjectSelectionController"
+      spacing="14"
+      prefWidth="640"
+      prefHeight="520">
+
+    <padding>
+        <Insets top="24" right="24" bottom="24" left="24"/>
+    </padding>
+
+    <Label text="Projekt auswählen" styleClass="card-title"/>
+    <Label text="Bitte wählen Sie einen freigegebenen Budgetplan aus, bevor Sie Ausgaben oder Einnahmen erfassen." wrapText="true"/>
+
+    <ListView fx:id="projectListView" VBox.vgrow="ALWAYS"/>
+
+    <HBox spacing="10" alignment="CENTER_RIGHT">
+        <Button text="Abbrechen" onAction="#onCancelClicked" cancelButton="true"/>
+        <Button text="Auswählen" onAction="#onSelectClicked" defaultButton="true" styleClass="primary-button"/>
+    </HBox>
+</VBox>
+

@@ -248,6 +248,14 @@ public class BudgetPlanService {
         );
     }
 
+    public int getApprovedThisMonthCount() {
+        YearMonth currentMonth = YearMonth.now();
+        return (int) loadAll().stream()
+                .filter(p -> p.getStatus() == BudgetStatus.APPROVED)
+                .filter(p -> p.getStartDate() != null && YearMonth.from(p.getStartDate()).equals(currentMonth))
+                .count();
+    }
+
     private void validate(BudgetPlan plan) {
         if (plan.getTitle() == null || plan.getTitle().isBlank()) {
             throw new IllegalArgumentException("Titel darf nicht leer sein.");

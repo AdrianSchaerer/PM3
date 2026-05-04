@@ -36,6 +36,77 @@
                 <FlowPane fx:id="kpiCardsPane" hgap="12" vgap="12" prefWrapLength="1000"/>
             </VBox>
 
+            <HBox spacing="12" styleClass="dashboard-actions-row">
+                <Button fx:id="budgetButton"
+                        text="Budget einreichen"
+                        onAction="#onOpenBudgetDialog"
+                        styleClass="action-btn action-btn-orange"
+                        HBox.hgrow="ALWAYS"
+                        maxWidth="Infinity"
+                        contentDisplay="TOP">
+                    <graphic>
+                        <Label text="B" styleClass="action-btn-icon"/>
+                    </graphic>
+                </Button>
+
+                <Button fx:id="categoryButton"
+                        text="Kategorien"
+                        onAction="#onLoadCategoryView"
+                        styleClass="action-btn action-btn-green"
+                        HBox.hgrow="ALWAYS"
+                        maxWidth="Infinity"
+                        contentDisplay="TOP">
+                    <graphic>
+                        <Label text="K" styleClass="action-btn-icon"/>
+                    </graphic>
+                </Button>
+
+                <Button fx:id="financeReportButton"
+                        text="Finanzbericht"
+                        onAction="#onFinanceReport"
+                        styleClass="action-btn action-btn-blue"
+                        HBox.hgrow="ALWAYS"
+                        maxWidth="Infinity"
+                        contentDisplay="TOP">
+                    <graphic>
+                        <Label text="F" styleClass="action-btn-icon"/>
+                    </graphic>
+                </Button>
+
+                <Button fx:id="standingOrdersButton"
+                        text="Daueraufträge"
+                        onAction="#onStandingOrders"
+                        styleClass="action-btn action-btn-dark"
+                        HBox.hgrow="ALWAYS"
+                        maxWidth="Infinity"
+                        contentDisplay="TOP">
+                    <graphic>
+                        <Label text="D" styleClass="action-btn-icon"/>
+                    </graphic>
+                </Button>
+            </HBox>
+
+            <VBox styleClass="card" VBox.vgrow="ALWAYS" spacing="12">
+                <padding>
+                    <Insets top="20" right="24" bottom="20" left="24"/>
+                </padding>
+
+                <Label text="Budgetpläne" styleClass="card-title"/>
+
+                <TableView fx:id="budgetPlansTable" VBox.vgrow="ALWAYS" styleClass="dashboard-table">
+                    <columnResizePolicy>
+                        <TableView fx:constant="CONSTRAINED_RESIZE_POLICY"/>
+                    </columnResizePolicy>
+                    <columns>
+                        <TableColumn fx:id="planNameColumn" text="NAME" minWidth="180"/>
+                        <TableColumn fx:id="planDateColumn" text="DATUM" minWidth="180" maxWidth="220"/>
+                        <TableColumn fx:id="planStatusColumn" text="STATUS" minWidth="130" maxWidth="150"/>
+                        <TableColumn fx:id="planAmountColumn" text="BETRAG" minWidth="130" maxWidth="150"/>
+                        <TableColumn fx:id="planActionColumn" text="AKTION" minWidth="120" maxWidth="140"/>
+                    </columns>
+                </TableView>
+            </VBox>
+
             <VBox styleClass="card" spacing="12">
                 <padding>
                     <Insets top="20" right="24" bottom="20" left="24"/>
@@ -43,105 +114,9 @@
                 <HBox spacing="12" alignment="CENTER_LEFT">
                     <Label text="Soll-Ist-Vergleich pro Kategorie" styleClass="card-title"/>
                     <Region HBox.hgrow="ALWAYS"/>
-                    <ComboBox fx:id="planSelectorCombo" promptText="Budgetplan wählen..." prefWidth="240"/>
                     <Label text="Rot = über Budget" styleClass="section-subtitle"/>
                 </HBox>
                 <VBox fx:id="budgetRowsContainer" spacing="14"/>
-            </VBox>
-
-            <HBox spacing="12" fillHeight="true">
-
-                <Button text="Ausgabe erfassen"
-                        onAction="#onLoadExpenseView"
-                        styleClass="action-btn action-btn-blue"
-                        HBox.hgrow="ALWAYS"
-                        maxWidth="Infinity"
-                        contentDisplay="TOP">
-                    <graphic>
-                        <Label text="+" styleClass="action-btn-icon"/>
-                    </graphic>
-                </Button>
-
-                <Button text="Einnahme erfassen"
-                        onAction="#onLoadIncomeView"
-                        styleClass="action-btn action-btn-green"
-                        HBox.hgrow="ALWAYS"
-                        maxWidth="Infinity"
-                        contentDisplay="TOP">
-                    <graphic>
-                        <Label text="+" styleClass="action-btn-icon"/>
-                    </graphic>
-                </Button>
-
-          <Button fx:id="csvImportButton"
-                    text="CSV importieren"
-                    onAction="#onCsvImport"
-                    styleClass="action-btn action-btn-dark"
-                    HBox.hgrow="ALWAYS"
-                    maxWidth="Infinity"
-                    contentDisplay="TOP">
-                    <graphic>
-                        <Label text="⬆" styleClass="action-btn-icon" />
-                    </graphic>
-                </Button>
-
-        <Button fx:id="budgetPlanButton"
-                text="Budgetplan erfassen"
-                onAction="#onLoadBudgetPlanView"
-                styleClass="action-btn action-btn-blue"
-                HBox.hgrow="ALWAYS"
-                maxWidth="Infinity"
-                contentDisplay="TOP">
-            <graphic>
-                <Label text="B" styleClass="action-btn-icon"/>
-            </graphic>
-        </Button>
-
-        <Button fx:id="categoryButton"
-                text="Kategorien verwalten"
-                onAction="#onLoadCategoryView"
-                styleClass="action-btn action-btn-green"
-                HBox.hgrow="ALWAYS"
-                maxWidth="Infinity"
-                contentDisplay="TOP">
-            <graphic>
-                <Label text="K" styleClass="action-btn-icon"/>
-            </graphic>
-        </Button>
-
-        <Button fx:id="budgetOverviewButton"
-                text="Budgetpläne prüfen"
-                onAction="#onLoadBudgetOverviewView"
-                styleClass="action-btn action-btn-dark"
-                HBox.hgrow="ALWAYS"
-                maxWidth="Infinity"
-                contentDisplay="TOP">
-            <graphic>
-                <Label text="P" styleClass="action-btn-icon"/>
-            </graphic>
-         </Button>
-
-             </HBox>
-
-            <VBox styleClass="card" VBox.vgrow="ALWAYS" spacing="12">
-                <padding>
-                    <Insets top="20" right="24" bottom="20" left="24"/>
-                </padding>
-
-                <Label text="Meine letzten Transaktionen" styleClass="card-title"/>
-
-                <TableView fx:id="transactionTable" VBox.vgrow="ALWAYS" styleClass="dashboard-table">
-                    <columnResizePolicy>
-                        <TableView fx:constant="CONSTRAINED_RESIZE_POLICY"/>
-                    </columnResizePolicy>
-                    <columns>
-                        <TableColumn fx:id="dateColumn"        text="DATUM"        minWidth="90"  maxWidth="120"/>
-                        <TableColumn fx:id="descriptionColumn" text="BESCHREIBUNG" minWidth="150" maxWidth="280"/>
-                        <TableColumn fx:id="categoryColumn"    text="KATEGORIE"    minWidth="110" maxWidth="160"/>
-                        <TableColumn fx:id="eventColumn"       text="EVENT"        minWidth="130" maxWidth="220"/>
-                        <TableColumn fx:id="amountColumn"      text="BETRAG"       minWidth="130" maxWidth="160" styleClass="amount-column"/>
-                    </columns>
-                </TableView>
             </VBox>
 
         </VBox>
