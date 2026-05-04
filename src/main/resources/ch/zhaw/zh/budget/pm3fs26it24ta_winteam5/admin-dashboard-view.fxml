@@ -25,14 +25,6 @@
                 <Label fx:id="welcomeSubtitleLabel" text="Sie haben Zugriff auf alle Funktionen und Anzeigen." styleClass="welcome-subtitle" wrapText="true"/>
             </VBox>
 
-            <VBox styleClass="card" spacing="12">
-                <padding>
-                    <Insets top="20" right="24" bottom="20" left="24"/>
-                </padding>
-                <Label text="Kennzahlen" styleClass="card-title"/>
-                <FlowPane fx:id="kpiCardsPane" hgap="12" vgap="12" prefWrapLength="1000"/>
-            </VBox>
-
             <VBox spacing="12">
                 <HBox spacing="12" styleClass="dashboard-actions-row">
                     <Button fx:id="expenseButton"
@@ -151,18 +143,6 @@
                 </HBox>
             </VBox>
 
-            <VBox styleClass="card" spacing="12">
-                <padding>
-                    <Insets top="20" right="24" bottom="20" left="24"/>
-                </padding>
-                <HBox spacing="12" alignment="CENTER_LEFT">
-                    <Label text="Soll-Ist-Vergleich pro Kategorie" styleClass="card-title"/>
-                    <Region HBox.hgrow="ALWAYS"/>
-                    <Label text="Rot = über Budget" styleClass="section-subtitle"/>
-                </HBox>
-                <VBox fx:id="budgetRowsContainer" spacing="14"/>
-            </VBox>
-
             <VBox styleClass="card" VBox.vgrow="ALWAYS" spacing="12">
                 <padding>
                     <Insets top="20" right="24" bottom="20" left="24"/>
@@ -183,6 +163,33 @@
                     </columns>
                 </TableView>
             </VBox>
+
+            <HBox alignment="CENTER_LEFT" spacing="12">
+                <ComboBox fx:id="planSelectionCombo" maxWidth="400" promptText="Genehmigten Plan auswählen..." />
+                <Region HBox.hgrow="ALWAYS" />
+            </HBox>
+
+            <VBox styleClass="card" spacing="12">
+                <padding>
+                    <Insets top="20" right="24" bottom="20" left="24"/>
+                </padding>
+                <Label text="Kennzahlen" styleClass="card-title"/>
+                <FlowPane fx:id="kpiCardsPane" hgap="12" vgap="12" prefWrapLength="1000"/>
+            </VBox>
+
+            <VBox styleClass="card" spacing="12">
+                <padding>
+                    <Insets top="20" right="24" bottom="20" left="24"/>
+                </padding>
+                <HBox spacing="12" alignment="CENTER_LEFT">
+                    <Label text="Soll-Ist-Vergleich pro Kategorie" styleClass="card-title"/>
+                    <Region HBox.hgrow="ALWAYS"/>
+                    <Label text="Rot = über Budget" styleClass="section-subtitle"/>
+                </HBox>
+                <VBox fx:id="budgetRowsContainer" spacing="14"/>
+            </VBox>
+
+
 
         </VBox>
     </content>
