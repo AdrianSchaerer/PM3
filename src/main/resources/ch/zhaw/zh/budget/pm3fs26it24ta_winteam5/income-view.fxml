@@ -35,28 +35,31 @@
             <ColumnConstraints hgrow="ALWAYS" prefWidth="350"/>
         </columnConstraints>
 
+        <!-- Projekt/Event -->
+        <Label text="Projekt/Event"
+               style="-fx-font-weight: bold;"
+               GridPane.columnIndex="0" GridPane.rowIndex="0" />
+        <Label text="– kein Projekt –"
+               fx:id="projectLabel" maxWidth="Infinity" prefHeight="32.0" prefWidth="87.0"
+               style="-fx-font-weight: bold;
+               -fx-text-fill: #2980b9;"
+               GridPane.rowIndex="0" GridPane.columnIndex="1"/>
+
         <!-- Betrag -->
         <Label text="Betrag (CHF) *"
                style="-fx-font-weight: bold;"
-               GridPane.rowIndex="0" GridPane.columnIndex="0"/>
+               GridPane.rowIndex="1" GridPane.columnIndex="0"/>
         <TextField fx:id="amountField"
                    promptText="z.B. 100.00"
-                   GridPane.rowIndex="0" GridPane.columnIndex="1"/>
+                   GridPane.rowIndex="1" GridPane.columnIndex="1"/>
 
         <!-- Datum -->
         <Label text="Datum *"
                style="-fx-font-weight: bold;"
-               GridPane.rowIndex="1" GridPane.columnIndex="0"/>
+               GridPane.rowIndex="2" GridPane.columnIndex="0"/>
         <DatePicker fx:id="datePicker"
                     maxWidth="Infinity"
-                    GridPane.rowIndex="1" GridPane.columnIndex="1"/>
-
-        <!-- Quelle / Beschreibung -->
-        <Label text="Quelle / Beschreibung"
-               GridPane.rowIndex="2" GridPane.columnIndex="0"/>
-        <TextField fx:id="sourceField"
-                   promptText="z.B. Spendenaufruf Jahresversammlung"
-                   GridPane.rowIndex="2" GridPane.columnIndex="1"/>
+                    GridPane.rowIndex="2" GridPane.columnIndex="1"/>
 
         <!-- Kategorie -->
         <Label text="Kategorie *"
@@ -66,13 +69,13 @@
                   maxWidth="Infinity"
                   GridPane.rowIndex="3" GridPane.columnIndex="1"/>
 
-        <!-- Event / Projekt-Zuordnung -->
-        <Label text="Event / Projekt"
+        <!-- Quelle / Beschreibung -->
+        <Label text="Quelle / Beschreibung"
                GridPane.rowIndex="4" GridPane.columnIndex="0"/>
-        <ComboBox fx:id="projectCombo"
-                  maxWidth="Infinity"
-                  promptText="Budgetplan wählen …"
-                  GridPane.rowIndex="4" GridPane.columnIndex="1"/>
+        <TextField fx:id="sourceField"
+                   promptText="z.B. Spendenaufruf Jahresversammlung"
+                   GridPane.rowIndex="4" GridPane.columnIndex="1"/>
+
     </GridPane>
 
     <!-- ===== Statusmeldung (Fehler / Erfolg) ===== -->

@@ -36,7 +36,7 @@ public class IncomeController implements Initializable, Cancellable {
     @FXML private DatePicker datePicker;
     @FXML private TextField sourceField;
     @FXML private ComboBox<String> categoryCombo;
-    @FXML private ComboBox<String> projectCombo;
+    @FXML private Label projectLabel;
     @FXML private Label statusLabel;
 
     @FXML private TableView<Transaction> transactionTable;
@@ -58,6 +58,7 @@ public class IncomeController implements Initializable, Cancellable {
     private final Map<String, String> planDisplayToId = new LinkedHashMap<>();
     private final Map<String, String> planIdToDisplay = new LinkedHashMap<>();
     private MainController mainController;
+    private String selectedBudgetPlanId = "";
 
     private Runnable onCancel;
 
@@ -67,13 +68,8 @@ public class IncomeController implements Initializable, Cancellable {
     }
 
     public void preselectPlan(String planId) {
-        if (planId == null || planId.isBlank()) {
-            return;
-        }
-        String display = planIdToDisplay.get(planId);
-        if (display != null) {
-            projectCombo.setValue(display);
-        }
+        selectedBudgetPlanId = (planId == null) ? "" : planId.trim();
+        updateProjectDisplay();
     }
 
     public void setOnCancel(Runnable onCancel) {
@@ -87,7 +83,7 @@ public class IncomeController implements Initializable, Cancellable {
     @Override
     public void initialize(URL location, ResourceBundle resources) {
         initializeCategoryDropdown();
-        initializeProjectDropdown();
+        initializeProjectDisplay();
         initializeDatePicker();
         initializeTableColumns();
         loadTransactions();
@@ -105,11 +101,7 @@ public class IncomeController implements Initializable, Cancellable {
         String category = categoryCombo.getValue();
         String description = sourceField.getText().trim();
 
-        String selectedProject = projectCombo.getValue();
-        String budgetPlanId = "";
-        if (selectedProject != null && !selectedProject.equals(NO_PROJECT)) {
-            budgetPlanId = planDisplayToId.getOrDefault(selectedProject, "");
-        }
+        String budgetPlanId = selectedBudgetPlanId;
 
         Transaction transaction = new Transaction(amount, date, category, description, PLACEHOLDER_MEMBER_ID, TransactionType.INCOME);
         transaction.setBudgetPlanId(budgetPlanId);
@@ -161,7 +153,7 @@ public class IncomeController implements Initializable, Cancellable {
         categoryCombo.setItems(FXCollections.observableArrayList(CATEGORIES));
     }
 
-    private void initializeProjectDropdown() {
+    private void initializeProjectDisplay() {
         planDisplayToId.clear();
         planIdToDisplay.clear();
         planDisplayToId.put(NO_PROJECT, "");
@@ -178,9 +170,16 @@ public class IncomeController implements Initializable, Cancellable {
             planDisplayToId.put(display, plan.getId());
             planIdToDisplay.put(plan.getId(), display);
         }
+        updateProjectDisplay();
+    }
 
-        projectCombo.setItems(FXCollections.observableArrayList(planDisplayToId.keySet()));
-        projectCombo.setValue(NO_PROJECT);
+    private void updateProjectDisplay() {
+        String normalized = selectedBudgetPlanId == null ? "" : selectedBudgetPlanId.trim();
+        selectedBudgetPlanId = normalized;
+        String display = normalized.isBlank() ? NO_PROJECT : planIdToDisplay.getOrDefault(normalized, NO_PROJECT);
+        if (projectLabel != null) {
+            projectLabel.setText(display);
+        }
     }
 
     private void initializeDatePicker() {
@@ -226,7 +225,7 @@ public class IncomeController implements Initializable, Cancellable {
         datePicker.setValue(LocalDate.now());
         sourceField.clear();
         categoryCombo.setValue(null);
-        projectCombo.setValue(NO_PROJECT);
+        updateProjectDisplay();
     }
 
     private void showErrorMessage(String message) {

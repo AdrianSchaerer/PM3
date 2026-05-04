@@ -37,7 +37,7 @@ public class ExpenseController implements Initializable, Cancellable {
     @FXML private TextField amountField;
     @FXML private DatePicker datePicker;
     @FXML private ComboBox<String> categoryCombo;
-    @FXML private ComboBox<String> projectCombo;
+    @FXML private Label projectLabel;
     @FXML private TextField descriptionField;
     @FXML private Label statusLabel;
 
@@ -61,6 +61,7 @@ public class ExpenseController implements Initializable, Cancellable {
     private final Map<String, String> planIdToDisplay = new LinkedHashMap<>();
 
     private Runnable onCancel;
+    private String selectedBudgetPlanId = "";
 
     public ExpenseController(TransactionService transactionService,
                              CategoryService categoryService,
@@ -71,13 +72,8 @@ public class ExpenseController implements Initializable, Cancellable {
     }
 
     public void preselectPlan(String planId) {
-        if (planId == null || planId.isBlank()) {
-            return;
-        }
-        String display = planIdToDisplay.get(planId);
-        if (display != null) {
-            projectCombo.setValue(display);
-        }
+        selectedBudgetPlanId = (planId == null) ? "" : planId.trim();
+        updateProjectDisplay();
     }
 
     public void setOnCancel(Runnable onCancel) {
@@ -91,7 +87,7 @@ public class ExpenseController implements Initializable, Cancellable {
     @Override
     public void initialize(URL location, ResourceBundle resources) {
         initializeCategoryDropdown();
-        initializeProjectDropdown();
+        initializeProjectDisplay();
         initializeDatePicker();
         initializeTableColumns();
         loadTransactions();
@@ -109,11 +105,7 @@ public class ExpenseController implements Initializable, Cancellable {
         String category = categoryCombo.getValue();
         String desc = descriptionField.getText().trim();
 
-        String selectedProject = projectCombo.getValue();
-        String budgetPlanId = "";
-        if (selectedProject != null && !selectedProject.equals(NO_PROJECT)) {
-            budgetPlanId = planDisplayToId.getOrDefault(selectedProject, "");
-        }
+        String budgetPlanId = selectedBudgetPlanId;
 
         if (!validateBudget(budgetPlanId, category, amount)) {
             return;
@@ -168,11 +160,6 @@ public class ExpenseController implements Initializable, Cancellable {
             categoryCombo.requestFocus();
             return false;
         }
-        if (projectCombo.getValue() == null || projectCombo.getValue().equals(NO_PROJECT)) {
-            showErrorMessage("Bitte wählen Sie ein Projekt / einen Budgetplan aus der Liste.");
-            projectCombo.requestFocus();
-            return false;
-        }
         return true;
     }
 
@@ -221,7 +208,7 @@ public class ExpenseController implements Initializable, Cancellable {
         categoryCombo.setPromptText("Kategorie wählen …");
     }
 
-    private void initializeProjectDropdown() {
+    private void initializeProjectDisplay() {
         planDisplayToId.clear();
         planIdToDisplay.clear();
         planDisplayToId.put(NO_PROJECT, "");
@@ -238,9 +225,16 @@ public class ExpenseController implements Initializable, Cancellable {
             planDisplayToId.put(display, plan.getId());
             planIdToDisplay.put(plan.getId(), display);
         }
+        updateProjectDisplay();
+    }
 
-        projectCombo.setItems(FXCollections.observableArrayList(planDisplayToId.keySet()));
-        projectCombo.setValue(NO_PROJECT);
+    private void updateProjectDisplay() {
+        String normalized = selectedBudgetPlanId == null ? "" : selectedBudgetPlanId.trim();
+        selectedBudgetPlanId = normalized;
+        String display = normalized.isBlank() ? NO_PROJECT : planIdToDisplay.getOrDefault(normalized, NO_PROJECT);
+        if (projectLabel != null) {
+            projectLabel.setText(display);
+        }
     }
 
     private void initializeDatePicker() {
@@ -285,7 +279,7 @@ public class ExpenseController implements Initializable, Cancellable {
         amountField.clear();
         datePicker.setValue(LocalDate.now());
         categoryCombo.setValue(null);
-        projectCombo.setValue(NO_PROJECT);
+        updateProjectDisplay();
         descriptionField.clear();
     }
 

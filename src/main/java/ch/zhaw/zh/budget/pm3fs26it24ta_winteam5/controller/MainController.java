@@ -117,7 +117,7 @@ public class MainController {
 
     @FXML
     public void loadExpenseView() {
-        loadExpenseView(null);
+        loadExpenseView(selectedPlan != null ? selectedPlan.getId() : null);
     }
 
     public void loadExpenseView(String planId) {
@@ -128,8 +128,10 @@ public class MainController {
             contentContainer.getChildren().clear();
             contentContainer.getChildren().add(loader.load());
             ExpenseController controller = loader.getController();
+            controller.setMainController(this);
             controller.setOnCancel(this::loadDashboardView);
-            if (planId != null) controller.preselectPlan(planId);
+            String activePlanId = planId != null ? planId : (selectedPlan != null ? selectedPlan.getId() : null);
+            if (activePlanId != null) controller.preselectPlan(activePlanId);
         } catch (IOException e) {
             e.printStackTrace();
         }
@@ -137,7 +139,7 @@ public class MainController {
 
     @FXML
     public void loadIncomeView() {
-        loadIncomeView(null);
+        loadIncomeView(selectedPlan != null ? selectedPlan.getId() : null);
     }
 
     public void loadIncomeView(String planId) {
@@ -148,8 +150,10 @@ public class MainController {
             contentContainer.getChildren().clear();
             contentContainer.getChildren().add(loader.load());
             IncomeController controller = loader.getController();
+            controller.setMainController(this);
             controller.setOnCancel(this::loadDashboardView);
-            if (planId != null) controller.preselectPlan(planId);
+            String activePlanId = planId != null ? planId : (selectedPlan != null ? selectedPlan.getId() : null);
+            if (activePlanId != null) controller.preselectPlan(activePlanId);
         } catch (IOException e) {
             e.printStackTrace();
         }
