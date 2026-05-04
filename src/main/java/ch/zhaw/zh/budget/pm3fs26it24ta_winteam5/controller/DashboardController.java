@@ -4,14 +4,17 @@ import java.net.URL;
 import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
 import java.util.Comparator;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.ResourceBundle;
 
 import ch.zhaw.zh.budget.pm3fs26it24ta_winteam5.model.BudgetCategoryProgress;
 import ch.zhaw.zh.budget.pm3fs26it24ta_winteam5.model.BudgetDashboardSnapshot;
 import ch.zhaw.zh.budget.pm3fs26it24ta_winteam5.model.BudgetPlan;
 import ch.zhaw.zh.budget.pm3fs26it24ta_winteam5.model.BudgetPosition;
+import ch.zhaw.zh.budget.pm3fs26it24ta_winteam5.model.BudgetStatus;
 import ch.zhaw.zh.budget.pm3fs26it24ta_winteam5.model.UserRole;
 import ch.zhaw.zh.budget.pm3fs26it24ta_winteam5.service.BudgetPlanService;
 import ch.zhaw.zh.budget.pm3fs26it24ta_winteam5.service.TransactionService;
@@ -26,6 +29,7 @@ import javafx.scene.control.Alert;
 import javafx.scene.control.Button;
 import javafx.scene.control.ButtonBar;
 import javafx.scene.control.ButtonType;
+import javafx.scene.control.ComboBox;
 import javafx.scene.control.Label;
 import javafx.scene.control.ProgressBar;
 import javafx.scene.control.TableCell;
@@ -57,6 +61,7 @@ public class DashboardController implements Initializable {
     @FXML private Button categoryButton;
     @FXML private Button financeReportButton;
     @FXML private Button standingOrdersButton;
+    @FXML private ComboBox<String> planSelectionCombo;
     @FXML private FlowPane kpiCardsPane;
     @FXML private VBox budgetRowsContainer;
 
@@ -70,9 +75,13 @@ public class DashboardController implements Initializable {
     private final TransactionService transactionService;
     private final BudgetPlanService budgetPlanService;
 
+    private final Map<String, String> planDisplayToId = new LinkedHashMap<>();
+    private final Map<String, String> planIdToDisplay = new LinkedHashMap<>();
+
     private MainController mainController;
     private String username = "";
     private UserRole userRole = UserRole.MITGLIED;
+    private String selectedPlanId = null;
 
     public DashboardController(TransactionService transactionService, BudgetPlanService budgetPlanService) {
         this.transactionService = transactionService;
@@ -81,6 +90,7 @@ public class DashboardController implements Initializable {
 
     @Override
     public void initialize(URL location, ResourceBundle resources) {
+        initializePlanSelectionCombo();
         initializeBudgetPlansTable();
         refreshDashboardData();
         applyRoleView();
@@ -218,6 +228,46 @@ public class DashboardController implements Initializable {
         });
     }
 
+    private void initializePlanSelectionCombo() {
+        if (planSelectionCombo == null) {
+            return;
+        }
+
+        planDisplayToId.clear();
+        planIdToDisplay.clear();
+
+        List<BudgetPlan> plans = budgetPlanService.loadAll().stream()
+                .filter(p -> p.getStatus() == BudgetStatus.APPROVED)
+                .toList();
+
+        // Meta-Option: Übersicht aller Pläne
+        String allPlansLabel = "– Übersicht aller Pläne –";
+        planDisplayToId.put(allPlansLabel, "");
+        planIdToDisplay.put("", allPlansLabel);
+
+        // Reale Pläne hinzufügen
+        for (BudgetPlan plan : plans) {
+            String display = plan.getTitle();
+            if (plan.getEvent() != null && !plan.getEvent().isBlank()) {
+                display = plan.getTitle() + " – " + plan.getEvent();
+            }
+            planDisplayToId.put(display, plan.getId());
+            planIdToDisplay.put(plan.getId(), display);
+        }
+
+        planSelectionCombo.setItems(FXCollections.observableArrayList(planDisplayToId.keySet()));
+        planSelectionCombo.setPromptText("Plan auswählen...");
+        planSelectionCombo.setValue(allPlansLabel);
+        planSelectionCombo.setOnAction(event -> onPlanSelectionChanged());
+    }
+
+    private void onPlanSelectionChanged() {
+        String selected = planSelectionCombo.getValue();
+        selectedPlanId = (selected != null) ? planDisplayToId.get(selected) : "";
+        refreshBudgetOverview();
+        refreshBudgetPlansTable();
+    }
+
     private void refreshDashboardData() {
         refreshBudgetOverview();
         refreshBudgetPlansTable();
@@ -228,18 +278,36 @@ public class DashboardController implements Initializable {
             return;
         }
 
-        BudgetDashboardSnapshot snapshot = budgetPlanService.buildDashboardSnapshot(transactionService.loadAll());
+        BudgetDashboardSnapshot snapshot;
+        if (selectedPlanId != null && !selectedPlanId.isBlank()) {
+            // Spezifischer Plan wurde ausgewählt
+            BudgetPlan plan = budgetPlanService.loadById(selectedPlanId);
+            if (plan != null) {
+                snapshot = budgetPlanService.buildDashboardSnapshotForPlan(plan, transactionService.loadAll());
+            } else {
+                // Fallback auf allgemeinen Snapshot, falls Plan nicht gefunden
+                snapshot = budgetPlanService.buildDashboardSnapshot(transactionService.loadAll());
+            }
+        } else {
+            // Alle Pläne - allgemeiner Snapshot
+            snapshot = budgetPlanService.buildDashboardSnapshot(transactionService.loadAll());
+        }
+
         kpiCardsPane.getChildren().setAll(
                 createKpiCard(
                         "Gesamtbudget",
                         formatCurrency(snapshot.totalBudget()),
-                        "Aktiver Budgetplan: " + snapshot.planName(),
+                        selectedPlanId == null || selectedPlanId.isBlank()
+                                ? "Übersicht aller genehmigten Pläne"
+                                : "Aktiver Budgetplan: " + snapshot.planName(),
                         "kpi-card-budget"
                 ),
                 createKpiCard(
                         "Ausgaben aktuell",
                         formatCurrency(snapshot.totalSpent()),
-                        "Aktuelle Ausgaben im aktiven Plan",
+                        selectedPlanId == null || selectedPlanId.isBlank()
+                                ? "Gesamtausgaben aller Pläne"
+                                : "Ausgaben im Plan: " + snapshot.planName(),
                         "kpi-card-warning"
                 ),
                 createKpiCard(
@@ -251,7 +319,9 @@ public class DashboardController implements Initializable {
                 createKpiCard(
                         "Offene Anträge",
                         Integer.toString(snapshot.openRequests()),
-                        "Aktuell wartende Budgetpläne",
+                        selectedPlanId == null || selectedPlanId.isBlank()
+                                ? "Aktuell wartende Budgetpläne (alle)"
+                                : "Offene Anträge",
                         "kpi-card-warning"
                 )
         );
