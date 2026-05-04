@@ -240,12 +240,7 @@ public class DashboardController implements Initializable {
                 .filter(p -> p.getStatus() == BudgetStatus.APPROVED)
                 .toList();
 
-        // Meta-Option: Übersicht aller Pläne
-        String allPlansLabel = "– Übersicht aller Pläne –";
-        planDisplayToId.put(allPlansLabel, "");
-        planIdToDisplay.put("", allPlansLabel);
-
-        // Reale Pläne hinzufügen
+        // Nur echte Pläne hinzufügen, keine Meta-Option
         for (BudgetPlan plan : plans) {
             String display = plan.getTitle();
             if (plan.getEvent() != null && !plan.getEvent().isBlank()) {
@@ -257,7 +252,18 @@ public class DashboardController implements Initializable {
 
         planSelectionCombo.setItems(FXCollections.observableArrayList(planDisplayToId.keySet()));
         planSelectionCombo.setPromptText("Plan auswählen...");
-        planSelectionCombo.setValue(allPlansLabel);
+
+        // WICHTIG: Ersten Plan als Default setzen
+        if (!plans.isEmpty()) {
+            BudgetPlan firstPlan = plans.get(0);
+            String firstDisplay = firstPlan.getTitle();
+            if (firstPlan.getEvent() != null && !firstPlan.getEvent().isBlank()) {
+                firstDisplay = firstPlan.getTitle() + " – " + firstPlan.getEvent();
+            }
+            selectedPlanId = firstPlan.getId();
+            planSelectionCombo.setValue(firstDisplay);
+        }
+
         planSelectionCombo.setOnAction(event -> onPlanSelectionChanged());
     }
 
@@ -279,17 +285,18 @@ public class DashboardController implements Initializable {
         }
 
         BudgetDashboardSnapshot snapshot;
+
+        // Immer den aktuell gewählten Plan verwenden
         if (selectedPlanId != null && !selectedPlanId.isBlank()) {
-            // Spezifischer Plan wurde ausgewählt
             BudgetPlan plan = budgetPlanService.loadById(selectedPlanId);
             if (plan != null) {
                 snapshot = budgetPlanService.buildDashboardSnapshotForPlan(plan, transactionService.loadAll());
             } else {
-                // Fallback auf allgemeinen Snapshot, falls Plan nicht gefunden
+                // Fallback falls Plan nicht gefunden
                 snapshot = budgetPlanService.buildDashboardSnapshot(transactionService.loadAll());
             }
         } else {
-            // Alle Pläne - allgemeiner Snapshot
+            // Kein Plan verfügbar, leerer Snapshot
             snapshot = budgetPlanService.buildDashboardSnapshot(transactionService.loadAll());
         }
 
@@ -297,17 +304,13 @@ public class DashboardController implements Initializable {
                 createKpiCard(
                         "Gesamtbudget",
                         formatCurrency(snapshot.totalBudget()),
-                        selectedPlanId == null || selectedPlanId.isBlank()
-                                ? "Übersicht aller genehmigten Pläne"
-                                : "Aktiver Budgetplan: " + snapshot.planName(),
+                        "Aktiver Budgetplan: " + snapshot.planName(),
                         "kpi-card-budget"
                 ),
                 createKpiCard(
                         "Ausgaben aktuell",
                         formatCurrency(snapshot.totalSpent()),
-                        selectedPlanId == null || selectedPlanId.isBlank()
-                                ? "Gesamtausgaben aller Pläne"
-                                : "Ausgaben im Plan: " + snapshot.planName(),
+                        "Ausgaben im Plan: " + snapshot.planName(),
                         "kpi-card-warning"
                 ),
                 createKpiCard(
@@ -319,9 +322,7 @@ public class DashboardController implements Initializable {
                 createKpiCard(
                         "Offene Anträge",
                         Integer.toString(snapshot.openRequests()),
-                        selectedPlanId == null || selectedPlanId.isBlank()
-                                ? "Aktuell wartende Budgetpläne (alle)"
-                                : "Offene Anträge",
+                        "Offene Anträge",
                         "kpi-card-warning"
                 )
         );
