@@ -48,12 +48,7 @@ public class MemberDashboardController implements Initializable {
 
     @FXML private Label welcomeTitleLabel;
     @FXML private Label welcomeSubtitleLabel;
-    @FXML private Button expenseButton;
-    @FXML private Button incomeButton;
-    @FXML private Button csvImportButton;
-    @FXML private Button budgetPlanButton;
-    @FXML private Button categoryButton;
-    @FXML private Button budgetOverviewButton;
+
     @FXML private ComboBox<String> planSelectionCombo;
     @FXML private FlowPane kpiCardsPane;
     @FXML private VBox budgetRowsContainer;
@@ -415,10 +410,6 @@ public class MemberDashboardController implements Initializable {
     private void applyRoleView() {
         if (welcomeTitleLabel != null) {
             welcomeTitleLabel.setText("Willkommen, " + (username.isBlank() ? userRole.getDisplayName() : username));
-        }
-        if (welcomeSubtitleLabel != null) {
-            BudgetPlan p = (mainController != null) ? mainController.getSelectedPlan() : null;
-            welcomeSubtitleLabel.setText(p != null ? "Aktives Projekt: " + p.getTitle() : getSubtitleForRole());
         }
     }
 
