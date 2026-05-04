@@ -240,7 +240,6 @@ public class DashboardController implements Initializable {
                 .filter(p -> p.getStatus() == BudgetStatus.APPROVED)
                 .toList();
 
-        // Nur echte Pläne hinzufügen, keine Meta-Option
         for (BudgetPlan plan : plans) {
             String display = plan.getTitle();
             if (plan.getEvent() != null && !plan.getEvent().isBlank()) {
@@ -318,12 +317,6 @@ public class DashboardController implements Initializable {
                         formatCurrency(snapshot.availableBudget()),
                         "Budget nach aktuellen Ausgaben",
                         snapshot.availableBudget() < 0 ? "kpi-card-danger" : "kpi-card-success"
-                ),
-                createKpiCard(
-                        "Offene Anträge",
-                        Integer.toString(snapshot.openRequests()),
-                        "Offene Anträge",
-                        "kpi-card-warning"
                 )
         );
 
