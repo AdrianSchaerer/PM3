@@ -107,9 +107,10 @@ public class ExpenseController implements Initializable, Cancellable {
 
         String budgetPlanId = selectedBudgetPlanId;
 
+        /*
         if (!validateBudget(budgetPlanId, category, amount)) {
             return;
-        }
+        }*/
 
         Transaction transaction = new Transaction(amount, date, category, desc, PLACEHOLDER_MEMBER_ID, TransactionType.EXPENSE);
         transaction.setBudgetPlanId(budgetPlanId);
