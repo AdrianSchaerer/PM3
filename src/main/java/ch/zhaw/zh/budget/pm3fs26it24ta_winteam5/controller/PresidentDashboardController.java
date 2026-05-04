@@ -10,8 +10,6 @@ import java.util.ResourceBundle;
 import ch.zhaw.zh.budget.pm3fs26it24ta_winteam5.model.BudgetPlan;
 import ch.zhaw.zh.budget.pm3fs26it24ta_winteam5.model.BudgetPosition;
 import ch.zhaw.zh.budget.pm3fs26it24ta_winteam5.model.BudgetStatus;
-import ch.zhaw.zh.budget.pm3fs26it24ta_winteam5.model.Transaction;
-import ch.zhaw.zh.budget.pm3fs26it24ta_winteam5.model.TransactionType;
 import ch.zhaw.zh.budget.pm3fs26it24ta_winteam5.model.UserRole;
 import ch.zhaw.zh.budget.pm3fs26it24ta_winteam5.service.BudgetPlanService;
 import ch.zhaw.zh.budget.pm3fs26it24ta_winteam5.service.TransactionService;
@@ -27,7 +25,6 @@ import javafx.scene.layout.GridPane;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.Priority;
 import javafx.scene.layout.Region;
-import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
 
 /**
@@ -49,6 +46,7 @@ public class PresidentDashboardController implements Initializable {
 
     private final BudgetPlanService budgetPlanService;
     private final TransactionService transactionService;
+    private MainController mainController;
     private String reviewerUsername = "Präsident";
     private UserRole reviewerRole = UserRole.PRAESIDENT;
 
@@ -62,12 +60,23 @@ public class PresidentDashboardController implements Initializable {
         loadPlans();
     }
 
+    public void setMainController(MainController mainController) {
+        this.mainController = mainController;
+    }
+
     public void setUserContext(String username, UserRole role) {
         if (username != null && !username.isBlank()) {
             this.reviewerUsername = username;
         }
         if (role != null) {
             this.reviewerRole = role;
+        }
+    }
+
+    @FXML
+    private void onLoadAuditReviewView() {
+        if (mainController != null) {
+            mainController.loadAuditReviewView();
         }
     }
 

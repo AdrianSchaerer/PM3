@@ -7,6 +7,7 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.time.format.DateTimeParseException;
 import java.util.ArrayList;
 import java.util.List;
@@ -14,6 +15,7 @@ import java.util.List;
 import ch.zhaw.zh.budget.pm3fs26it24ta_winteam5.model.Transaction;
 import ch.zhaw.zh.budget.pm3fs26it24ta_winteam5.model.TransactionStatus;
 import ch.zhaw.zh.budget.pm3fs26it24ta_winteam5.model.TransactionType;
+import ch.zhaw.zh.budget.pm3fs26it24ta_winteam5.model.UserRole;
 import ch.zhaw.zh.budget.pm3fs26it24ta_winteam5.repository.ITransactionRepository;
 import ch.zhaw.zh.budget.pm3fs26it24ta_winteam5.util.CsvUtil;
 
@@ -24,8 +26,10 @@ import ch.zhaw.zh.budget.pm3fs26it24ta_winteam5.util.CsvUtil;
  * and enforces domain rules such as "transactions must never be deleted,
  * only cancelled".</p>
  *
+ * <p>UC-10: Provides filtering and review marking for audit checks.</p>
+ *
  * @author Rajaratnam Tizian, Tüscher Joe, Chamlagai Shramdeep, Schärer Adrian, Locher Andri
- * @version 2.0
+ * @version 2.1
  * @since 09.03.2026
  */
 public class TransactionService {
@@ -73,6 +77,98 @@ public class TransactionService {
         }
         transaction.setStatus(TransactionStatus.CANCELLED);
         repository.update(transaction);
+    }
+
+    /**
+     * UC-10: Marks a transaction as reviewed by president or admin.
+     *
+     * @param transaction      transaction to review
+     * @param reviewerRole     role of the current user
+     * @param reviewerUsername username/display name of the reviewer
+     * @param comment          optional review comment
+     */
+    public void markAsReviewed(Transaction transaction,
+                               UserRole reviewerRole,
+                               String reviewerUsername,
+                               String comment) {
+        checkReviewPermission(reviewerRole);
+
+        if (transaction == null) {
+            throw new IllegalArgumentException("Transaktion darf nicht leer sein.");
+        }
+
+        if (reviewerUsername == null || reviewerUsername.isBlank()) {
+            throw new IllegalArgumentException("Prüfer darf nicht leer sein.");
+        }
+
+        transaction.setReviewed(true);
+        transaction.setReviewedBy(reviewerUsername.trim());
+        transaction.setReviewedAt(LocalDateTime.now());
+        transaction.setReviewComment(comment == null ? "" : comment.trim());
+
+        repository.update(transaction);
+    }
+
+    /**
+     * UC-10: Finds a transaction by ID and marks it as reviewed.
+     *
+     * <p>This helper is useful for controllers, because table rows usually know the ID.</p>
+     *
+     * @param transactionId    ID of the transaction
+     * @param reviewerRole     role of the current user
+     * @param reviewerUsername username/display name of the reviewer
+     * @param comment          optional review comment
+     */
+    public void markAsReviewedById(String transactionId,
+                                   UserRole reviewerRole,
+                                   String reviewerUsername,
+                                   String comment) {
+        if (transactionId == null || transactionId.isBlank()) {
+            throw new IllegalArgumentException("Transaktions-ID darf nicht leer sein.");
+        }
+
+        Transaction transaction = repository.findById(transactionId);
+        if (transaction == null) {
+            throw new IllegalArgumentException("Transaktion wurde nicht gefunden.");
+        }
+
+        markAsReviewed(transaction, reviewerRole, reviewerUsername, comment);
+    }
+
+    /**
+     * UC-10: Filters transactions for audit review.
+     *
+     * @param from         optional start date, inclusive
+     * @param to           optional end date, inclusive
+     * @param minAmount    optional minimum amount, inclusive
+     * @param maxAmount    optional maximum amount, inclusive
+     * @param type         optional transaction type; null means all
+     * @param reviewedOnly optional review filter:
+     *                     null = all,
+     *                     true = only reviewed,
+     *                     false = only not reviewed
+     * @return filtered list of transactions
+     */
+    public List<Transaction> filterForAudit(LocalDate from,
+                                            LocalDate to,
+                                            Double minAmount,
+                                            Double maxAmount,
+                                            TransactionType type,
+                                            Boolean reviewedOnly) {
+        return loadAll().stream()
+                .filter(t -> from == null || (t.getDate() != null && !t.getDate().isBefore(from)))
+                .filter(t -> to == null || (t.getDate() != null && !t.getDate().isAfter(to)))
+                .filter(t -> minAmount == null || t.getAmount() >= minAmount)
+                .filter(t -> maxAmount == null || t.getAmount() <= maxAmount)
+                .filter(t -> type == null || t.getType() == type)
+                .filter(t -> reviewedOnly == null || t.isReviewed() == reviewedOnly)
+                .toList();
+    }
+
+    private void checkReviewPermission(UserRole role) {
+        if (role != UserRole.PRAESIDENT && role != UserRole.ADMIN) {
+            throw new SecurityException("Nur Präsident oder Admin dürfen Transaktionen prüfen.");
+        }
     }
 
     /**
