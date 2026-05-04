@@ -28,6 +28,11 @@
                 <Label fx:id="welcomeSubtitleLabel" text="Finanzübersicht und Budgetsteuerung auf einen Blick." styleClass="welcome-subtitle" wrapText="true"/>
             </VBox>
 
+            <HBox alignment="CENTER_LEFT" spacing="12">
+                <ComboBox fx:id="planSelectionCombo" maxWidth="400" promptText="Plan auswählen..." />
+                <Region HBox.hgrow="ALWAYS" />
+            </HBox>
+
             <HBox spacing="12" fillHeight="true">
 
                 <Button fx:id="expenseButton"
