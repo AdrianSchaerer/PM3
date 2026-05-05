@@ -9,3 +9,5 @@ id,amount,date,category,description,memberId,type,budgetPlanId,status,eventId,re
 3b597cc2-9508-4bc7-9cfa-8733d77e18d0,50.0,2026-05-04,Bar,,guest,EXPENSE,81d9f876-17e7-460a-a786-246029262c7b,OPEN,,
 a158e714-c170-42de-88d3-61151adce61e,100.0,2026-05-04,Essen,,guest,EXPENSE,81d9f876-17e7-460a-a786-246029262c7b,OPEN,,
 1e239334-f7b4-46e0-bc6a-b7c8487fd417,200.0,2026-05-04,Trinken,,guest,EXPENSE,81d9f876-17e7-460a-a786-246029262c7b,OPEN,,
+7651426a-cea6-4092-b5d7-5aeb52ce79ad,250.0,2026-05-04,Essen,Dauerauftrag: testdauerauftrag,admin,EXPENSE,,OPEN,,
+41c7e356-4dbe-40fa-bac1-8278e9f74e30,250.0,2026-05-04,Essen,Dauerauftrag: asdf,admin,EXPENSE,cb68b83c-4efa-4fe1-b86b-be89140c0305,OPEN,,

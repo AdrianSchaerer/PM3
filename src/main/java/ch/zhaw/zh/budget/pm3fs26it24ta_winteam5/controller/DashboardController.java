@@ -138,7 +138,9 @@ public class DashboardController implements Initializable {
 
     @FXML
     private void onStandingOrders() {
-        showInfoMessage("Daueraufträge", "Die Ansicht 'Daueraufträge' wird in einem nächsten Schritt ergänzt.");
+        if (mainController != null) {
+            mainController.loadStandingOrderView();
+        }
     }
 
     // Kept for backwards compatibility with older navigation wiring.

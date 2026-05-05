@@ -1,5 +1,7 @@
 package ch.zhaw.zh.budget.pm3fs26it24ta_winteam5.di;
 
+import ch.zhaw.zh.budget.pm3fs26it24ta_winteam5.controller.AuditReviewController;
+import ch.zhaw.zh.budget.pm3fs26it24ta_winteam5.controller.BudgetDialogController;
 import ch.zhaw.zh.budget.pm3fs26it24ta_winteam5.controller.BudgetPlanController;
 import ch.zhaw.zh.budget.pm3fs26it24ta_winteam5.controller.BudgetPlanOverviewController;
 import ch.zhaw.zh.budget.pm3fs26it24ta_winteam5.controller.FinancialReportController;
@@ -8,12 +10,12 @@ import ch.zhaw.zh.budget.pm3fs26it24ta_winteam5.controller.DashboardController;
 import ch.zhaw.zh.budget.pm3fs26it24ta_winteam5.controller.ExpenseController;
 import ch.zhaw.zh.budget.pm3fs26it24ta_winteam5.controller.IncomeController;
 import ch.zhaw.zh.budget.pm3fs26it24ta_winteam5.controller.LoginController;
-import ch.zhaw.zh.budget.pm3fs26it24ta_winteam5.controller.MemberDashboardController;
 import ch.zhaw.zh.budget.pm3fs26it24ta_winteam5.controller.MainController;
-import ch.zhaw.zh.budget.pm3fs26it24ta_winteam5.controller.BudgetDialogController;
+import ch.zhaw.zh.budget.pm3fs26it24ta_winteam5.controller.MemberDashboardController;
 import ch.zhaw.zh.budget.pm3fs26it24ta_winteam5.controller.PresidentDashboardController;
 import ch.zhaw.zh.budget.pm3fs26it24ta_winteam5.controller.ProjectSelectionController;
 import ch.zhaw.zh.budget.pm3fs26it24ta_winteam5.controller.RegistrationController;
+import ch.zhaw.zh.budget.pm3fs26it24ta_winteam5.controller.StandingOrderController;
 import javafx.util.Callback;
 
 /**
@@ -66,6 +68,11 @@ public class ControllerFactory implements Callback<Class<?>, Object> {
                     serviceContainer.getTransactionService());
         }
 
+        if (controllerClass == AuditReviewController.class) {
+            return new AuditReviewController(
+                    serviceContainer.getTransactionService());
+        }
+
         if (controllerClass == BudgetDialogController.class) {
             return new BudgetDialogController(
                     serviceContainer.getBudgetPlanService(),
@@ -107,6 +114,13 @@ public class ControllerFactory implements Callback<Class<?>, Object> {
 
         if (controllerClass == RegistrationController.class) {
             return new RegistrationController(serviceContainer.getUserService(), this);
+        }
+
+        if (controllerClass == StandingOrderController.class) {
+            return new StandingOrderController(
+                    serviceContainer.getStandingOrderService(),
+                    serviceContainer.getCategoryService(),
+                    serviceContainer.getBudgetPlanService());
         }
 
         throw new IllegalArgumentException(
