@@ -5,7 +5,7 @@ import java.net.URL;
 import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
 import java.util.Comparator;
-import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -14,6 +14,7 @@ import java.util.ResourceBundle;
 import ch.zhaw.zh.budget.pm3fs26it24ta_winteam5.model.BudgetCategoryProgress;
 import ch.zhaw.zh.budget.pm3fs26it24ta_winteam5.model.BudgetDashboardSnapshot;
 import ch.zhaw.zh.budget.pm3fs26it24ta_winteam5.model.BudgetPlan;
+import ch.zhaw.zh.budget.pm3fs26it24ta_winteam5.model.BudgetStatus;
 import ch.zhaw.zh.budget.pm3fs26it24ta_winteam5.model.Transaction;
 import ch.zhaw.zh.budget.pm3fs26it24ta_winteam5.model.TransactionType;
 import ch.zhaw.zh.budget.pm3fs26it24ta_winteam5.model.UserRole;
@@ -26,6 +27,7 @@ import javafx.fxml.Initializable;
 import javafx.geometry.Pos;
 import javafx.scene.control.Alert;
 import javafx.scene.control.Button;
+import javafx.scene.control.ComboBox;
 import javafx.scene.control.Label;
 import javafx.scene.control.ProgressBar;
 import javafx.scene.control.TableCell;
@@ -46,12 +48,8 @@ public class MemberDashboardController implements Initializable {
 
     @FXML private Label welcomeTitleLabel;
     @FXML private Label welcomeSubtitleLabel;
-    @FXML private Button expenseButton;
-    @FXML private Button incomeButton;
-    @FXML private Button csvImportButton;
-    @FXML private Button budgetPlanButton;
-    @FXML private Button categoryButton;
-    @FXML private Button budgetOverviewButton;
+
+    @FXML private ComboBox<String> planSelectionCombo;
     @FXML private FlowPane kpiCardsPane;
     @FXML private VBox budgetRowsContainer;
     @FXML private TableView<Transaction> transactionTable;
@@ -67,6 +65,10 @@ public class MemberDashboardController implements Initializable {
     private MainController mainController;
     private String username = "";
     private UserRole userRole = UserRole.MITGLIED;
+    private final Map<String, String> planDisplayToId = new LinkedHashMap<>();
+    private final Map<String, String> planIdToDisplay = new LinkedHashMap<>();
+    private String selectedPlanId = "";
+    private boolean suppressPlanSelectionEvents;
 
     public MemberDashboardController(TransactionService transactionService, BudgetPlanService budgetPlanService) {
         this.transactionService = transactionService;
@@ -75,6 +77,7 @@ public class MemberDashboardController implements Initializable {
 
     @Override
     public void initialize(URL location, ResourceBundle resources) {
+        initializePlanSelectionCombo();
         initializeTableColumns();
     }
 
@@ -87,6 +90,7 @@ public class MemberDashboardController implements Initializable {
 
     public void setMainController(MainController mainController) {
         this.mainController = mainController;
+        syncPlanSelectionFromMainController();
         applyRoleView();
         refreshDashboardData();
     }
@@ -170,16 +174,58 @@ public class MemberDashboardController implements Initializable {
         }
     }
 
-    private void refreshDashboardData() {
-        if (mainController == null || mainController.getSelectedPlan() == null) return;
-        loadTransactions();
-        refreshBudgetOverview();
+    private void initializePlanSelectionCombo() {
+        if (planSelectionCombo == null) {
+            return;
+        }
+
+        planDisplayToId.clear();
+        planIdToDisplay.clear();
+
+        List<BudgetPlan> approvedPlans = budgetPlanService.loadAll().stream()
+                .filter(plan -> plan.getStatus() == BudgetStatus.APPROVED)
+                .toList();
+
+        for (BudgetPlan plan : approvedPlans) {
+            String display = buildPlanDisplayName(plan);
+            planDisplayToId.put(display, plan.getId());
+            planIdToDisplay.put(plan.getId(), display);
+        }
+
+        planSelectionCombo.setItems(FXCollections.observableArrayList(planDisplayToId.keySet()));
+        planSelectionCombo.setPromptText("Genehmigten Plan auswählen...");
+        planSelectionCombo.setDisable(approvedPlans.isEmpty());
+
+        if (!approvedPlans.isEmpty()) {
+            BudgetPlan initialPlan = approvedPlans.get(0);
+            selectedPlanId = initialPlan.getId();
+            setPlanSelectionValue(initialPlan.getId());
+        } else {
+            selectedPlanId = "";
+            planSelectionCombo.setValue(null);
+        }
+
+        planSelectionCombo.setOnAction(event -> onPlanSelectionChanged());
     }
 
-    private void refreshBudgetOverview() {
+    private void refreshDashboardData() {
+        BudgetPlan activePlan = resolveActivePlan();
+        if (activePlan == null) {
+            clearDashboardData();
+            return;
+        }
+
+        selectedPlanId = activePlan.getId();
+        if (mainController != null && mainController.getSelectedPlan() != activePlan) {
+            mainController.setSelectedPlan(activePlan);
+        }
+
+        loadTransactions(activePlan);
+        refreshBudgetOverview(activePlan);
+    }
+
+    private void refreshBudgetOverview(BudgetPlan plan) {
         if (kpiCardsPane == null || budgetRowsContainer == null) return;
-        
-        BudgetPlan plan = mainController.getSelectedPlan();
         BudgetDashboardSnapshot snapshot = budgetPlanService.buildDashboardSnapshotForPlan(plan, transactionService.loadAll());
 
         kpiCardsPane.getChildren().setAll(
@@ -190,6 +236,133 @@ public class MemberDashboardController implements Initializable {
         );
 
         budgetRowsContainer.getChildren().setAll(snapshot.categoryProgresses().stream().map(this::createProgressRow).toList());
+    }
+
+    private void onPlanSelectionChanged() {
+        if (suppressPlanSelectionEvents || planSelectionCombo == null) {
+            return;
+        }
+
+        String selectedDisplay = planSelectionCombo.getValue();
+        String planId = selectedDisplay != null ? planDisplayToId.getOrDefault(selectedDisplay, "") : "";
+        if (planId.isBlank()) {
+            return;
+        }
+
+        selectedPlanId = planId;
+        BudgetPlan selectedPlan = budgetPlanService.loadById(planId);
+        if (selectedPlan != null && mainController != null) {
+            mainController.setSelectedPlan(selectedPlan);
+        }
+
+        applyRoleView();
+        refreshDashboardData();
+    }
+
+    private void syncPlanSelectionFromMainController() {
+        if (planSelectionCombo == null) {
+            return;
+        }
+
+        BudgetPlan currentPlan = mainController != null ? mainController.getSelectedPlan() : null;
+        if (currentPlan != null && currentPlan.getStatus() == BudgetStatus.APPROVED
+                && planIdToDisplay.containsKey(currentPlan.getId())) {
+            selectedPlanId = currentPlan.getId();
+            setPlanSelectionValue(currentPlan.getId());
+            return;
+        }
+
+        if (selectedPlanId == null || selectedPlanId.isBlank()) {
+            BudgetPlan fallback = getFirstApprovedPlan();
+            if (fallback != null) {
+                selectedPlanId = fallback.getId();
+                setPlanSelectionValue(fallback.getId());
+                if (mainController != null) {
+                    mainController.setSelectedPlan(fallback);
+                }
+            }
+        }
+    }
+
+    private BudgetPlan resolveActivePlan() {
+        if (selectedPlanId != null && !selectedPlanId.isBlank()) {
+            BudgetPlan selectedPlan = budgetPlanService.loadById(selectedPlanId);
+            if (selectedPlan != null && selectedPlan.getStatus() == BudgetStatus.APPROVED) {
+                return selectedPlan;
+            }
+        }
+
+        BudgetPlan currentPlan = mainController != null ? mainController.getSelectedPlan() : null;
+        if (currentPlan != null && currentPlan.getStatus() == BudgetStatus.APPROVED) {
+            selectedPlanId = currentPlan.getId();
+            setPlanSelectionValue(currentPlan.getId());
+            return currentPlan;
+        }
+
+        return getFirstApprovedPlan();
+    }
+
+    private BudgetPlan getFirstApprovedPlan() {
+        if (planDisplayToId.isEmpty()) {
+            return null;
+        }
+
+        String firstPlanId = planDisplayToId.values().stream()
+                .filter(id -> id != null && !id.isBlank())
+                .findFirst()
+                .orElse(null);
+        return firstPlanId == null ? null : budgetPlanService.loadById(firstPlanId);
+    }
+
+    private void setPlanSelectionValue(String planId) {
+        if (planSelectionCombo == null) {
+            return;
+        }
+
+        String display = planIdToDisplay.get(planId);
+        if (display == null) {
+            return;
+        }
+
+        suppressPlanSelectionEvents = true;
+        try {
+            planSelectionCombo.setValue(display);
+        } finally {
+            suppressPlanSelectionEvents = false;
+        }
+    }
+
+    private void loadTransactions(BudgetPlan plan) {
+        if (transactionTable == null || plan == null) {
+            return;
+        }
+
+        String pid = plan.getId();
+        List<Transaction> filtered = transactionService.loadAll().stream()
+                .filter(t -> pid.equals(t.getBudgetPlanId()))
+                .sorted(Comparator.comparing(Transaction::getDate, Comparator.nullsLast(Comparator.naturalOrder())).reversed())
+                .toList();
+        transactionTable.setItems(FXCollections.observableArrayList(filtered));
+    }
+
+    private void clearDashboardData() {
+        if (transactionTable != null) {
+            transactionTable.setItems(FXCollections.observableArrayList());
+        }
+        if (kpiCardsPane != null) {
+            kpiCardsPane.getChildren().clear();
+        }
+        if (budgetRowsContainer != null) {
+            budgetRowsContainer.getChildren().clear();
+        }
+    }
+
+    private String buildPlanDisplayName(BudgetPlan plan) {
+        String display = plan.getTitle();
+        if (plan.getEvent() != null && !plan.getEvent().isBlank()) {
+            display = plan.getTitle() + " – " + plan.getEvent();
+        }
+        return display;
     }
 
     private VBox createKpiCard(String title, String value, String detail, String style) {
@@ -238,10 +411,6 @@ public class MemberDashboardController implements Initializable {
         if (welcomeTitleLabel != null) {
             welcomeTitleLabel.setText("Willkommen, " + (username.isBlank() ? userRole.getDisplayName() : username));
         }
-        if (welcomeSubtitleLabel != null) {
-            BudgetPlan p = (mainController != null) ? mainController.getSelectedPlan() : null;
-            welcomeSubtitleLabel.setText(p != null ? "Aktives Projekt: " + p.getTitle() : getSubtitleForRole());
-        }
     }
 
     private String getSubtitleForRole() {
@@ -253,16 +422,6 @@ public class MemberDashboardController implements Initializable {
         };
     }
 
-    private void loadTransactions() {
-        if (transactionTable == null || mainController == null || mainController.getSelectedPlan() == null) return;
-        
-        String pid = mainController.getSelectedPlan().getId();
-        List<Transaction> filtered = transactionService.loadAll().stream()
-                .filter(t -> pid.equals(t.getBudgetPlanId()))
-                .sorted(Comparator.comparing(Transaction::getDate, Comparator.nullsLast(Comparator.naturalOrder())).reversed())
-                .toList();
-        transactionTable.setItems(FXCollections.observableArrayList(filtered));
-    }
 
     private String formatCurrency(double amount) {
         return String.format(Locale.GERMAN, "CHF %.2f", amount);

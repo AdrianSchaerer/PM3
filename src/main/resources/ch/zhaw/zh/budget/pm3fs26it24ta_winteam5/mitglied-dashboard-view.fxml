@@ -25,8 +25,13 @@
                     <Insets top="20" right="24" bottom="20" left="24"/>
                 </padding>
                 <Label fx:id="welcomeTitleLabel" text="Willkommen" styleClass="welcome-title"/>
-                <Label fx:id="welcomeSubtitleLabel" text="Finanzübersicht und Budgetsteuerung auf einen Blick." styleClass="welcome-subtitle" wrapText="true"/>
+                <Label fx:id="welcomeSubtitleLabel" text="Erfassen Sie Ihre Ausgaben und Einnahmen für den Verein" styleClass="welcome-subtitle" wrapText="true"/>
             </VBox>
+
+            <HBox alignment="CENTER_LEFT" spacing="12">
+                <ComboBox fx:id="planSelectionCombo" maxWidth="400" promptText="Plan auswählen..." />
+                <Region HBox.hgrow="ALWAYS" />
+            </HBox>
 
             <HBox spacing="12" fillHeight="true">
 
