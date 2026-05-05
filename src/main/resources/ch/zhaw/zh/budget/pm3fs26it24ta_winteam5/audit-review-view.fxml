@@ -1,0 +1,122 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.geometry.Insets?>
+<?import javafx.scene.control.*?>
+<?import javafx.scene.layout.*?>
+
+<VBox xmlns:fx="http://javafx.com/fxml/1"
+      fx:controller="ch.zhaw.zh.budget.pm3fs26it24ta_winteam5.controller.AuditReviewController"
+      spacing="18"
+      styleClass="dashboard-root">
+
+    <padding>
+        <Insets top="24" right="30" bottom="30" left="30"/>
+    </padding>
+
+    <!-- Header -->
+    <VBox styleClass="card" spacing="6">
+        <padding>
+            <Insets top="20" right="24" bottom="20" left="24"/>
+        </padding>
+
+        <Label text="Revisionsprüfung durchführen"
+               styleClass="welcome-title"/>
+
+        <Label text="Sichten Sie Einzeltransaktionen, filtern Sie nach Zeitraum und Betrag und markieren Sie geprüfte Transaktionen."
+               styleClass="welcome-subtitle"/>
+    </VBox>
+
+    <!-- Filters -->
+    <VBox styleClass="card" spacing="14">
+        <padding>
+            <Insets top="18" right="20" bottom="18" left="20"/>
+        </padding>
+
+        <Label text="Filter"
+               styleClass="section-title"/>
+
+        <GridPane hgap="14" vgap="12">
+            <columnConstraints>
+                <ColumnConstraints prefWidth="120"/>
+                <ColumnConstraints prefWidth="180"/>
+                <ColumnConstraints prefWidth="120"/>
+                <ColumnConstraints prefWidth="180"/>
+                <ColumnConstraints prefWidth="120"/>
+                <ColumnConstraints prefWidth="180"/>
+            </columnConstraints>
+
+            <Label text="Von Datum:" GridPane.rowIndex="0" GridPane.columnIndex="0"/>
+            <DatePicker fx:id="fromDatePicker" GridPane.rowIndex="0" GridPane.columnIndex="1"/>
+
+            <Label text="Bis Datum:" GridPane.rowIndex="0" GridPane.columnIndex="2"/>
+            <DatePicker fx:id="toDatePicker" GridPane.rowIndex="0" GridPane.columnIndex="3"/>
+
+            <Label text="Typ:" GridPane.rowIndex="0" GridPane.columnIndex="4"/>
+            <ComboBox fx:id="typeCombo" GridPane.rowIndex="0" GridPane.columnIndex="5"/>
+
+            <Label text="Min. Betrag:" GridPane.rowIndex="1" GridPane.columnIndex="0"/>
+            <TextField fx:id="minAmountField"
+                       promptText="z.B. 50.00"
+                       GridPane.rowIndex="1"
+                       GridPane.columnIndex="1"/>
+
+            <Label text="Max. Betrag:" GridPane.rowIndex="1" GridPane.columnIndex="2"/>
+            <TextField fx:id="maxAmountField"
+                       promptText="z.B. 500.00"
+                       GridPane.rowIndex="1"
+                       GridPane.columnIndex="3"/>
+
+            <Label text="Prüfstatus:" GridPane.rowIndex="1" GridPane.columnIndex="4"/>
+            <ComboBox fx:id="reviewStatusCombo" GridPane.rowIndex="1" GridPane.columnIndex="5"/>
+        </GridPane>
+
+        <HBox spacing="10" alignment="CENTER_RIGHT">
+            <Button text="Filter zurücksetzen"
+                    styleClass="secondary-button"
+                    onAction="#onResetFilterClicked"/>
+
+            <Button text="Filtern"
+                    styleClass="primary-button"
+                    onAction="#onFilterClicked"/>
+        </HBox>
+    </VBox>
+
+    <!-- Table -->
+    <VBox styleClass="card" spacing="12" VBox.vgrow="ALWAYS">
+        <padding>
+            <Insets top="18" right="20" bottom="18" left="20"/>
+        </padding>
+
+        <HBox alignment="CENTER_LEFT" spacing="10">
+            <Label text="Einzeltransaktionen"
+                   styleClass="section-title"/>
+            <Region HBox.hgrow="ALWAYS"/>
+            <Label fx:id="statusLabel"/>
+        </HBox>
+
+        <TableView fx:id="transactionTable" VBox.vgrow="ALWAYS">
+            <columns>
+                <TableColumn fx:id="dateColumn" text="Datum" prefWidth="95"/>
+                <TableColumn fx:id="typeColumn" text="Typ" prefWidth="95"/>
+                <TableColumn fx:id="amountColumn" text="Betrag" prefWidth="110"/>
+                <TableColumn fx:id="categoryColumn" text="Kategorie" prefWidth="130"/>
+                <TableColumn fx:id="descriptionColumn" text="Beschreibung" prefWidth="180"/>
+                <TableColumn fx:id="memberColumn" text="Mitglied" prefWidth="100"/>
+                <TableColumn fx:id="receiptColumn" text="Beleg" prefWidth="120"/>
+                <TableColumn fx:id="bookingStatusColumn" text="Buchungsstatus" prefWidth="120"/>
+                <TableColumn fx:id="reviewStatusColumn" text="Prüfung" prefWidth="95"/>
+                <TableColumn fx:id="reviewedByColumn" text="Geprüft von" prefWidth="120"/>
+                <TableColumn fx:id="reviewedAtColumn" text="Geprüft am" prefWidth="140"/>
+                <TableColumn fx:id="actionColumn" text="Aktion" prefWidth="180"/>
+            </columns>
+        </TableView>
+    </VBox>
+
+    <!-- Footer -->
+    <HBox alignment="CENTER_RIGHT">
+        <Button text="Zurück"
+                styleClass="secondary-button"
+                onAction="#onBackClicked"/>
+    </HBox>
+
+</VBox>

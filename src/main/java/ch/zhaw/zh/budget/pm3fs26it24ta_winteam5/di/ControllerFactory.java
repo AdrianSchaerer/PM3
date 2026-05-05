@@ -1,5 +1,7 @@
 package ch.zhaw.zh.budget.pm3fs26it24ta_winteam5.di;
 
+import ch.zhaw.zh.budget.pm3fs26it24ta_winteam5.controller.AuditReviewController;
+import ch.zhaw.zh.budget.pm3fs26it24ta_winteam5.controller.BudgetDialogController;
 import ch.zhaw.zh.budget.pm3fs26it24ta_winteam5.controller.BudgetPlanController;
 import ch.zhaw.zh.budget.pm3fs26it24ta_winteam5.controller.BudgetPlanOverviewController;
 import ch.zhaw.zh.budget.pm3fs26it24ta_winteam5.controller.CategoryController;
@@ -7,9 +9,8 @@ import ch.zhaw.zh.budget.pm3fs26it24ta_winteam5.controller.DashboardController;
 import ch.zhaw.zh.budget.pm3fs26it24ta_winteam5.controller.ExpenseController;
 import ch.zhaw.zh.budget.pm3fs26it24ta_winteam5.controller.IncomeController;
 import ch.zhaw.zh.budget.pm3fs26it24ta_winteam5.controller.LoginController;
-import ch.zhaw.zh.budget.pm3fs26it24ta_winteam5.controller.MemberDashboardController;
 import ch.zhaw.zh.budget.pm3fs26it24ta_winteam5.controller.MainController;
-import ch.zhaw.zh.budget.pm3fs26it24ta_winteam5.controller.BudgetDialogController;
+import ch.zhaw.zh.budget.pm3fs26it24ta_winteam5.controller.MemberDashboardController;
 import ch.zhaw.zh.budget.pm3fs26it24ta_winteam5.controller.PresidentDashboardController;
 import ch.zhaw.zh.budget.pm3fs26it24ta_winteam5.controller.ProjectSelectionController;
 import ch.zhaw.zh.budget.pm3fs26it24ta_winteam5.controller.RegistrationController;
@@ -63,6 +64,11 @@ public class ControllerFactory implements Callback<Class<?>, Object> {
         if (controllerClass == PresidentDashboardController.class) {
             return new PresidentDashboardController(
                     serviceContainer.getBudgetPlanService(),
+                    serviceContainer.getTransactionService());
+        }
+
+        if (controllerClass == AuditReviewController.class) {
+            return new AuditReviewController(
                     serviceContainer.getTransactionService());
         }
 

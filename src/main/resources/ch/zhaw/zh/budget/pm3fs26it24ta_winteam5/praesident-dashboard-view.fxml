@@ -15,13 +15,19 @@
         </padding>
 
         <!-- Header Card -->
-        <VBox styleClass="card" spacing="4">
+        <HBox styleClass="card" spacing="16" alignment="CENTER_LEFT">
             <padding>
                 <Insets top="20" right="24" bottom="20" left="24"/>
             </padding>
-            <Label text="Präsident Dashboard" styleClass="welcome-title"/>
-            <Label text="Genehmigen Sie Budgets und führen Sie Revisionsprüfungen durch." styleClass="welcome-subtitle"/>
-        </VBox>
+            <VBox spacing="4">
+                <Label text="Präsident Dashboard" styleClass="welcome-title"/>
+                <Label text="Genehmigen Sie Budgets und führen Sie Revisionsprüfungen durch." styleClass="welcome-subtitle"/>
+            </VBox>
+            <Region HBox.hgrow="ALWAYS"/>
+            <Button text="Revisionsprüfung"
+                    styleClass="primary-button"
+                    onAction="#onLoadAuditReviewView"/>
+        </HBox>
 
         <!-- KPI Row -->
         <HBox spacing="16">
