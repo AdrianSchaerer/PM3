@@ -6,4 +6,3 @@ id,amount,date,category,description,memberId,type,budgetPlanId,status,eventId,re
 103b825d-24ab-425d-bb8a-8bd0bad799ec,9999999.0,2026-05-04,Trinken,viel bier,guest,EXPENSE,cb68b83c-4efa-4fe1-b86b-be89140c0305,OPEN,,
 76d59665-09d3-4b76-a814-139b739d9ccb,99999.0,2026-05-04,Trinken,,guest,EXPENSE,cb68b83c-4efa-4fe1-b86b-be89140c0305,OPEN,,
 0027e0e0-c229-4fb0-9c00-4e1e2ea74dbc,12.0,2026-05-04,Trinken,,guest,EXPENSE,cb68b83c-4efa-4fe1-b86b-be89140c0305,OPEN,,
-0bd2d29c-ad2c-4c48-a576-ca1bff864908,23.0,2026-05-04,Essen,Mittagessen,guest,EXPENSE,9d6de876-dc2b-430b-91eb-0127c15bb568,OPEN,,

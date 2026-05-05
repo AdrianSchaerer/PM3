@@ -1,6 +1,7 @@
 package ch.zhaw.zh.budget.pm3fs26it24ta_winteam5.repository;
 
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 import java.util.List;
 
@@ -16,7 +17,7 @@ import ch.zhaw.zh.budget.pm3fs26it24ta_winteam5.util.CsvUtil;
  * All file I/O operations are handled by {@link AbstractRepository}.</p>
  *
  * @author Rajaratnam Tizian, Tüscher Joe, Chamlagai Shramdeep, Schärer Adrian, Locher Andri
- * @version 1.0
+ * @version 2.1
  * @since 13.04.2026
  */
 public class TransactionRepository extends AbstractRepository<Transaction> implements ITransactionRepository {
@@ -30,7 +31,7 @@ public class TransactionRepository extends AbstractRepository<Transaction> imple
 
     @Override
     protected String getCsvHeader() {
-        return "id,amount,date,category,description,memberId,type,budgetPlanId,status,eventId,receiptId";
+        return "id,amount,date,category,description,memberId,type,budgetPlanId,status,eventId,receiptId,reviewed,reviewedBy,reviewedAt,reviewComment";
     }
 
     @Override
@@ -46,7 +47,13 @@ public class TransactionRepository extends AbstractRepository<Transaction> imple
                 entity.getBudgetPlanId(),
                 entity.getStatus().name(),
                 entity.getEventId(),
-                entity.getReceiptId()
+                entity.getReceiptId(),
+
+                // UC-10 review fields
+                String.valueOf(entity.isReviewed()),
+                entity.getReviewedBy(),
+                entity.getReviewedAt() != null ? entity.getReviewedAt().toString() : "",
+                entity.getReviewComment()
         );
     }
 
@@ -66,18 +73,41 @@ public class TransactionRepository extends AbstractRepository<Transaction> imple
         String description = fields[4];
         String memberId = fields[5];
         TransactionType type = TransactionType.valueOf(fields[6]);
+
         String budgetPlanId = fields.length >= 8 ? fields[7] : "";
+
         // Backward compat: rows written before status/eventId/receiptId columns existed
         TransactionStatus status = fields.length >= 9 && !fields[8].isBlank()
-                ? TransactionStatus.valueOf(fields[8]) : TransactionStatus.OPEN;
-        String eventId   = fields.length >= 10 ? fields[9]  : "";
+                ? TransactionStatus.valueOf(fields[8])
+                : TransactionStatus.OPEN;
+
+        String eventId = fields.length >= 10 ? fields[9] : "";
         String receiptId = fields.length >= 11 ? fields[10] : "";
+
+        // UC-10 review fields.
+        // Backward compatible: old CSV rows without these fields are treated as not reviewed.
+        boolean reviewed = fields.length >= 12 && Boolean.parseBoolean(fields[11]);
+        String reviewedBy = fields.length >= 13 ? fields[12] : "";
+
+        LocalDateTime reviewedAt = null;
+        if (fields.length >= 14 && fields[13] != null && !fields[13].isBlank()) {
+            reviewedAt = LocalDateTime.parse(fields[13]);
+        }
+
+        String reviewComment = fields.length >= 15 ? fields[14] : "";
 
         Transaction t = new Transaction(id, amount, date, category, description, memberId, type);
         t.setBudgetPlanId(budgetPlanId);
         t.setStatus(status);
         t.setEventId(eventId);
         t.setReceiptId(receiptId);
+
+        // UC-10 review values
+        t.setReviewed(reviewed);
+        t.setReviewedBy(reviewedBy);
+        t.setReviewedAt(reviewedAt);
+        t.setReviewComment(reviewComment);
+
         return t;
     }
 

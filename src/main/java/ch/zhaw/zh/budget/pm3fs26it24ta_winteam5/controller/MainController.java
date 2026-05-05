@@ -104,6 +104,7 @@ public class MainController {
             memberDashboardController.setMainController(this);
             memberDashboardController.setUserContext(currentUsername, currentRole);
         } else if (controller instanceof PresidentDashboardController presidentDashboardController) {
+            presidentDashboardController.setMainController(this);
             presidentDashboardController.setUserContext(currentUsername, currentRole);
         } else if (controller instanceof ProjectSelectionController projectSelectionController) {
             projectSelectionController.setMainController(this);
@@ -184,6 +185,51 @@ public class MainController {
             contentContainer.getChildren().clear();
             contentContainer.getChildren().add(loader.load());
             BudgetPlanController controller = loader.getController();
+            controller.setUserContext(currentUsername, currentRole);
+            controller.setOnCancel(this::loadDashboardView);
+        } catch (IOException e) {
+            e.printStackTrace();
+        }
+    }
+
+    public void loadFinancialReportView() {
+        try {
+            FXMLLoader loader = new FXMLLoader(getClass().getResource(
+                    "/ch/zhaw/zh/budget/pm3fs26it24ta_winteam5/financial-report-view.fxml"));
+            if (controllerFactory != null) loader.setControllerFactory(controllerFactory);
+            contentContainer.getChildren().clear();
+            contentContainer.getChildren().add(loader.load());
+            FinancialReportController controller = loader.getController();
+            controller.setOnCancel(this::loadDashboardView);
+        } catch (IOException e) {
+            e.printStackTrace();
+        }
+    }
+
+    public void loadStandingOrderView() {
+        try {
+            FXMLLoader loader = new FXMLLoader(getClass().getResource(
+                    "/ch/zhaw/zh/budget/pm3fs26it24ta_winteam5/standing-order-view.fxml"));
+            if (controllerFactory != null) loader.setControllerFactory(controllerFactory);
+            contentContainer.getChildren().clear();
+            contentContainer.getChildren().add(loader.load());
+            StandingOrderController controller = loader.getController();
+            controller.setUserContext(currentUsername);
+            controller.setOnCancel(this::loadDashboardView);
+        } catch (IOException e) {
+            e.printStackTrace();
+        }
+    }
+
+    @FXML
+    public void loadAuditReviewView() {
+        try {
+            FXMLLoader loader = new FXMLLoader(getClass().getResource(
+                    "/ch/zhaw/zh/budget/pm3fs26it24ta_winteam5/audit-review-view.fxml"));
+            if (controllerFactory != null) loader.setControllerFactory(controllerFactory);
+            contentContainer.getChildren().clear();
+            contentContainer.getChildren().add(loader.load());
+            AuditReviewController controller = loader.getController();
             controller.setUserContext(currentUsername, currentRole);
             controller.setOnCancel(this::loadDashboardView);
         } catch (IOException e) {

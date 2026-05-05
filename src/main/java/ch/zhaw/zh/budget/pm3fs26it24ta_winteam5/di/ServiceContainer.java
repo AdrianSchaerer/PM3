@@ -2,11 +2,13 @@ package ch.zhaw.zh.budget.pm3fs26it24ta_winteam5.di;
 
 import ch.zhaw.zh.budget.pm3fs26it24ta_winteam5.repository.BudgetPlanRepository;
 import ch.zhaw.zh.budget.pm3fs26it24ta_winteam5.repository.CategoryRepository;
+import ch.zhaw.zh.budget.pm3fs26it24ta_winteam5.repository.StandingOrderRepository;
 import ch.zhaw.zh.budget.pm3fs26it24ta_winteam5.repository.TransactionRepository;
 import ch.zhaw.zh.budget.pm3fs26it24ta_winteam5.repository.UserRepository;
 import ch.zhaw.zh.budget.pm3fs26it24ta_winteam5.service.AuthService;
 import ch.zhaw.zh.budget.pm3fs26it24ta_winteam5.service.BudgetPlanService;
 import ch.zhaw.zh.budget.pm3fs26it24ta_winteam5.service.CategoryService;
+import ch.zhaw.zh.budget.pm3fs26it24ta_winteam5.service.StandingOrderService;
 import ch.zhaw.zh.budget.pm3fs26it24ta_winteam5.service.TransactionService;
 import ch.zhaw.zh.budget.pm3fs26it24ta_winteam5.service.UserService;
 
@@ -28,12 +30,14 @@ public class ServiceContainer {
     private final CategoryRepository categoryRepository;
     private final BudgetPlanRepository budgetPlanRepository;
     private final UserRepository userRepository;
+    private final StandingOrderRepository standingOrderRepository;
 
     // Service instances
     private final TransactionService transactionService;
     private final CategoryService categoryService;
     private final BudgetPlanService budgetPlanService;
     private final UserService userService;
+    private final StandingOrderService standingOrderService;
 
     /** Service handling minimal login authentication. */
     private final AuthService authService;
@@ -46,6 +50,7 @@ public class ServiceContainer {
         this.categoryRepository = new CategoryRepository();
         this.budgetPlanRepository = new BudgetPlanRepository();
         this.userRepository = new UserRepository();
+        this.standingOrderRepository = new StandingOrderRepository();
 
         // Initialize default users if user.csv doesn't exist
         this.userRepository.initializeDefaultUsers();
@@ -55,6 +60,7 @@ public class ServiceContainer {
         this.budgetPlanService = new BudgetPlanService(budgetPlanRepository);
         this.userService = new UserService(userRepository);
         this.authService = new AuthService(userRepository);
+        this.standingOrderService = new StandingOrderService(standingOrderRepository, transactionRepository);
     }
     
     /**
@@ -113,5 +119,14 @@ public class ServiceContainer {
      */
     public UserService getUserService() {
         return userService;
+    }
+
+    /**
+     * Gets the standing order service instance.
+     *
+     * @return singleton instance of StandingOrderService
+     */
+    public StandingOrderService getStandingOrderService() {
+        return standingOrderService;
     }
 }
