@@ -2,3 +2,7 @@ id,name,active
 0275e5ae-baaa-4a4d-ad21-f01189e4f5dd,Essen,true
 f47cb754-380c-4fbc-bb2b-93faf3f98acf,Trinken,true
 8cbabdd9-1fc2-4f2c-a86c-e2014ffeb5b4,Bar,true
+f2c3b7d2-4f84-4d1d-9a8f-3c6e52a4a101,Marketing,true
+f2c3b7d2-4f84-4d1d-9a8f-3c6e52a4a102,Verpflegung,true
+f2c3b7d2-4f84-4d1d-9a8f-3c6e52a4a103,Infrastruktur,true
+f2c3b7d2-4f84-4d1d-9a8f-3c6e52a4a104,Kultur,true
