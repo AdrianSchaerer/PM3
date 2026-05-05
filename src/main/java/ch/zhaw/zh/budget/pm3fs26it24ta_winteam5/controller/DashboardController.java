@@ -131,7 +131,9 @@ public class DashboardController implements Initializable {
 
     @FXML
     private void onFinanceReport() {
-        showInfoMessage("Finanzbericht", "Die Ansicht 'Finanzbericht' wird in einem nächsten Schritt ergänzt.");
+        if (mainController != null) {
+            mainController.loadFinancialReportView();
+        }
     }
 
     @FXML

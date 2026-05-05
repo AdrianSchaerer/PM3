@@ -192,6 +192,20 @@ public class MainController {
         }
     }
 
+    public void loadFinancialReportView() {
+        try {
+            FXMLLoader loader = new FXMLLoader(getClass().getResource(
+                    "/ch/zhaw/zh/budget/pm3fs26it24ta_winteam5/financial-report-view.fxml"));
+            if (controllerFactory != null) loader.setControllerFactory(controllerFactory);
+            contentContainer.getChildren().clear();
+            contentContainer.getChildren().add(loader.load());
+            FinancialReportController controller = loader.getController();
+            controller.setOnCancel(this::loadDashboardView);
+        } catch (IOException e) {
+            e.printStackTrace();
+        }
+    }
+
     public void loadStandingOrderView() {
         try {
             FXMLLoader loader = new FXMLLoader(getClass().getResource(
