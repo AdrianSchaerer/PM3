@@ -1,0 +1,122 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.geometry.Insets?>
+<?import javafx.scene.control.*?>
+<?import javafx.scene.layout.*?>
+
+<!--
+    UC-03: Einnahme erfassen
+    Controller: IncomeController
+    Architecture: View (FXML) → Controller → Service → CSV
+-->
+<VBox xmlns:fx="http://javafx.com/fxml/1"
+      fx:controller="ch.zhaw.zh.budget.pm3fs26it24ta_winteam5.controller.IncomeController"
+      spacing="14"
+      prefWidth="740"
+      prefHeight="680">
+
+    <padding>
+        <Insets top="24" right="24" bottom="24" left="24"/>
+    </padding>
+
+    <!-- ===== Titel ===== -->
+    <Label text="Einnahme erfassen"
+           style="-fx-font-size: 22px; -fx-font-weight: bold; -fx-text-fill: #2c3e50;"/>
+
+    <Label text="Pflichtfelder sind mit * markiert."
+           style="-fx-font-size: 12px; -fx-text-fill: #7f8c8d;"/>
+
+    <Separator/>
+
+    <!-- ===== Formular ===== -->
+    <GridPane hgap="12" vgap="12">
+        <columnConstraints>
+            <ColumnConstraints minWidth="160" prefWidth="160"/>
+            <ColumnConstraints hgrow="ALWAYS" prefWidth="350"/>
+        </columnConstraints>
+
+        <!-- Projekt/Event -->
+        <Label text="Projekt/Event"
+               style="-fx-font-weight: bold;"
+               GridPane.columnIndex="0" GridPane.rowIndex="0" />
+        <Label text="– kein Projekt –"
+               fx:id="projectLabel" maxWidth="Infinity" prefHeight="32.0" prefWidth="87.0"
+               style="-fx-font-weight: bold;
+               -fx-text-fill: #2980b9;"
+               GridPane.rowIndex="0" GridPane.columnIndex="1"/>
+
+        <!-- Betrag -->
+        <Label text="Betrag (CHF) *"
+               style="-fx-font-weight: bold;"
+               GridPane.rowIndex="1" GridPane.columnIndex="0"/>
+        <TextField fx:id="amountField"
+                   promptText="z.B. 100.00"
+                   GridPane.rowIndex="1" GridPane.columnIndex="1"/>
+
+        <!-- Datum -->
+        <Label text="Datum *"
+               style="-fx-font-weight: bold;"
+               GridPane.rowIndex="2" GridPane.columnIndex="0"/>
+        <DatePicker fx:id="datePicker"
+                    maxWidth="Infinity"
+                    GridPane.rowIndex="2" GridPane.columnIndex="1"/>
+
+        <!-- Kategorie -->
+        <Label text="Kategorie *"
+               style="-fx-font-weight: bold;"
+               GridPane.rowIndex="3" GridPane.columnIndex="0"/>
+        <ComboBox fx:id="categoryCombo"
+                  maxWidth="Infinity"
+                  GridPane.rowIndex="3" GridPane.columnIndex="1"/>
+
+        <!-- Quelle / Beschreibung -->
+        <Label text="Quelle / Beschreibung"
+               GridPane.rowIndex="4" GridPane.columnIndex="0"/>
+        <TextField fx:id="sourceField"
+                   promptText="z.B. Spendenaufruf Jahresversammlung"
+                   GridPane.rowIndex="4" GridPane.columnIndex="1"/>
+
+    </GridPane>
+
+    <!-- ===== Statusmeldung (Fehler / Erfolg) ===== -->
+    <Label fx:id="statusLabel" wrapText="true" minHeight="20"/>
+
+    <!-- ===== Buttons ===== -->
+    <HBox spacing="10">
+        <Button text="Speichern"
+                onAction="#onSaveClicked"
+                defaultButton="true"
+                style="-fx-background-color: #27ae60; -fx-text-fill: white;
+                       -fx-font-weight: bold; -fx-padding: 8 24; -fx-cursor: hand;"/>
+        <Button text="Abbrechen"
+                onAction="#onCancelClicked"
+                cancelButton="true"
+                style="-fx-padding: 8 24; -fx-cursor: hand;"/>
+    </HBox>
+
+    <Separator/>
+
+    <!-- ===== Übersicht bisheriger Einnahmen ===== -->
+    <VBox styleClass="card" VBox.vgrow="ALWAYS" spacing="10">
+        <padding>
+            <Insets top="16" right="20" bottom="16" left="20"/>
+        </padding>
+        <Label text="Bisherige Einnahmen" styleClass="card-title"/>
+        <TableView fx:id="transactionTable" VBox.vgrow="ALWAYS">
+            <columnResizePolicy>
+                <TableView fx:constant="CONSTRAINED_RESIZE_POLICY"/>
+            </columnResizePolicy>
+            <columns>
+                <TableColumn fx:id="amountColumn"      text="Betrag (CHF)"          minWidth="120" styleClass="amount-column"/>
+                <TableColumn fx:id="dateColumn"         text="Datum"                  minWidth="100"/>
+                <TableColumn fx:id="categoryColumn"     text="Kategorie"              minWidth="130"/>
+                <TableColumn fx:id="projectColumn"      text="Projekt / Event"        minWidth="150"/>
+                <TableColumn fx:id="descriptionColumn"  text="Quelle / Beschreibung"  minWidth="200"/>
+            </columns>
+            <placeholder>
+                <Label text="Noch keine Einnahmen erfasst. Füllen Sie das Formular aus und klicken Sie auf «Speichern»."/>
+            </placeholder>
+        </TableView>
+    </VBox>
+
+</VBox>

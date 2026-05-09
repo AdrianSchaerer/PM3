@@ -267,7 +267,7 @@ public class RegistrationController implements Initializable {
     private void navigateToLogin() {
         try {
             FXMLLoader loader = new FXMLLoader(
-                    BudgetApplication.class.getResource("login-view.fxml"));
+                    BudgetApplication.class.getResource("views/auth/login-view.fxml"));
             loader.setControllerFactory(controllerFactory);
             Parent root = loader.load();
 

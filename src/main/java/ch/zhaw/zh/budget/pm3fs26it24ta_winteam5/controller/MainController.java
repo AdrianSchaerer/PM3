@@ -57,12 +57,12 @@ public class MainController {
                     if (selectedPlan == null) {
                         loadProjectSelectionView();
                     } else {
-                        loadDashboardView("/ch/zhaw/zh/budget/pm3fs26it24ta_winteam5/mitglied-dashboard-view.fxml");
+                        loadDashboardView("/ch/zhaw/zh/budget/pm3fs26it24ta_winteam5/views/dashboard/mitglied-dashboard-view.fxml");
                     }
                 }
-                case KASSIERER -> loadDashboardView("/ch/zhaw/zh/budget/pm3fs26it24ta_winteam5/kassierer-dashboard-view.fxml");
-                case ADMIN -> loadDashboardView("/ch/zhaw/zh/budget/pm3fs26it24ta_winteam5/admin-dashboard-view.fxml");
-                case PRAESIDENT -> loadDashboardView("/ch/zhaw/zh/budget/pm3fs26it24ta_winteam5/praesident-dashboard-view.fxml");
+                case KASSIERER -> loadDashboardView("/ch/zhaw/zh/budget/pm3fs26it24ta_winteam5/views/dashboard/kassierer-dashboard-view.fxml");
+                case ADMIN -> loadDashboardView("/ch/zhaw/zh/budget/pm3fs26it24ta_winteam5/views/dashboard/admin-dashboard-view.fxml");
+                case PRAESIDENT -> loadDashboardView("/ch/zhaw/zh/budget/pm3fs26it24ta_winteam5/views/dashboard/praesident-dashboard-view.fxml");
             }
         } catch (IOException e) {
             e.printStackTrace();
@@ -70,7 +70,7 @@ public class MainController {
     }
 
     private void loadProjectSelectionView() throws IOException {
-        FXMLLoader loader = new FXMLLoader(getClass().getResource("/ch/zhaw/zh/budget/pm3fs26it24ta_winteam5/project-selection-view.fxml"));
+        FXMLLoader loader = new FXMLLoader(getClass().getResource("/ch/zhaw/zh/budget/pm3fs26it24ta_winteam5/views/auth/project-selection-view.fxml"));
         if (controllerFactory != null) {
             loader.setControllerFactory(controllerFactory);
         }
@@ -84,7 +84,7 @@ public class MainController {
 
     public void loadMemberDashboardViewAfterSelection() {
         try {
-            loadDashboardView("/ch/zhaw/zh/budget/pm3fs26it24ta_winteam5/mitglied-dashboard-view.fxml");
+            loadDashboardView("/ch/zhaw/zh/budget/pm3fs26it24ta_winteam5/views/dashboard/mitglied-dashboard-view.fxml");
         } catch (IOException e) {
             e.printStackTrace();
         }
@@ -124,7 +124,7 @@ public class MainController {
     public void loadExpenseView(String planId) {
         try {
             FXMLLoader loader = new FXMLLoader(getClass().getResource(
-                    "/ch/zhaw/zh/budget/pm3fs26it24ta_winteam5/expense-view.fxml"));
+                    "/ch/zhaw/zh/budget/pm3fs26it24ta_winteam5/views/transactions/expense-view.fxml"));
             if (controllerFactory != null) loader.setControllerFactory(controllerFactory);
             contentContainer.getChildren().clear();
             contentContainer.getChildren().add(loader.load());
@@ -146,7 +146,7 @@ public class MainController {
     public void loadIncomeView(String planId) {
         try {
             FXMLLoader loader = new FXMLLoader(getClass().getResource(
-                    "/ch/zhaw/zh/budget/pm3fs26it24ta_winteam5/income-view.fxml"));
+                    "/ch/zhaw/zh/budget/pm3fs26it24ta_winteam5/views/transactions/income-view.fxml"));
             if (controllerFactory != null) loader.setControllerFactory(controllerFactory);
             contentContainer.getChildren().clear();
             contentContainer.getChildren().add(loader.load());
@@ -164,7 +164,7 @@ public class MainController {
     public void loadCategoryView() {
         try {
             FXMLLoader loader = new FXMLLoader(getClass().getResource(
-                    "/ch/zhaw/zh/budget/pm3fs26it24ta_winteam5/category-view.fxml"));
+                    "/ch/zhaw/zh/budget/pm3fs26it24ta_winteam5/views/management/category-view.fxml"));
             if (controllerFactory != null) loader.setControllerFactory(controllerFactory);
             contentContainer.getChildren().clear();
             contentContainer.getChildren().add(loader.load());
@@ -180,7 +180,7 @@ public class MainController {
     public void loadBudgetPlanView() {
         try {
             FXMLLoader loader = new FXMLLoader(getClass().getResource(
-                    "/ch/zhaw/zh/budget/pm3fs26it24ta_winteam5/budget-plan-view.fxml"));
+                    "/ch/zhaw/zh/budget/pm3fs26it24ta_winteam5/views/budget/budget-plan-view.fxml"));
             if (controllerFactory != null) loader.setControllerFactory(controllerFactory);
             contentContainer.getChildren().clear();
             contentContainer.getChildren().add(loader.load());
@@ -195,7 +195,7 @@ public class MainController {
     public void loadFinancialReportView() {
         try {
             FXMLLoader loader = new FXMLLoader(getClass().getResource(
-                    "/ch/zhaw/zh/budget/pm3fs26it24ta_winteam5/financial-report-view.fxml"));
+                    "/ch/zhaw/zh/budget/pm3fs26it24ta_winteam5/views/transactions/financial-report-view.fxml"));
             if (controllerFactory != null) loader.setControllerFactory(controllerFactory);
             contentContainer.getChildren().clear();
             contentContainer.getChildren().add(loader.load());
@@ -209,7 +209,7 @@ public class MainController {
     public void loadStandingOrderView() {
         try {
             FXMLLoader loader = new FXMLLoader(getClass().getResource(
-                    "/ch/zhaw/zh/budget/pm3fs26it24ta_winteam5/standing-order-view.fxml"));
+                    "/ch/zhaw/zh/budget/pm3fs26it24ta_winteam5/views/management/standing-order-view.fxml"));
             if (controllerFactory != null) loader.setControllerFactory(controllerFactory);
             contentContainer.getChildren().clear();
             contentContainer.getChildren().add(loader.load());
@@ -225,7 +225,7 @@ public class MainController {
     public void loadAuditReviewView() {
         try {
             FXMLLoader loader = new FXMLLoader(getClass().getResource(
-                    "/ch/zhaw/zh/budget/pm3fs26it24ta_winteam5/audit-review-view.fxml"));
+                    "/ch/zhaw/zh/budget/pm3fs26it24ta_winteam5/views/transactions/audit-review-view.fxml"));
             if (controllerFactory != null) loader.setControllerFactory(controllerFactory);
             contentContainer.getChildren().clear();
             contentContainer.getChildren().add(loader.load());
@@ -240,7 +240,7 @@ public class MainController {
     @FXML
     public void loadBudgetPlanOverviewView() {
         try {
-            loadDashboardView("/ch/zhaw/zh/budget/pm3fs26it24ta_winteam5/praesident-dashboard-view.fxml");
+            loadDashboardView("/ch/zhaw/zh/budget/pm3fs26it24ta_winteam5/views/dashboard/praesident-dashboard-view.fxml");
         } catch (IOException e) {
             e.printStackTrace();
         }
@@ -278,7 +278,7 @@ public class MainController {
     @FXML
     private void onLogoutClicked() {
         try {
-            FXMLLoader loader = new FXMLLoader(BudgetApplication.class.getResource("login-view.fxml"));
+            FXMLLoader loader = new FXMLLoader(BudgetApplication.class.getResource("views/auth/login-view.fxml"));
             if (controllerFactory != null) {
                 loader.setControllerFactory(controllerFactory);
             }
@@ -328,7 +328,7 @@ public class MainController {
     public void openBudgetDialog() {
         try {
             FXMLLoader loader = new FXMLLoader(getClass().getResource(
-                    "/ch/zhaw/zh/budget/pm3fs26it24ta_winteam5/budget-dialog-view.fxml"));
+                    "/ch/zhaw/zh/budget/pm3fs26it24ta_winteam5/views/budget/budget-dialog-view.fxml"));
             if (controllerFactory != null) {
                 loader.setControllerFactory(controllerFactory);
             }

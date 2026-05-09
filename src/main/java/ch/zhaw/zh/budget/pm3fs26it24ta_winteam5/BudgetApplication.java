@@ -32,7 +32,7 @@ public class BudgetApplication extends Application {
 
         // Configure FXML loader with controller factory.
         FXMLLoader fxmlLoader = new FXMLLoader(
-                BudgetApplication.class.getResource("login-view.fxml"));
+            BudgetApplication.class.getResource("views/auth/login-view.fxml"));
         fxmlLoader.setControllerFactory(new ControllerFactory(serviceContainer));
 
         Parent root = fxmlLoader.load();

@@ -96,7 +96,7 @@ public class LoginController {
      */
     private void openMainView(AuthenticatedUser user) {
         try {
-            FXMLLoader loader = new FXMLLoader(BudgetApplication.class.getResource("main-view.fxml"));
+            FXMLLoader loader = new FXMLLoader(BudgetApplication.class.getResource("views/shell/main-view.fxml"));
             loader.setControllerFactory(controllerFactory);
             Parent root = loader.load();
 
@@ -137,7 +137,7 @@ public class LoginController {
     private void onNavigateToRegistration() {
         try {
             FXMLLoader loader = new FXMLLoader(
-                    BudgetApplication.class.getResource("registration-view.fxml"));
+                    BudgetApplication.class.getResource("views/auth/registration-view.fxml"));
             loader.setControllerFactory(controllerFactory);
             Parent root = loader.load();
 
