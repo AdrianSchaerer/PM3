@@ -25,29 +25,48 @@ import org.apache.pdfbox.pdmodel.font.PDType1Font;
  *
  * <p>Sections: header banner, KPIs, visual charts (pie + budget bar),
  * category table, transaction listing, footer.</p>
+ *
+ * @author Team 5
+ * @version 1.0
+ * @since 04.05.2026
  */
 public class FinancialReportPdfExporter {
 
+    /** Page margin in points applied to all four sides. */
     private static final float MARGIN    = 50f;
+    /** Full A4 page width in points. */
     private static final float PAGE_W    = PDRectangle.A4.getWidth();
+    /** Full A4 page height in points. */
     private static final float PAGE_H    = PDRectangle.A4.getHeight();
+    /** Usable content width (page width minus both margins). */
     private static final float CONTENT_W = PAGE_W - 2 * MARGIN;
 
+    /** Date formatter for transaction dates in the transaction table. */
     private static final DateTimeFormatter DATE_FMT = DateTimeFormatter.ofPattern("d.M.yyyy");
+    /** Date formatter for the report generation date in the header and footer. */
     private static final DateTimeFormatter NOW_FMT  = DateTimeFormatter.ofPattern("dd.MM.yyyy");
 
-    // Named colors (R,G,B in 0..1)
+    // Named colours (R, G, B in 0..1)
+    /** Accent blue used for header, KPI cards, and section underlines. */
     private static final float[] BLUE   = {0.231f, 0.510f, 0.965f};
+    /** Light grey used for table row shading and bar chart tracks. */
     private static final float[] GRAY   = {0.898f, 0.910f, 0.922f};
+    /** Green used for income and positive balance values. */
     private static final float[] GREEN  = {0.086f, 0.639f, 0.290f};
+    /** Red used for expense and negative balance values. */
     private static final float[] RED    = {0.863f, 0.149f, 0.149f};
+    /** Near-black used for body text. */
     private static final float[] DARK   = {0.067f, 0.094f, 0.153f};
+    /** Pure white used for text on coloured backgrounds. */
     private static final float[] WHITE  = {1f, 1f, 1f};
+    /** Off-white background used for KPI cards. */
     private static final float[] LIGHT  = {0.976f, 0.980f, 0.984f};
+    /** Muted grey used for secondary labels. */
     private static final float[] MUTED  = {0.42f,  0.45f,  0.50f};
+    /** Purple accent used for the approved-budget KPI card. */
     private static final float[] PURPLE = {0.545f, 0.361f, 0.965f};
 
-    // Colour wheel for pie slices
+    /** Colour wheel cycled when filling pie chart slices. */
     private static final float[][] PIE_COLORS = {
         {0.231f, 0.510f, 0.965f},  // blue
         {0.961f, 0.620f, 0.044f},  // orange
@@ -59,12 +78,25 @@ public class FinancialReportPdfExporter {
         {0.400f, 0.700f, 0.200f},  // lime
     };
 
+    /** The PDFBox document being built. */
     private PDDocument         doc;
+    /** The active content stream for the current page. */
     private PDPageContentStream cs;
+    /** Current vertical drawing position in points (decreases as content is added). */
     private float              y;
 
+    /** Private constructor — use {@link #export} to create and run an instance. */
     private FinancialReportPdfExporter() {}
 
+    /**
+     * Entry point: creates a new exporter instance and writes the PDF to the given file.
+     *
+     * @param file           target file to write the PDF to
+     * @param selectedPlan   display label of the selected plan (shown in header and file name)
+     * @param transactions   non-cancelled transactions to include in the report
+     * @param approvedBudget total approved budget for the selected scope
+     * @throws IOException if the PDF cannot be created or written
+     */
     public static void export(File file, String selectedPlan,
                               List<Transaction> transactions, BigDecimal approvedBudget)
             throws IOException {
@@ -76,6 +108,15 @@ public class FinancialReportPdfExporter {
     // Top-level orchestration
     // -------------------------------------------------------------------------
 
+    /**
+     * Builds all report sections in sequence and saves the document.
+     *
+     * @param file           target file
+     * @param selectedPlan   display label of the selected plan
+     * @param transactions   transactions to include
+     * @param approvedBudget total approved budget
+     * @throws IOException if any PDF operation fails
+     */
     private void generate(File file, String selectedPlan,
                           List<Transaction> transactions, BigDecimal approvedBudget)
             throws IOException {
@@ -98,6 +139,7 @@ public class FinancialReportPdfExporter {
     // Page management
     // -------------------------------------------------------------------------
 
+    /** Closes the current content stream, adds a new A4 page, and resets {@link #y}. */
     private void newPage() throws IOException {
         if (cs != null) closeStream();
         PDPage page = new PDPage(PDRectangle.A4);
@@ -106,10 +148,17 @@ public class FinancialReportPdfExporter {
         y = PAGE_H - MARGIN;
     }
 
+    /** Closes the current page content stream if one is open. */
     private void closeStream() throws IOException {
         if (cs != null) { cs.close(); cs = null; }
     }
 
+    /**
+     * Starts a new page if the remaining vertical space is insufficient.
+     *
+     * @param needed minimum vertical space required in points
+     * @throws IOException if starting a new page fails
+     */
     private void ensureSpace(float needed) throws IOException {
         if (y - needed < MARGIN + 30) newPage();
     }
@@ -118,6 +167,12 @@ public class FinancialReportPdfExporter {
     // Sections
     // -------------------------------------------------------------------------
 
+    /**
+     * Draws the blue banner header with the report title, creation date, and plan label.
+     *
+     * @param selectedPlan display label of the selected plan shown in the banner
+     * @throws IOException if any drawing operation fails
+     */
     private void drawPageHeader(String selectedPlan) throws IOException {
         fillRect(MARGIN, y - 60, CONTENT_W, 60, BLUE);
         setFill(WHITE);
@@ -130,6 +185,13 @@ public class FinancialReportPdfExporter {
         y -= 72;
     }
 
+    /**
+     * Draws the KPI summary row with income, expense, balance, transaction count, and budget cards.
+     *
+     * @param transactions   transactions to aggregate for the KPI values
+     * @param approvedBudget total approved budget for the current scope
+     * @throws IOException if any drawing operation fails
+     */
     private void drawKpiSection(List<Transaction> transactions, BigDecimal approvedBudget)
             throws IOException {
         BigDecimal income  = sum(transactions, TransactionType.INCOME);
@@ -154,7 +216,14 @@ public class FinancialReportPdfExporter {
         y -= cardH + 14;
     }
 
-    /** Two-column visual section: pie chart left, budget bar right. */
+    /**
+     * Draws a two-column visual section: a category pie chart on the left and a
+     * budget-utilisation bar chart on the right.
+     *
+     * @param transactions   transactions to use for chart data
+     * @param approvedBudget total approved budget for the bar chart reference
+     * @throws IOException if any drawing operation fails
+     */
     private void drawChartsSection(List<Transaction> transactions, BigDecimal approvedBudget)
             throws IOException {
         Map<String, BigDecimal> byCategory = expenseByCategory(transactions);
@@ -173,6 +242,12 @@ public class FinancialReportPdfExporter {
         y = startY - sectionH;
     }
 
+    /**
+     * Draws a sortable table of expense totals grouped by category with percentage shares.
+     *
+     * @param transactions transactions whose expenses are grouped and totalled
+     * @throws IOException if any drawing operation fails
+     */
     private void drawCategorySection(List<Transaction> transactions) throws IOException {
         Map<String, BigDecimal> byCategory = expenseByCategory(transactions);
         BigDecimal total = byCategory.values().stream().reduce(BigDecimal.ZERO, BigDecimal::add);
@@ -195,6 +270,12 @@ public class FinancialReportPdfExporter {
         y -= 6;
     }
 
+    /**
+     * Draws the most recent transactions table (up to 20 rows) sorted by date descending.
+     *
+     * @param transactions transactions to list (already filtered, sorted here)
+     * @throws IOException if any drawing operation fails
+     */
     private void drawTransactionSection(List<Transaction> transactions) throws IOException {
         List<Transaction> sorted = transactions.stream()
                 .filter(t -> t.getDate() != null)
@@ -225,6 +306,7 @@ public class FinancialReportPdfExporter {
         y -= 6;
     }
 
+    /** Draws a thin separator line and the report footer with app name and date. */
     private void drawFooter() throws IOException {
         setFill(GRAY);
         cs.addRect(MARGIN, MARGIN - 4, CONTENT_W, 1);
@@ -238,7 +320,15 @@ public class FinancialReportPdfExporter {
     // Chart columns
     // -------------------------------------------------------------------------
 
-    /** Draws a pie chart with legend in the given column area. */
+    /**
+     * Draws a donut pie chart with a colour-coded legend in the given column area.
+     *
+     * @param x          left edge of the column in points
+     * @param startY     top y coordinate of the column
+     * @param colW       width of the column in points
+     * @param byCategory expense amounts keyed by category name
+     * @throws IOException if any drawing operation fails
+     */
     private void drawPieColumn(float x, float startY, float colW,
                                Map<String, BigDecimal> byCategory) throws IOException {
         columnLabel("Ausgaben nach Kategorie", x, startY);
@@ -406,7 +496,15 @@ public class FinancialReportPdfExporter {
             x4, y4);
     }
 
-    /** Fills a circle (used for the donut hole). */
+    /**
+     * Fills a circle using four cubic Bézier segments (used to punch the donut hole).
+     *
+     * @param cx    centre x coordinate
+     * @param cy    centre y coordinate
+     * @param r     radius in points
+     * @param color RGB fill colour
+     * @throws IOException if any drawing operation fails
+     */
     private void fillCircle(float cx, float cy, float r, float[] color) throws IOException {
         cs.setNonStrokingColor(color[0], color[1], color[2]);
         float k = (4f / 3f) * (float) Math.tan(Math.PI / 8f); // quarter-circle k
@@ -469,6 +567,12 @@ public class FinancialReportPdfExporter {
     // Layout helpers
     // -------------------------------------------------------------------------
 
+    /**
+     * Draws a bold section title with a thin blue underline and advances {@link #y}.
+     *
+     * @param title section heading text
+     * @throws IOException if any drawing operation fails
+     */
     private void sectionTitle(String title) throws IOException {
         ensureSpace(22);
         setFill(DARK);
@@ -480,11 +584,31 @@ public class FinancialReportPdfExporter {
         y -= 8;
     }
 
+    /**
+     * Draws a muted sub-heading label above a chart column.
+     *
+     * @param title  label text
+     * @param x      left edge in points
+     * @param startY top y coordinate of the column
+     * @throws IOException if any drawing operation fails
+     */
     private void columnLabel(String title, float x, float startY) throws IOException {
         setFill(MUTED);
         drawText(title, PDType1Font.HELVETICA_BOLD, 9f, x, startY - 2f);
     }
 
+    /**
+     * Draws a KPI card with a coloured left border, a muted label, and a bold value.
+     *
+     * @param x      left edge of the card in points
+     * @param y      top y coordinate of the card
+     * @param w      card width in points
+     * @param h      card height in points
+     * @param label  muted label text displayed above the value
+     * @param value  bold primary value displayed inside the card
+     * @param accent RGB colour applied as a narrow left-border strip
+     * @throws IOException if any drawing operation fails
+     */
     private void kpiCard(float x, float y, float w, float h,
                           String label, String value, float[] accent) throws IOException {
         fillRect(x, y - h, w, h, LIGHT);
@@ -495,6 +619,13 @@ public class FinancialReportPdfExporter {
         drawText(value, PDType1Font.HELVETICA_BOLD, 13, x + 8, y - 34);
     }
 
+    /**
+     * Draws a dark-background header row for a data table.
+     *
+     * @param headers    column header labels in left-to-right order
+     * @param colWidths  width of each column in points (must match {@code headers.length})
+     * @throws IOException if any drawing operation fails
+     */
     private void tableHeader(String[] headers, float[] colWidths) throws IOException {
         float rowH = 18;
         fillRect(MARGIN, y - rowH, CONTENT_W, rowH, new float[]{0.243f, 0.318f, 0.431f});
@@ -507,6 +638,15 @@ public class FinancialReportPdfExporter {
         y -= rowH;
     }
 
+    /**
+     * Draws a single data row, optionally with a grey shade and per-column right-alignment.
+     *
+     * @param cells       cell text values in column order
+     * @param colWidths   width of each column in points
+     * @param shaded      {@code true} to draw a light grey background behind the row
+     * @param rightAlign  per-column flag; {@code true} right-aligns the cell text
+     * @throws IOException if any drawing operation fails
+     */
     private void tableRow(String[] cells, float[] colWidths,
                            boolean shaded, boolean[] rightAlign) throws IOException {
         float rowH = 16;
@@ -530,6 +670,16 @@ public class FinancialReportPdfExporter {
     // Low-level drawing
     // -------------------------------------------------------------------------
 
+    /**
+     * Fills an axis-aligned rectangle with a solid colour.
+     *
+     * @param x       left edge in points
+     * @param yBottom bottom edge in points (PDF coordinate origin is bottom-left)
+     * @param w       width in points
+     * @param h       height in points
+     * @param rgb     RGB fill colour
+     * @throws IOException if the drawing operation fails
+     */
     private void fillRect(float x, float yBottom, float w, float h, float[] rgb)
             throws IOException {
         cs.setNonStrokingColor(rgb[0], rgb[1], rgb[2]);
@@ -537,10 +687,26 @@ public class FinancialReportPdfExporter {
         cs.fill();
     }
 
+    /**
+     * Sets the non-stroking (fill) colour on the current content stream.
+     *
+     * @param rgb RGB colour components in the range 0..1
+     * @throws IOException if the colour operation fails
+     */
     private void setFill(float[] rgb) throws IOException {
         cs.setNonStrokingColor(rgb[0], rgb[1], rgb[2]);
     }
 
+    /**
+     * Renders a single line of sanitised text at the given position.
+     *
+     * @param text  text to render
+     * @param font  PDF Type-1 font to use
+     * @param size  font size in points
+     * @param x     left edge of the text baseline in points
+     * @param yPos  baseline y position in points
+     * @throws IOException if the text operation fails
+     */
     private void drawText(String text, PDType1Font font, float size, float x, float yPos)
             throws IOException {
         cs.beginText();
@@ -550,6 +716,15 @@ public class FinancialReportPdfExporter {
         cs.endText();
     }
 
+    /**
+     * Computes the rendered width of a string in the given font and size.
+     *
+     * @param text string to measure
+     * @param font PDF Type-1 font
+     * @param size font size in points
+     * @return rendered width in points
+     * @throws IOException if the font width lookup fails
+     */
     private float textWidth(String text, PDType1Font font, float size) throws IOException {
         return font.getStringWidth(sanitize(text)) / 1000f * size;
     }
@@ -558,6 +733,12 @@ public class FinancialReportPdfExporter {
     // Utility
     // -------------------------------------------------------------------------
 
+    /**
+     * Groups expense transactions by category and sums their amounts.
+     *
+     * @param transactions transactions to process
+     * @return map from category name to total expense amount, using {@code "Sonstige"} for blank categories
+     */
     private Map<String, BigDecimal> expenseByCategory(List<Transaction> transactions) {
         return transactions.stream()
                 .filter(t -> t.getType() == TransactionType.EXPENSE)
@@ -567,6 +748,13 @@ public class FinancialReportPdfExporter {
                         Collectors.reducing(BigDecimal.ZERO, Transaction::getAmount, BigDecimal::add)));
     }
 
+    /**
+     * Sums the amounts of all transactions matching the given type.
+     *
+     * @param transactions list of transactions to aggregate
+     * @param type         transaction type to filter by
+     * @return sum of matching amounts, or {@link BigDecimal#ZERO} if none
+     */
     private BigDecimal sum(List<Transaction> transactions, TransactionType type) {
         return transactions.stream()
                 .filter(t -> t.getType() == type)
@@ -574,15 +762,34 @@ public class FinancialReportPdfExporter {
                 .reduce(BigDecimal.ZERO, BigDecimal::add);
     }
 
+    /**
+     * Formats a {@link BigDecimal} as a plain decimal string with two decimal places.
+     *
+     * @param amount value to format
+     * @return formatted string, e.g. {@code "1500.00"}
+     */
     private String fmt(BigDecimal amount) {
         return amount.setScale(2, RoundingMode.HALF_UP).toPlainString();
     }
 
+    /**
+     * Truncates a string to a maximum length, appending {@code "..."} if cut.
+     *
+     * @param s   string to truncate; {@code null} returns an empty string
+     * @param max maximum number of characters before truncation
+     * @return original string or truncated version ending with {@code "..."}
+     */
     private String truncate(String s, int max) {
         if (s == null) return "";
         return s.length() <= max ? s : s.substring(0, max - 1) + "...";
     }
 
+    /**
+     * Replaces characters unsupported by the PDF Type-1 font with ASCII equivalents.
+     *
+     * @param text input string to sanitise; {@code null} returns an empty string
+     * @return sanitised string safe for PDF rendering
+     */
     private String sanitize(String text) {
         if (text == null) return "";
         return text.replace("−", "-").replace("…", "...");

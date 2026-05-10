@@ -16,22 +16,49 @@ import javafx.scene.control.ListView;
 
 /**
  * Simple project selection view shown for members before opening the dashboard.
+ *
+ * <p>Displays all approved budget plans and allows the member to pick one as
+ * their active project context before navigating to the member dashboard.</p>
+ *
+ * @author Team 5
+ * @version 1.0
+ * @since 20.04.2026
  */
 public class ProjectSelectionController implements Initializable {
 
+    /** List view displaying all approved budget plans. */
     @FXML private ListView<BudgetPlan> projectListView;
 
+    /** Service used to load and filter budget plans. */
     private final BudgetPlanService budgetPlanService;
+
+    /** Reference to the shell controller for navigation callbacks. */
     private MainController mainController;
 
+    /**
+     * Creates the controller with its required service dependency.
+     *
+     * @param budgetPlanService service used to load available budget plans
+     */
     public ProjectSelectionController(BudgetPlanService budgetPlanService) {
         this.budgetPlanService = budgetPlanService;
     }
 
+    /**
+     * Injects the main controller so this controller can trigger navigation.
+     *
+     * @param mainController the application shell controller
+     */
     public void setMainController(MainController mainController) {
         this.mainController = mainController;
     }
 
+    /**
+     * Configures the list cell factory and loads approved plans on startup.
+     *
+     * @param location  URL of the FXML resource (unused)
+     * @param resources resource bundle (unused)
+     */
     @Override
     public void initialize(URL location, ResourceBundle resources) {
         if (projectListView != null) {
@@ -51,6 +78,7 @@ public class ProjectSelectionController implements Initializable {
         reloadPlans();
     }
 
+    /** Fetches all approved plans from the service and populates the list view. */
     private void reloadPlans() {
         List<BudgetPlan> approvedPlans = budgetPlanService.loadAll().stream()
                 .filter(plan -> plan.getStatus() == BudgetStatus.APPROVED)
@@ -61,6 +89,7 @@ public class ProjectSelectionController implements Initializable {
         }
     }
 
+    /** Validates that a plan is selected and navigates to the member dashboard. */
     @FXML
     private void onSelectClicked() {
         BudgetPlan selected = projectListView.getSelectionModel().getSelectedItem();
@@ -78,6 +107,7 @@ public class ProjectSelectionController implements Initializable {
         }
     }
 
+    /** Navigates back to the default dashboard view without selecting a plan. */
     @FXML
     private void onCancelClicked() {
         if (mainController != null) {

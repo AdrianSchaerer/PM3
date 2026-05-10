@@ -41,7 +41,14 @@ import javafx.scene.layout.VBox;
 
 /**
  * Controller for the member dashboard view.
- * Displays data specific to a selected project.
+ *
+ * <p>Displays the budget overview and recent transaction table for the project
+ * selected by the member. The plan selection combo is kept in sync with the
+ * plan stored in {@link MainController} so that switching views preserves context.</p>
+ *
+ * @author Team 5
+ * @version 1.0
+ * @since 20.04.2026
  */
 public class MemberDashboardController implements Initializable {
 
@@ -59,27 +66,65 @@ public class MemberDashboardController implements Initializable {
 
     private static final DateTimeFormatter DATE_FORMAT = DateTimeFormatter.ofPattern("d.M.yyyy");
 
+    /** Service used to load and filter transactions. */
     private final TransactionService transactionService;
+
+    /** Service used to load and manage budget plans. */
     private final BudgetPlanService budgetPlanService;
+
+    /** Reference to the shell controller for navigation and shared plan state. */
     private MainController mainController;
+
+    /** Display name of the currently logged-in user. */
     private String username = "";
+
+    /** Role of the currently logged-in user. */
     private UserRole userRole = UserRole.MITGLIED;
+
+    /** Maps the plan display label to its internal ID. */
     private final Map<String, String> planDisplayToId = new LinkedHashMap<>();
+
+    /** Maps the plan ID to its display label for reverse lookup. */
     private final Map<String, String> planIdToDisplay = new LinkedHashMap<>();
+
+    /** ID of the budget plan currently selected in the combo box. */
     private String selectedPlanId = "";
+
+    /**
+     * Flag to prevent cascading onChange events when setting the combo value
+     * programmatically.
+     */
     private boolean suppressPlanSelectionEvents;
 
+    /**
+     * Creates the controller with its required service dependencies.
+     *
+     * @param transactionService service for loading transactions
+     * @param budgetPlanService  service for loading budget plans
+     */
     public MemberDashboardController(TransactionService transactionService, BudgetPlanService budgetPlanService) {
         this.transactionService = transactionService;
         this.budgetPlanService = budgetPlanService;
     }
 
+    /**
+     * Populates the plan combo and configures the transaction table columns.
+     *
+     * @param location  URL of the FXML resource (unused)
+     * @param resources resource bundle (unused)
+     */
     @Override
     public void initialize(URL location, ResourceBundle resources) {
         initializePlanSelectionCombo();
         initializeTableColumns();
     }
 
+    /**
+     * Sets the current user context and refreshes the dashboard display.
+     *
+     * @param username display name of the logged-in user
+     * @param userRole role of the logged-in user
+     */
     public void setUserContext(String username, UserRole userRole) {
         this.username = username;
         this.userRole = userRole;
@@ -87,6 +132,12 @@ public class MemberDashboardController implements Initializable {
         refreshDashboardData();
     }
 
+    /**
+     * Injects the main controller, synchronises the plan selection, and refreshes the
+     * dashboard.
+     *
+     * @param mainController the application shell controller
+     */
     public void setMainController(MainController mainController) {
         this.mainController = mainController;
         syncPlanSelectionFromMainController();
@@ -94,36 +145,43 @@ public class MemberDashboardController implements Initializable {
         refreshDashboardData();
     }
 
+    /** Navigates to the expense entry view. */
     @FXML
     private void onLoadExpenseView() {
         if (mainController != null) mainController.loadExpenseView();
     }
 
+    /** Navigates to the income entry view. */
     @FXML
     private void onLoadIncomeView() {
         if (mainController != null) mainController.loadIncomeView();
     }
 
+    /** Shows a not-available message; CSV import is not supported in this version. */
     @FXML
     private void onCsvImport() {
         showImportError("CSV-Import ist in dieser Version nicht verfügbar.");
     }
 
+    /** Navigates to the budget plan submission view. */
     @FXML
     private void onLoadBudgetPlanView() {
         if (mainController != null) mainController.loadBudgetPlanView();
     }
 
+    /** Navigates to the category management view. */
     @FXML
     private void onLoadCategoryView() {
         if (mainController != null) mainController.loadCategoryView();
     }
 
+    /** Navigates to the budget plan overview / approval view. */
     @FXML
     private void onLoadBudgetOverviewView() {
         if (mainController != null) mainController.loadBudgetPlanOverviewView();
     }
 
+    /** Configures column value factories and cell factories for the transaction table. */
     private void initializeTableColumns() {
         if (dateColumn != null) {
             dateColumn.setCellValueFactory(new PropertyValueFactory<>("date"));
@@ -173,6 +231,7 @@ public class MemberDashboardController implements Initializable {
         }
     }
 
+    /** Populates the plan combo with all approved plans and selects the first by default. */
     private void initializePlanSelectionCombo() {
         if (planSelectionCombo == null) {
             return;
@@ -207,6 +266,7 @@ public class MemberDashboardController implements Initializable {
         planSelectionCombo.setOnAction(event -> onPlanSelectionChanged());
     }
 
+    /** Resolves the active plan and refreshes the transaction table and budget overview. */
     private void refreshDashboardData() {
         BudgetPlan activePlan = resolveActivePlan();
         if (activePlan == null) {
@@ -223,6 +283,11 @@ public class MemberDashboardController implements Initializable {
         refreshBudgetOverview(activePlan);
     }
 
+    /**
+     * Builds the KPI cards and category progress rows for the given plan.
+     *
+     * @param plan approved budget plan whose snapshot is rendered
+     */
     private void refreshBudgetOverview(BudgetPlan plan) {
         if (kpiCardsPane == null || budgetRowsContainer == null) return;
         BudgetDashboardSnapshot snapshot = budgetPlanService.buildDashboardSnapshotForPlan(plan, transactionService.loadAll());
@@ -237,6 +302,7 @@ public class MemberDashboardController implements Initializable {
         budgetRowsContainer.getChildren().setAll(snapshot.categoryProgresses().stream().map(this::createProgressRow).toList());
     }
 
+    /** Handles user-initiated plan selection changes in the combo box. */
     private void onPlanSelectionChanged() {
         if (suppressPlanSelectionEvents || planSelectionCombo == null) {
             return;
@@ -258,6 +324,10 @@ public class MemberDashboardController implements Initializable {
         refreshDashboardData();
     }
 
+    /**
+     * Synchronises the combo selection with the plan stored in the main controller,
+     * falling back to the first approved plan if none is set.
+     */
     private void syncPlanSelectionFromMainController() {
         if (planSelectionCombo == null) {
             return;
@@ -283,6 +353,12 @@ public class MemberDashboardController implements Initializable {
         }
     }
 
+    /**
+     * Resolves the active plan using a priority chain:
+     * selected plan ID → main controller's plan → first approved plan.
+     *
+     * @return an approved {@link BudgetPlan}, or {@code null} if none is available
+     */
     private BudgetPlan resolveActivePlan() {
         if (selectedPlanId != null && !selectedPlanId.isBlank()) {
             BudgetPlan selectedPlan = budgetPlanService.loadById(selectedPlanId);
@@ -301,6 +377,12 @@ public class MemberDashboardController implements Initializable {
         return getFirstApprovedPlan();
     }
 
+    /**
+     * Returns the first approved plan from the display-to-ID map, or {@code null}
+     * if no approved plans are registered.
+     *
+     * @return first approved {@link BudgetPlan}, or {@code null}
+     */
     private BudgetPlan getFirstApprovedPlan() {
         if (planDisplayToId.isEmpty()) {
             return null;
@@ -313,6 +395,12 @@ public class MemberDashboardController implements Initializable {
         return firstPlanId == null ? null : budgetPlanService.loadById(firstPlanId);
     }
 
+    /**
+     * Sets the combo selection to the display label for the given plan ID while
+     * suppressing the onChange event to avoid recursive refresh calls.
+     *
+     * @param planId ID of the plan to select in the combo
+     */
     private void setPlanSelectionValue(String planId) {
         if (planSelectionCombo == null) {
             return;
@@ -331,6 +419,12 @@ public class MemberDashboardController implements Initializable {
         }
     }
 
+    /**
+     * Loads transactions for the given plan, sorted by date descending, and populates
+     * the transaction table.
+     *
+     * @param plan the approved plan whose transactions are shown
+     */
     private void loadTransactions(BudgetPlan plan) {
         if (transactionTable == null || plan == null) {
             return;
@@ -344,6 +438,7 @@ public class MemberDashboardController implements Initializable {
         transactionTable.setItems(FXCollections.observableArrayList(filtered));
     }
 
+    /** Clears the transaction table and KPI panes when no approved plan is available. */
     private void clearDashboardData() {
         if (transactionTable != null) {
             transactionTable.setItems(FXCollections.observableArrayList());
@@ -356,6 +451,12 @@ public class MemberDashboardController implements Initializable {
         }
     }
 
+    /**
+     * Builds the display name for a plan, appending the event name if present.
+     *
+     * @param plan plan whose display name is built
+     * @return display string in the format {@code "title"} or {@code "title – event"}
+     */
     private String buildPlanDisplayName(BudgetPlan plan) {
         String display = plan.getTitle();
         if (plan.getEvent() != null && !plan.getEvent().isBlank()) {
@@ -364,6 +465,15 @@ public class MemberDashboardController implements Initializable {
         return display;
     }
 
+    /**
+     * Creates a styled KPI card node for the KPI flow pane.
+     *
+     * @param title  card heading text
+     * @param value  large metric value text
+     * @param detail smaller descriptive text below the value
+     * @param style  CSS class applied to the card for colour theming
+     * @return constructed {@link VBox} card node
+     */
     private VBox createKpiCard(String title, String value, String detail, String style) {
         Label t = new Label(title); t.getStyleClass().add("kpi-title");
         Label v = new Label(value); v.getStyleClass().add("kpi-value");
@@ -374,6 +484,12 @@ public class MemberDashboardController implements Initializable {
         return card;
     }
 
+    /**
+     * Creates a budget progress row node for the category comparison section.
+     *
+     * @param row progress data for a single category
+     * @return constructed {@link VBox} row node with header, progress bar, and footer
+     */
     private VBox createProgressRow(BudgetCategoryProgress row) {
         Label cat = new Label(row.category()); cat.getStyleClass().add("budget-row-title");
         Label amt = new Label("CHF " + formatCurrency(row.actualAmount()) + " / CHF " + formatCurrency(row.plannedAmount()));
@@ -395,6 +511,12 @@ public class MemberDashboardController implements Initializable {
         return new VBox(8, header, pb, footer);
     }
 
+    /**
+     * Creates a label showing either the remaining or exceeded amount for a category.
+     *
+     * @param row progress data for the category
+     * @return colour-coded label (green = within budget, red = over budget)
+     */
     private Label createRemainingLabel(BudgetCategoryProgress row) {
         BigDecimal rem = row.remainingAmount();
         Label l = new Label(rem.compareTo(BigDecimal.ZERO) >= 0
@@ -404,16 +526,27 @@ public class MemberDashboardController implements Initializable {
         return l;
     }
 
+    /**
+     * Creates a flexible spacer region that grows horizontally inside an HBox.
+     *
+     * @return a {@link Region} configured with {@code HGrow.ALWAYS}
+     */
     private Region createSpacer() {
         Region s = new Region(); HBox.setHgrow(s, Priority.ALWAYS); return s;
     }
 
+    /** Updates the welcome title label with the current username. */
     private void applyRoleView() {
         if (welcomeTitleLabel != null) {
             welcomeTitleLabel.setText("Willkommen, " + (username.isBlank() ? userRole.getDisplayName() : username));
         }
     }
 
+    /**
+     * Returns a role-specific subtitle describing the user's capabilities.
+     *
+     * @return subtitle text
+     */
     private String getSubtitleForRole() {
         return switch (userRole) {
             case MITGLIED -> "Sie können Ausgaben, Einnahmen und CSV-Import nutzen.";
@@ -424,10 +557,21 @@ public class MemberDashboardController implements Initializable {
     }
 
 
+    /**
+     * Formats a {@link BigDecimal} as a plain decimal string with two decimal places.
+     *
+     * @param amount value to format
+     * @return formatted string, e.g. {@code "500.00"}
+     */
     private String formatCurrency(BigDecimal amount) {
         return amount.setScale(2, RoundingMode.HALF_UP).toPlainString();
     }
 
+    /**
+     * Shows an error alert for the CSV import feature (which is not yet available).
+     *
+     * @param message error message text
+     */
     private void showImportError(String message) {
         Alert a = new Alert(Alert.AlertType.ERROR); a.setTitle("CSV-Import"); a.setHeaderText("Fehler");
         a.setContentText(message); a.showAndWait();

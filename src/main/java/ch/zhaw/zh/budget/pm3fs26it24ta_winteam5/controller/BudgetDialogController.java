@@ -27,27 +27,65 @@ import javafx.scene.layout.Priority;
 import javafx.stage.Stage;
 
 /**
- * Modal dialog for submitting a new budget plan.
+ * Modal dialog controller for submitting a new budget plan (quick-submit flow).
+ *
+ * <p>Shown when the cashier clicks the budget button on the dashboard. Each
+ * active category receives an amount field; only categories with an amount
+ * greater than zero are included in the resulting {@link BudgetPlanSubmission}.</p>
+ *
+ * @author Team 5
+ * @version 1.0
+ * @since 20.04.2026
  */
 public class BudgetDialogController implements Initializable {
 
+    /** Text field for the budget plan title. */
     @FXML private TextField planNameField;
+
+    /** Date picker for the first day of the budget period. */
     @FXML private DatePicker startDateField;
+
+    /** Date picker for the last day of the budget period. */
     @FXML private DatePicker endDateField;
+
+    /** Optional free-text note from the submitter. */
     @FXML private TextArea noteArea;
+
+    /** Label displaying the running total of all entered category amounts. */
     @FXML private Label totalBudgetLabel;
+
+    /** Grid pane that is populated dynamically with one row per active category. */
     @FXML private GridPane categoriesGridPane;
+
+    /** Label for inline status feedback (currently unused; errors shown via Alert). */
     @FXML private Label statusLabel;
 
+    /** Service used to persist the submitted budget plan. */
     private final BudgetPlanService budgetPlanService;
+
+    /** Service used to load active categories for the grid pane rows. */
     private final CategoryService categoryService;
+
+    /** Maps each category name to its corresponding amount text field. */
     private final Map<String, TextField> categoryAmountFields = new LinkedHashMap<>();
 
+    /**
+     * Creates the dialog controller with its required service dependencies.
+     *
+     * @param budgetPlanService service for submitting the assembled plan
+     * @param categoryService   service for loading active category names
+     */
     public BudgetDialogController(BudgetPlanService budgetPlanService, CategoryService categoryService) {
         this.budgetPlanService = budgetPlanService;
         this.categoryService = categoryService;
     }
 
+    /**
+     * Sets default date range and populates the category rows.
+     *
+     * @param location  URL of the FXML resource (unused)
+     * @param resources resource bundle (unused)
+     */
     @Override
     public void initialize(URL location, ResourceBundle resources) {
         if (startDateField != null) {
@@ -60,6 +98,10 @@ public class BudgetDialogController implements Initializable {
         updateTotalLabel();
     }
 
+    /**
+     * Dynamically builds one grid row per active category, each with a
+     * numeric text field capped at two decimal places.
+     */
     private void buildCategoryRows() {
         if (categoriesGridPane == null) {
             return;
@@ -95,6 +137,7 @@ public class BudgetDialogController implements Initializable {
         }
     }
 
+    /** Recomputes and displays the sum of all category amounts in {@code totalBudgetLabel}. */
     private void updateTotalLabel() {
         if (totalBudgetLabel == null) {
             return;
@@ -107,6 +150,7 @@ public class BudgetDialogController implements Initializable {
         totalBudgetLabel.setText("Gesamtbudget: CHF " + formatCurrency(total));
     }
 
+    /** Validates inputs, builds a {@link BudgetPlanSubmission}, and persists it. */
     @FXML
     private void onSaveClicked() {
         statusLabel.setText("");
@@ -154,11 +198,18 @@ public class BudgetDialogController implements Initializable {
         closeDialog();
     }
 
+    /** Closes the dialog without saving any changes. */
     @FXML
     private void onCancelClicked() {
         closeDialog();
     }
 
+    /**
+     * Parses a text field value as a {@link BigDecimal}.
+     *
+     * @param value text to parse; {@code null} or blank returns zero
+     * @return parsed amount, or {@link BigDecimal#ZERO} on parse failure
+     */
     private BigDecimal parseAmountOrZero(String value) {
         if (value == null || value.isBlank()) {
             return BigDecimal.ZERO;
@@ -170,10 +221,21 @@ public class BudgetDialogController implements Initializable {
         }
     }
 
+    /**
+     * Formats a {@link BigDecimal} as a plain decimal string with two decimal places.
+     *
+     * @param amount value to format
+     * @return formatted string, e.g. {@code "1250.00"}
+     */
     private String formatCurrency(BigDecimal amount) {
         return amount.setScale(2, java.math.RoundingMode.HALF_UP).toPlainString();
     }
 
+    /**
+     * Shows an error alert dialog with the given message.
+     *
+     * @param message error description to display
+     */
     private void showError(String message) {
         Alert alert = new Alert(Alert.AlertType.ERROR);
         alert.setTitle("Budget einreichen");
@@ -182,6 +244,7 @@ public class BudgetDialogController implements Initializable {
         alert.showAndWait();
     }
 
+    /** Clears the status label and closes the dialog stage. */
     private void closeDialog() {
         if (statusLabel != null) {
             statusLabel.setText("");

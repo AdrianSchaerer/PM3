@@ -36,33 +36,83 @@ import javafx.scene.control.TextField;
  */
 public class BudgetPlanController implements Cancellable, Initializable {
 
+    /** Label shown at the top of the view (used to differentiate create vs. edit mode). */
     @FXML private Label viewTitleLabel;
+
+    /** Button that submits the assembled budget plan for president approval. */
     @FXML private Button submitButton;
+
+    /** Text field for the plan title. */
     @FXML private TextField titleField;
+
+    /** Optional text field for the associated event name. */
     @FXML private TextField eventField;
+
+    /** Date picker for the first day of the budget period. */
     @FXML private DatePicker startDatePicker;
+
+    /** Date picker for the last day of the budget period. */
     @FXML private DatePicker endDatePicker;
+
+    /** Dropdown for selecting a category when adding a new position. */
     @FXML private ComboBox<String> positionCategoryCombo;
+
+    /** Text field for the target amount of the new position. */
     @FXML private TextField positionAmountField;
+
+    /** Table showing the positions added to the plan so far. */
     @FXML private TableView<BudgetPosition> positionsTable;
+
+    /** Column displaying the category name of each position. */
     @FXML private TableColumn<BudgetPosition, String> posCategoryColumn;
+
+    /** Column displaying the target amount of each position. */
     @FXML private TableColumn<BudgetPosition, BigDecimal> posAmountColumn;
+
+    /** Column containing the remove button for each position. */
     @FXML private TableColumn<BudgetPosition, Void> posRemoveColumn;
+
+    /** Label showing the running total of all position amounts. */
     @FXML private Label totalLabel;
+
+    /** Label showing success or error feedback below the form. */
     @FXML private Label statusLabel;
 
+    /** Service used to submit and manage budget plans. */
     private final BudgetPlanService budgetPlanService;
+
+    /** Service used to load available category names for the position combo. */
     private final CategoryService categoryService;
+
+    /** Observable backing list for the positions table. */
     private final ObservableList<BudgetPosition> positions = FXCollections.observableArrayList();
+
+    /** Username of the currently logged-in user, stored as creator on submit. */
     private String currentUsername = "";
+
+    /** Role of the currently logged-in user, used for permission checks on submit. */
     private UserRole currentRole = UserRole.KASSIERER;
+
+    /** Callback invoked when the user cancels and returns to the dashboard. */
     private Runnable onCancel;
 
+    /**
+     * Creates the controller with its required service dependencies.
+     *
+     * @param budgetPlanService service for submitting budget plans
+     * @param categoryService   service for loading available categories
+     */
     public BudgetPlanController(BudgetPlanService budgetPlanService, CategoryService categoryService) {
         this.budgetPlanService = budgetPlanService;
         this.categoryService = categoryService;
     }
 
+    /**
+     * Sets default dates, configures the positions table, and loads category names.
+     *
+     * @param location  URL of the FXML resource (unused)
+     * @param resources resource bundle (unused)
+     */
     @Override
     public void initialize(URL location, ResourceBundle resources) {
         startDatePicker.setValue(LocalDate.now());
@@ -78,11 +128,19 @@ public class BudgetPlanController implements Cancellable, Initializable {
         this.onCancel = onCancel;
     }
 
+    /**
+     * Sets the current user context so that the plan is submitted with the correct creator
+     * and role information.
+     *
+     * @param username display name of the logged-in user
+     * @param role     role of the logged-in user
+     */
     public void setUserContext(String username, UserRole role) {
         this.currentUsername = username;
         this.currentRole = role;
     }
 
+    /** Validates and adds the currently entered category/amount pair as a new position. */
     @FXML
     private void onAddPosition() {
         String category = positionCategoryCombo.getValue();
@@ -116,6 +174,7 @@ public class BudgetPlanController implements Cancellable, Initializable {
         clearStatus();
     }
 
+    /** Assembles the plan from form fields and positions, then submits it for approval. */
     @FXML
     private void onSubmitClicked() {
         String title = titleField.getText() == null ? "" : titleField.getText().trim();
@@ -134,11 +193,13 @@ public class BudgetPlanController implements Cancellable, Initializable {
         }
     }
 
+    /** Navigates back to the dashboard via the injected cancel callback. */
     @FXML
     private void onCancelClicked() {
         if (onCancel != null) onCancel.run();
     }
 
+    /** Configures column value factories and cell factories for the positions table. */
     private void initPositionsTable() {
         posCategoryColumn.setCellValueFactory(data -> new SimpleStringProperty(data.getValue().getCategory()));
 
@@ -167,11 +228,13 @@ public class BudgetPlanController implements Cancellable, Initializable {
         });
     }
 
+    /** Loads all active category names into the position category combo box. */
     private void loadCategories() {
         List<String> names = categoryService.loadActiveNames();
         positionCategoryCombo.setItems(FXCollections.observableArrayList(names));
     }
 
+    /** Recalculates and displays the sum of all position amounts in {@code totalLabel}. */
     private void updateTotal() {
         BigDecimal total = positions.stream()
             .map(BudgetPosition::getTargetAmount)
@@ -179,6 +242,7 @@ public class BudgetPlanController implements Cancellable, Initializable {
         totalLabel.setText("Gesamtbudget: CHF " + formatCurrency(total));
     }
 
+    /** Clears all input fields and resets the form to its initial state. */
     private void resetForm() {
         titleField.clear();
         eventField.clear();
@@ -191,20 +255,37 @@ public class BudgetPlanController implements Cancellable, Initializable {
         loadCategories();
     }
 
+    /**
+     * Displays a success message in the status label.
+     *
+     * @param msg message text to display
+     */
     private void showSuccess(String msg) {
         statusLabel.setText("✓ " + msg);
         statusLabel.setStyle("-fx-text-fill: #27ae60;");
     }
 
+    /**
+     * Displays an error message in the status label.
+     *
+     * @param msg message text to display
+     */
     private void showError(String msg) {
         statusLabel.setText("⚠ " + msg);
         statusLabel.setStyle("-fx-text-fill: #c0392b;");
     }
 
+    /** Clears any existing feedback text from the status label. */
     private void clearStatus() {
         statusLabel.setText("");
     }
 
+    /**
+     * Formats a {@link BigDecimal} as a plain decimal string with two decimal places.
+     *
+     * @param amount value to format
+     * @return formatted string, e.g. {@code "250.00"}
+     */
     private String formatCurrency(BigDecimal amount) {
         return amount.setScale(2, RoundingMode.HALF_UP).toPlainString();
     }

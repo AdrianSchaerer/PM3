@@ -27,23 +27,54 @@ import java.util.ResourceBundle;
  */
 public class CategoryController implements Cancellable, javafx.fxml.Initializable {
 
+    /** Text field for entering or editing a category name. */
     @FXML private TextField nameField;
+
+    /** Button that switches label between "Speichern" and "Aktualisieren" during editing. */
     @FXML private Button saveButton;
+
+    /** Label that shows success or error feedback below the form. */
     @FXML private Label statusLabel;
+
+    /** Table displaying all categories with their active/inactive status. */
     @FXML private TableView<Category> categoryTable;
+
+    /** Column showing the category name. */
     @FXML private TableColumn<Category, String> nameColumn;
+
+    /** Column showing the active/inactive status with colour-coded text. */
     @FXML private TableColumn<Category, String> statusColumn;
+
+    /** Column containing edit and toggle-active action buttons. */
     @FXML private TableColumn<Category, Void> actionsColumn;
 
+    /** Service used for all category CRUD operations. */
     private final CategoryService categoryService;
+
+    /** Role of the currently logged-in user, used for permission checks. */
     private UserRole userRole = UserRole.KASSIERER;
+
+    /** Callback invoked when the user navigates back to the dashboard. */
     private Runnable onCancel;
+
+    /** Category currently being edited; {@code null} when creating a new one. */
     private Category editingCategory = null;
 
+    /**
+     * Creates the controller with its required service dependency.
+     *
+     * @param categoryService service for category management
+     */
     public CategoryController(CategoryService categoryService) {
         this.categoryService = categoryService;
     }
 
+    /**
+     * Initialises the table columns and loads existing categories.
+     *
+     * @param location  URL of the FXML resource (unused)
+     * @param resources resource bundle (unused)
+     */
     @Override
     public void initialize(URL location, ResourceBundle resources) {
         initTable();
@@ -55,10 +86,16 @@ public class CategoryController implements Cancellable, javafx.fxml.Initializabl
         this.onCancel = onCancel;
     }
 
+    /**
+     * Sets the role of the currently logged-in user for permission checks.
+     *
+     * @param role the user's role
+     */
     public void setUserRole(UserRole role) {
         this.userRole = role;
     }
 
+    /** Saves a new category or persists edits to the category currently being edited. */
     @FXML
     private void onSaveClicked() {
         String name = nameField.getText() == null ? "" : nameField.getText().trim();
@@ -79,6 +116,7 @@ public class CategoryController implements Cancellable, javafx.fxml.Initializabl
         }
     }
 
+    /** Discards the current edit and resets the form to "create new category" state. */
     @FXML
     private void onCancelFormClicked() {
         editingCategory = null;
@@ -87,11 +125,13 @@ public class CategoryController implements Cancellable, javafx.fxml.Initializabl
         clearStatus();
     }
 
+    /** Navigates back to the dashboard via the injected cancel callback. */
     @FXML
     private void onBackClicked() {
         if (onCancel != null) onCancel.run();
     }
 
+    /** Configures column value factories and cell factories for the category table. */
     private void initTable() {
         nameColumn.setCellValueFactory(data -> new SimpleStringProperty(data.getValue().getName()));
 
@@ -152,21 +192,33 @@ public class CategoryController implements Cancellable, javafx.fxml.Initializabl
         });
     }
 
+    /** Reloads all categories from the service and refreshes the table view. */
     private void refreshTable() {
         List<Category> categories = categoryService.loadAll();
         categoryTable.setItems(FXCollections.observableArrayList(categories));
     }
 
+    /**
+     * Displays a success message in the status label.
+     *
+     * @param msg message text to display
+     */
     private void showSuccess(String msg) {
         statusLabel.setText("✓ " + msg);
         statusLabel.setStyle("-fx-text-fill: #27ae60;");
     }
 
+    /**
+     * Displays an error message in the status label.
+     *
+     * @param msg message text to display
+     */
     private void showError(String msg) {
         statusLabel.setText("⚠ " + msg);
         statusLabel.setStyle("-fx-text-fill: #c0392b;");
     }
 
+    /** Clears any existing feedback text from the status label. */
     private void clearStatus() {
         statusLabel.setText("");
     }
