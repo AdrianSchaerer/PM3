@@ -30,17 +30,26 @@ import javafx.stage.Window;
  */
 public class MainController {
 
+    /** Label displaying the current user's display name in the header. */
     @FXML private Label      usernameLabel;
+    /** Label displaying the current user's role name in the header. */
     @FXML private Label      roleLabel;
+    /** Logout button; also used as an anchor to resolve the current {@link Stage}. */
     @FXML private Button     logoutButton;
+    /** Center pane that hosts the currently active child view. */
     @FXML private StackPane  contentContainer;
 
+    /** Display name of the currently logged-in user. */
     private String currentUsername = "";
+    /** Role of the currently logged-in user, used for role-specific dashboard routing. */
     private UserRole currentRole = UserRole.MITGLIED;
+    /** Budget plan currently selected by a MITGLIED; {@code null} until the user picks a plan. */
     private BudgetPlan selectedPlan;
 
+    /** Factory used to instantiate controllers with their service dependencies. */
     private ControllerFactory controllerFactory;
 
+    /** Updates the header and loads the role-specific dashboard if the controller factory is ready. */
     @FXML
     public void initialize() {
         updateHeader();
@@ -49,6 +58,10 @@ public class MainController {
         }
     }
 
+    /**
+     * Routes to the role-specific dashboard: project selection for MITGLIED without a plan,
+     * the member dashboard for MITGLIED with a plan, or the Kassierer/Admin/Präsident dashboard.
+     */
     @FXML
     public void loadDashboardView() {
         try {
@@ -82,6 +95,10 @@ public class MainController {
         contentContainer.getChildren().add(view);
     }
 
+    /**
+     * Loads the member dashboard view after the user has selected a budget plan.
+     * Called by {@link ProjectSelectionController} once a plan is confirmed.
+     */
     public void loadMemberDashboardViewAfterSelection() {
         try {
             loadDashboardView("/ch/zhaw/zh/budget/pm3fs26it24ta_winteam5/views/dashboard/mitglied-dashboard-view.fxml");
@@ -90,6 +107,14 @@ public class MainController {
         }
     }
 
+    /**
+     * Loads a dashboard view from the given FXML path, injects the main-controller and
+     * user-context into any recognised dashboard-controller type, and replaces the
+     * content pane.
+     *
+     * @param fxmlPath classpath-relative FXML resource path for the dashboard view
+     * @throws IOException if the FXML resource cannot be loaded
+     */
     private void loadDashboardView(String fxmlPath) throws IOException {
         FXMLLoader loader = new FXMLLoader(getClass().getResource(fxmlPath));
         if (controllerFactory != null) {
@@ -121,6 +146,11 @@ public class MainController {
         loadExpenseView(selectedPlan != null ? selectedPlan.getId() : null);
     }
 
+    /**
+     * Loads the expense entry view and pre-selects the given budget plan.
+     *
+     * @param planId ID of the budget plan to pre-select, or {@code null} to leave unselected
+     */
     public void loadExpenseView(String planId) {
         try {
             FXMLLoader loader = new FXMLLoader(getClass().getResource(
@@ -143,6 +173,11 @@ public class MainController {
         loadIncomeView(selectedPlan != null ? selectedPlan.getId() : null);
     }
 
+    /**
+     * Loads the income entry view and pre-selects the given budget plan.
+     *
+     * @param planId ID of the budget plan to pre-select, or {@code null} to leave unselected
+     */
     public void loadIncomeView(String planId) {
         try {
             FXMLLoader loader = new FXMLLoader(getClass().getResource(
@@ -160,6 +195,10 @@ public class MainController {
         }
     }
 
+    /**
+     * Loads the category management view into the content pane.
+     * The current user role is forwarded to the {@link CategoryController}.
+     */
     @FXML
     public void loadCategoryView() {
         try {
@@ -176,6 +215,10 @@ public class MainController {
         }
     }
 
+    /**
+     * Loads the budget plan management view into the content pane.
+     * Username and role are forwarded to the {@link BudgetPlanController}.
+     */
     @FXML
     public void loadBudgetPlanView() {
         try {
@@ -192,6 +235,9 @@ public class MainController {
         }
     }
 
+    /**
+     * Loads the financial report view into the content pane.
+     */
     public void loadFinancialReportView() {
         try {
             FXMLLoader loader = new FXMLLoader(getClass().getResource(
@@ -206,6 +252,10 @@ public class MainController {
         }
     }
 
+    /**
+     * Loads the standing order management view into the content pane.
+     * The current username is forwarded to the {@link StandingOrderController}.
+     */
     public void loadStandingOrderView() {
         try {
             FXMLLoader loader = new FXMLLoader(getClass().getResource(
@@ -221,6 +271,10 @@ public class MainController {
         }
     }
 
+    /**
+     * Loads the audit review view into the content pane.
+     * Username and role are forwarded to the {@link AuditReviewController}.
+     */
     @FXML
     public void loadAuditReviewView() {
         try {
@@ -237,6 +291,9 @@ public class MainController {
         }
     }
 
+    /**
+     * Loads the budget plan overview by delegating to the Präsident dashboard view.
+     */
     @FXML
     public void loadBudgetPlanOverviewView() {
         try {
@@ -246,6 +303,13 @@ public class MainController {
         }
     }
 
+    /**
+     * Generic helper that loads an FXML view into the content pane, injects
+     * the main-controller into transaction controllers, and wires the cancel
+     * callback for {@link Cancellable} controllers.
+     *
+     * @param fxmlPath classpath-relative FXML resource path
+     */
     private void loadView(String fxmlPath) {
         try {
             FXMLLoader loader = new FXMLLoader(getClass().getResource(fxmlPath));
@@ -297,10 +361,21 @@ public class MainController {
         }
     }
 
+    /**
+     * Sets the dependency-injection controller factory used when loading FXML views.
+     *
+     * @param controllerFactory the factory that creates controller instances with their services
+     */
     public void setControllerFactory(ControllerFactory controllerFactory) {
         this.controllerFactory = controllerFactory;
     }
 
+    /**
+     * Sets the authenticated user, updates the header labels, and navigates to the
+     * role-appropriate dashboard.
+     *
+     * @param user the authenticated user whose username and role are applied
+     */
     public void setUser(AuthenticatedUser user) {
         this.currentUsername = user.getUsername();
         this.currentRole = user.getRole();
@@ -310,14 +385,29 @@ public class MainController {
         }
     }
 
+    /**
+     * Returns the role of the currently logged-in user.
+     *
+     * @return the current {@link UserRole}
+     */
     public UserRole getCurrentRole() {
         return currentRole;
     }
 
+    /**
+     * Returns the budget plan currently selected by the logged-in MITGLIED.
+     *
+     * @return the selected {@link BudgetPlan}, or {@code null} if none is selected
+     */
     public BudgetPlan getSelectedPlan() {
         return selectedPlan;
     }
 
+    /**
+     * Sets the budget plan selected by the current MITGLIED.
+     *
+     * @param selectedPlan the plan to associate with the current session, or {@code null} to clear
+     */
     public void setSelectedPlan(BudgetPlan selectedPlan) {
         this.selectedPlan = selectedPlan;
     }
@@ -346,6 +436,10 @@ public class MainController {
         }
     }
 
+    /**
+     * Refreshes the header labels with the current username and role display name.
+     * Safe to call before the scene is fully initialised; null-checks guard both labels.
+     */
     private void updateHeader() {
         if (usernameLabel != null) {
             usernameLabel.setText(currentUsername == null || currentUsername.isBlank() ? "" : currentUsername);

@@ -66,16 +66,33 @@ public class AuditReviewController implements Initializable, Cancellable {
     @FXML private TableColumn<Transaction, LocalDateTime> reviewedAtColumn;
     @FXML private TableColumn<Transaction, Void> actionColumn;
 
+    /** Service used to load, filter, and review transactions. */
     private final TransactionService transactionService;
 
+    /** Callback invoked when the user navigates back to the dashboard. */
     private Runnable onCancel;
+
+    /** Display name of the currently logged-in reviewer. */
     private String currentUsername = "";
+
+    /** Role of the currently logged-in reviewer, used for permission checks. */
     private UserRole currentRole = UserRole.MITGLIED;
 
+    /**
+     * Creates the controller with its required service dependency.
+     *
+     * @param transactionService service for loading, filtering, and reviewing transactions
+     */
     public AuditReviewController(TransactionService transactionService) {
         this.transactionService = transactionService;
     }
 
+    /**
+     * Initialises filter controls, table columns, and loads all transactions.
+     *
+     * @param location  URL of the FXML resource (unused)
+     * @param resources resource bundle (unused)
+     */
     @Override
     public void initialize(URL location, ResourceBundle resources) {
         initializeFilters();
@@ -88,16 +105,24 @@ public class AuditReviewController implements Initializable, Cancellable {
         this.onCancel = onCancel;
     }
 
+    /**
+     * Sets the current reviewer context used when marking transactions as reviewed.
+     *
+     * @param username display name of the logged-in reviewer
+     * @param role     role of the logged-in reviewer
+     */
     public void setUserContext(String username, UserRole role) {
         this.currentUsername = username != null ? username : "";
         this.currentRole = role != null ? role : UserRole.MITGLIED;
     }
 
+    /** Applies the current filter values and reloads the transaction table. */
     @FXML
     private void onFilterClicked() {
         loadTransactions();
     }
 
+    /** Resets all filter controls to their defaults and reloads all transactions. */
     @FXML
     private void onResetFilterClicked() {
         fromDatePicker.setValue(null);
@@ -110,6 +135,7 @@ public class AuditReviewController implements Initializable, Cancellable {
         loadTransactions();
     }
 
+    /** Navigates back to the dashboard via the injected cancel callback. */
     @FXML
     private void onBackClicked() {
         if (onCancel != null) {
@@ -117,6 +143,7 @@ public class AuditReviewController implements Initializable, Cancellable {
         }
     }
 
+    /** Populates the type and review-status combo boxes with their fixed options. */
     private void initializeFilters() {
         typeCombo.setItems(FXCollections.observableArrayList(
                 "Alle",
@@ -133,6 +160,7 @@ public class AuditReviewController implements Initializable, Cancellable {
         reviewStatusCombo.setValue("Alle");
     }
 
+    /** Configures all column value factories and cell factories for the transaction table. */
     private void initializeTable() {
         dateColumn.setCellValueFactory(data ->
                 new SimpleObjectProperty<>(data.getValue().getDate()));
@@ -249,6 +277,10 @@ public class AuditReviewController implements Initializable, Cancellable {
         });
     }
 
+    /**
+     * Reads the current filter values, calls the service, and populates the table.
+     * Shows an error message if the filter values are invalid.
+     */
     private void loadTransactions() {
         try {
             LocalDate from = fromDatePicker.getValue();
@@ -288,6 +320,12 @@ public class AuditReviewController implements Initializable, Cancellable {
         }
     }
 
+    /**
+     * Marks the given transaction as reviewed using the current user context,
+     * then reloads the table.
+     *
+     * @param transaction transaction to mark as reviewed
+     */
     private void markTransactionAsReviewed(Transaction transaction) {
         try {
             transactionService.markAsReviewed(
@@ -305,6 +343,13 @@ public class AuditReviewController implements Initializable, Cancellable {
         }
     }
 
+    /**
+     * Parses an optional amount string from a filter text field.
+     *
+     * @param value text to parse; {@code null} or blank returns {@code null}
+     * @return parsed amount, or {@code null} if the field is empty
+     * @throws IllegalArgumentException if the text cannot be parsed or is negative
+     */
     private BigDecimal parseOptionalAmount(String value) {
         if (value == null || value.isBlank()) {
             return null;
@@ -328,6 +373,11 @@ public class AuditReviewController implements Initializable, Cancellable {
         return amount.setScale(2, java.math.RoundingMode.HALF_UP).toPlainString();
     }
 
+    /**
+     * Maps the type combo selection to a {@link TransactionType} filter value.
+     *
+     * @return {@code EXPENSE}, {@code INCOME}, or {@code null} for "all"
+     */
     private TransactionType mapSelectedType() {
         String selected = typeCombo.getValue();
 
@@ -342,6 +392,12 @@ public class AuditReviewController implements Initializable, Cancellable {
         return null;
     }
 
+    /**
+     * Maps the review-status combo selection to a Boolean filter value.
+     *
+     * @return {@code true} for "only reviewed", {@code false} for "only unreviewed",
+     *         {@code null} for "all"
+     */
     private Boolean mapSelectedReviewStatus() {
         String selected = reviewStatusCombo.getValue();
 
@@ -356,6 +412,12 @@ public class AuditReviewController implements Initializable, Cancellable {
         return null;
     }
 
+    /**
+     * Returns the German display label for a transaction type.
+     *
+     * @param type transaction type to format; {@code null} returns {@code "-"}
+     * @return {@code "Ausgabe"}, {@code "Einnahme"}, or {@code "-"}
+     */
     private String formatTransactionType(TransactionType type) {
         if (type == null) {
             return "-";
@@ -367,6 +429,12 @@ public class AuditReviewController implements Initializable, Cancellable {
         };
     }
 
+    /**
+     * Returns the German display label for a transaction booking status.
+     *
+     * @param status booking status to format; {@code null} returns {@code "-"}
+     * @return {@code "Offen"}, {@code "Gebucht"}, {@code "Storniert"}, or {@code "-"}
+     */
     private String formatBookingStatus(TransactionStatus status) {
         if (status == null) {
             return "-";
@@ -379,10 +447,21 @@ public class AuditReviewController implements Initializable, Cancellable {
         };
     }
 
+    /**
+     * Returns the given string, or {@code "-"} if it is {@code null} or blank.
+     *
+     * @param value string to check
+     * @return the original value, or {@code "-"}
+     */
     private String nullToDash(String value) {
         return value == null || value.isBlank() ? "-" : value;
     }
 
+    /**
+     * Displays a success message in the status label.
+     *
+     * @param message message text to display
+     */
     private void showSuccess(String message) {
         if (statusLabel != null) {
             statusLabel.setText(message);
@@ -390,6 +469,11 @@ public class AuditReviewController implements Initializable, Cancellable {
         }
     }
 
+    /**
+     * Displays an error in the status label and shows an alert dialog.
+     *
+     * @param message error description to display
+     */
     private void showError(String message) {
         if (statusLabel != null) {
             statusLabel.setText(message);
@@ -403,6 +487,7 @@ public class AuditReviewController implements Initializable, Cancellable {
         alert.showAndWait();
     }
 
+    /** Clears any existing feedback text from the status label. */
     private void clearStatus() {
         if (statusLabel != null) {
             statusLabel.setText("");

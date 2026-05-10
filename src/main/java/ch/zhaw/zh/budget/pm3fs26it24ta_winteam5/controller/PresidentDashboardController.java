@@ -30,42 +30,95 @@ import javafx.scene.layout.Region;
 import javafx.scene.layout.VBox;
 
 /**
- * Enhanced controller for the president approval dashboard.
- * Matches the visual design of UC-09: Budget freigeben.
+ * Controller for the president approval dashboard (UC-09: Budget freigeben).
+ *
+ * <p>Displays all pending budget plan requests as expandable cards with a
+ * Kategorien-Aufschlüsselung, a plausibility check, and approve/reject
+ * action buttons. KPI counters at the top show the current queue state
+ * and financial balance.</p>
+ *
+ * @author Team 5
+ * @version 1.0
+ * @since 25.04.2026
  */
 public class PresidentDashboardController implements Initializable {
 
+    /** Label showing the number of plans awaiting review. */
     @FXML private Label waitingCountLabel;
+
+    /** Label showing the number of plans approved this month. */
     @FXML private Label approvedCountLabel;
+
+    /** Label showing the total number of transactions this year. */
     @FXML private Label transactionCountLabel;
+
+    /** Label showing the current financial balance of the club. */
     @FXML private Label balanceLabel;
-    
+
+    /** Container that receives one request card per pending budget plan. */
     @FXML private VBox requestsContainer;
+
+    /** Box shown when no pending requests exist. */
     @FXML private VBox noRequestsBox;
+
+    /** Optional status label for feedback messages. */
     @FXML private Label statusLabel;
 
+    /** Date formatter used in request card meta labels. */
     private static final DateTimeFormatter DATE_FMT = DateTimeFormatter.ofPattern("dd.MM.yyyy");
 
+    /** Service used to load, approve, and reject budget plans. */
     private final BudgetPlanService budgetPlanService;
+
+    /** Service used to compute KPI values (balance, transaction count). */
     private final TransactionService transactionService;
+
+    /** Reference to the shell controller for navigation callbacks. */
     private MainController mainController;
+
+    /** Display name of the currently logged-in reviewer. */
     private String reviewerUsername = "Präsident";
+
+    /** Role of the currently logged-in reviewer, used for permission checks. */
     private UserRole reviewerRole = UserRole.PRAESIDENT;
 
+    /**
+     * Creates the controller with its required service dependencies.
+     *
+     * @param budgetPlanService  service for loading and reviewing budget plans
+     * @param transactionService service for computing financial KPIs
+     */
     public PresidentDashboardController(BudgetPlanService budgetPlanService, TransactionService transactionService) {
         this.budgetPlanService = budgetPlanService;
         this.transactionService = transactionService;
     }
 
+    /**
+     * Loads all budget plans and renders the initial state.
+     *
+     * @param location  URL of the FXML resource (unused)
+     * @param resources resource bundle (unused)
+     */
     @Override
     public void initialize(URL location, ResourceBundle resources) {
         loadPlans();
     }
 
+    /**
+     * Injects the main controller so this controller can trigger navigation.
+     *
+     * @param mainController the application shell controller
+     */
     public void setMainController(MainController mainController) {
         this.mainController = mainController;
     }
 
+    /**
+     * Sets the current reviewer context.
+     *
+     * @param username display name of the logged-in reviewer
+     * @param role     role of the logged-in reviewer
+     */
     public void setUserContext(String username, UserRole role) {
         if (username != null && !username.isBlank()) {
             this.reviewerUsername = username;
@@ -75,6 +128,7 @@ public class PresidentDashboardController implements Initializable {
         }
     }
 
+    /** Navigates to the audit review view for transaction inspection. */
     @FXML
     private void onLoadAuditReviewView() {
         if (mainController != null) {
@@ -82,6 +136,10 @@ public class PresidentDashboardController implements Initializable {
         }
     }
 
+    /**
+     * Loads all budget plans, updates KPIs, and rebuilds the request cards for
+     * pending plans.
+     */
     private void loadPlans() {
         List<BudgetPlan> allPlans = budgetPlanService.loadAll();
         updateKpis(allPlans);
@@ -106,6 +164,11 @@ public class PresidentDashboardController implements Initializable {
         clearStatus();
     }
 
+    /**
+     * Updates the KPI counter labels using service-computed aggregate values.
+     *
+     * @param allPlans full list of budget plans, used to count pending items
+     */
     private void updateKpis(List<BudgetPlan> allPlans) {
         long waiting = allPlans.stream().filter(p -> p.getStatus() == BudgetStatus.PENDING).count();
         waitingCountLabel.setText(String.valueOf(waiting));
@@ -115,6 +178,13 @@ public class PresidentDashboardController implements Initializable {
         balanceLabel.setText("CHF " + formatCurrency(transactionService.getCurrentBalance()));
     }
 
+    /**
+     * Builds a full request card for a pending budget plan, including the category
+     * breakdown, plausibility check, rejection text area, and action buttons.
+     *
+     * @param plan pending budget plan to render
+     * @return constructed {@link VBox} card node
+     */
     private VBox createRequestCard(BudgetPlan plan) {
         VBox card = new VBox(16);
         card.getStyleClass().add("card");
@@ -234,14 +304,27 @@ public class PresidentDashboardController implements Initializable {
         return card;
     }
 
+    /**
+     * Formats the plan's date range as {@code "dd.MM.yyyy - dd.MM.yyyy"}.
+     *
+     * @param plan plan whose dates are formatted
+     * @return formatted date range string
+     */
     private String formatDateRange(BudgetPlan plan) {
         return plan.getStartDate().format(DATE_FMT) + " - " + plan.getEndDate().format(DATE_FMT);
     }
 
+    /**
+     * Formats a {@link BigDecimal} as a plain decimal string with two decimal places.
+     *
+     * @param amount value to format
+     * @return formatted string, e.g. {@code "3000.00"}
+     */
     private String formatCurrency(BigDecimal amount) {
         return amount.setScale(2, RoundingMode.HALF_UP).toPlainString();
     }
 
+    /** Clears any existing text from the status label. */
     private void clearStatus() {
         if (statusLabel != null) statusLabel.setText("");
     }

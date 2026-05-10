@@ -77,19 +77,42 @@ public class DashboardController implements Initializable {
     private final TransactionService transactionService;
     private final BudgetPlanService budgetPlanService;
 
+    /** Maps the plan display label to its internal ID for the combo selection. */
     private final Map<String, String> planDisplayToId = new LinkedHashMap<>();
+
+    /** Maps the plan ID to its display label for reverse lookup. */
     private final Map<String, String> planIdToDisplay = new LinkedHashMap<>();
 
+    /** Reference to the shell controller for navigation callbacks. */
     private MainController mainController;
+
+    /** Display name of the currently logged-in user. */
     private String username = "";
+
+    /** Role of the currently logged-in user, used for access control. */
     private UserRole userRole = UserRole.MITGLIED;
+
+    /** ID of the budget plan currently selected in the combo box. */
     private String selectedPlanId = null;
 
+    /**
+     * Creates the controller with its required service dependencies.
+     *
+     * @param transactionService service for loading transactions
+     * @param budgetPlanService  service for loading and managing budget plans
+     */
     public DashboardController(TransactionService transactionService, BudgetPlanService budgetPlanService) {
         this.transactionService = transactionService;
         this.budgetPlanService = budgetPlanService;
     }
 
+    /**
+     * Initialises the plan selection combo, the budget plans table, and
+     * loads all dashboard data.
+     *
+     * @param location  URL of the FXML resource (unused)
+     * @param resources resource bundle (unused)
+     */
     @Override
     public void initialize(URL location, ResourceBundle resources) {
         initializePlanSelectionCombo();
@@ -98,6 +121,12 @@ public class DashboardController implements Initializable {
         applyRoleView();
     }
 
+    /**
+     * Sets the current user context and refreshes the dashboard.
+     *
+     * @param username display name of the logged-in user
+     * @param userRole role of the logged-in user
+     */
     public void setUserContext(String username, UserRole userRole) {
         this.username = username;
         this.userRole = userRole;
@@ -105,10 +134,16 @@ public class DashboardController implements Initializable {
         refreshDashboardData();
     }
 
+    /**
+     * Injects the main controller so this controller can trigger navigation.
+     *
+     * @param mainController the application shell controller
+     */
     public void setMainController(MainController mainController) {
         this.mainController = mainController;
     }
 
+    /** Opens the budget plan submission dialog and refreshes data after it closes. */
     @FXML
     private void onOpenBudgetDialog() {
         if (mainController != null) {
@@ -117,6 +152,7 @@ public class DashboardController implements Initializable {
         }
     }
 
+    /** Navigates to the expense entry view. */
     @FXML
     private void onLoadExpenseView() {
         if (mainController != null) {
@@ -124,6 +160,7 @@ public class DashboardController implements Initializable {
         }
     }
 
+    /** Navigates to the category management view. */
     @FXML
     private void onLoadCategoryView() {
         if (mainController != null) {
@@ -131,6 +168,7 @@ public class DashboardController implements Initializable {
         }
     }
 
+    /** Navigates to the financial report view. */
     @FXML
     private void onFinanceReport() {
         if (mainController != null) {
@@ -138,6 +176,7 @@ public class DashboardController implements Initializable {
         }
     }
 
+    /** Navigates to the standing orders management view. */
     @FXML
     private void onStandingOrders() {
         if (mainController != null) {
@@ -159,6 +198,7 @@ public class DashboardController implements Initializable {
         showInfoMessage("CSV-Import", "Der CSV-Import ist in dieser Dashboard-Ansicht nicht verfügbar.");
     }
 
+    /** Navigates to the budget plan submission view. */
     @FXML
     private void onLoadBudgetPlanView() {
         if (mainController != null) {
@@ -166,6 +206,7 @@ public class DashboardController implements Initializable {
         }
     }
 
+    /** Navigates to the budget plan overview / approval view. */
     @FXML
     private void onLoadBudgetOverviewView() {
         if (mainController != null) {
@@ -173,6 +214,7 @@ public class DashboardController implements Initializable {
         }
     }
 
+    /** Configures column value factories and cell factories for the budget plans table. */
     private void initializeBudgetPlansTable() {
         if (budgetPlansTable == null) {
             return;
@@ -234,6 +276,7 @@ public class DashboardController implements Initializable {
         });
     }
 
+    /** Populates the plan selection combo with all approved plans and selects the first. */
     private void initializePlanSelectionCombo() {
         if (planSelectionCombo == null) {
             return;
@@ -272,6 +315,7 @@ public class DashboardController implements Initializable {
         planSelectionCombo.setOnAction(event -> onPlanSelectionChanged());
     }
 
+    /** Responds to a plan selection change by updating the stored ID and refreshing data. */
     private void onPlanSelectionChanged() {
         String selected = planSelectionCombo.getValue();
         selectedPlanId = (selected != null) ? planDisplayToId.get(selected) : "";
@@ -279,11 +323,13 @@ public class DashboardController implements Initializable {
         refreshBudgetPlansTable();
     }
 
+    /** Triggers a full refresh of both the KPI overview and the budget plans table. */
     private void refreshDashboardData() {
         refreshBudgetOverview();
         refreshBudgetPlansTable();
     }
 
+    /** Rebuilds the KPI cards and category progress rows for the currently selected plan. */
     private void refreshBudgetOverview() {
         if (kpiCardsPane == null || budgetRowsContainer == null) {
             return;
@@ -333,6 +379,7 @@ public class DashboardController implements Initializable {
         );
     }
 
+    /** Reloads all budget plans (sorted by start date descending) and updates the table. */
     private void refreshBudgetPlansTable() {
         if (budgetPlansTable == null) {
             return;
@@ -350,6 +397,15 @@ public class DashboardController implements Initializable {
         budgetPlansTable.setItems(FXCollections.observableArrayList(plans));
     }
 
+    /**
+     * Creates a styled KPI card node for the KPI flow pane.
+     *
+     * @param title          card heading text
+     * @param value          large metric value text
+     * @param detail         smaller descriptive text below the value
+     * @param extraStyleClass CSS class applied to the card container for colour theming
+     * @return constructed {@link VBox} card node
+     */
     private VBox createKpiCard(String title, String value, String detail, String extraStyleClass) {
         Label titleLabel = new Label(title);
         titleLabel.getStyleClass().add("kpi-title");
@@ -376,6 +432,12 @@ public class DashboardController implements Initializable {
         return card;
     }
 
+    /**
+     * Creates a budget progress row node for the category comparison section.
+     *
+     * @param row progress data for a single category
+     * @return constructed {@link VBox} row node with header, progress bar, and footer
+     */
     private VBox createProgressRow(BudgetCategoryProgress row) {
         Label categoryLabel = new Label(row.category());
         categoryLabel.getStyleClass().add("budget-row-title");
@@ -403,6 +465,12 @@ public class DashboardController implements Initializable {
         return rowBox;
     }
 
+    /**
+     * Creates a label that shows either the remaining or exceeded amount for a category.
+     *
+     * @param row progress data for the category
+     * @return label with colour-coded text (green = within budget, red = over budget)
+     */
     private Label createRemainingLabel(BudgetCategoryProgress row) {
         BigDecimal remaining = row.remainingAmount();
         Label label = new Label(remaining.compareTo(BigDecimal.ZERO) >= 0
@@ -412,12 +480,18 @@ public class DashboardController implements Initializable {
         return label;
     }
 
+    /**
+     * Creates a flexible spacer region that grows horizontally inside an {@link javafx.scene.layout.HBox}.
+     *
+     * @return a {@link Region} configured with {@code HGrow.ALWAYS}
+     */
     private Region createSpacer() {
         Region spacer = new Region();
         HBox.setHgrow(spacer, Priority.ALWAYS);
         return spacer;
     }
 
+    /** Applies role-dependent visibility and text to header labels and action buttons. */
     private void applyRoleView() {
         if (welcomeTitleLabel != null) {
             String displayName = username == null || username.isBlank() ? userRole.getDisplayName() : username;
@@ -462,6 +536,11 @@ public class DashboardController implements Initializable {
         }
     }
 
+    /**
+     * Returns a role-specific subtitle text for the welcome area.
+     *
+     * @return subtitle text describing the user's permissions
+     */
     private String getSubtitleForRole() {
         return switch (userRole) {
             case MITGLIED -> "Sie können Ausgaben erfassen.";
@@ -471,16 +550,33 @@ public class DashboardController implements Initializable {
         };
     }
 
+    /**
+     * Formats a {@link BigDecimal} as a plain decimal string with two decimal places.
+     *
+     * @param amount value to format
+     * @return formatted string, e.g. {@code "1500.00"}
+     */
     private String formatCurrency(BigDecimal amount) {
         return amount.setScale(2, RoundingMode.HALF_UP).toPlainString();
     }
 
+    /**
+     * Formats a plan's date range as a human-readable string.
+     *
+     * @param plan budget plan whose dates are formatted
+     * @return string in the format {@code "d.M.yyyy - d.M.yyyy"}, or {@code "-"} for null dates
+     */
     private String formatDateRange(BudgetPlan plan) {
         String start = plan.getStartDate() == null ? "-" : plan.getStartDate().format(DATE_FORMAT);
         String end = plan.getEndDate() == null ? "-" : plan.getEndDate().format(DATE_FORMAT);
         return start + " - " + end;
     }
 
+    /**
+     * Shows an alert dialog with detailed information and a Soll-Ist comparison for the given plan.
+     *
+     * @param plan budget plan to display
+     */
     private void showBudgetPlanDetails(BudgetPlan plan) {
         Alert alert = new Alert(Alert.AlertType.NONE);
         alert.setTitle("Budgetplan Details");
@@ -515,6 +611,13 @@ public class DashboardController implements Initializable {
         alert.showAndWait();
     }
 
+    /**
+     * Builds a multi-line text representation of all budget positions.
+     *
+     * @param positions list of positions to format; may be {@code null} or empty
+     * @return formatted string with one {@code "category: CHF amount"} line per position,
+     *         or a placeholder message when the list is empty
+     */
     private String buildPositionsText(List<BudgetPosition> positions) {
         if (positions == null || positions.isEmpty()) {
             return "Keine Positionen vorhanden.";
@@ -530,6 +633,12 @@ public class DashboardController implements Initializable {
         return builder.toString();
     }
 
+    /**
+     * Shows an information alert dialog.
+     *
+     * @param title   dialog title and header text
+     * @param message body text to display
+     */
     private void showInfoMessage(String title, String message) {
         Alert alert = new Alert(Alert.AlertType.INFORMATION);
         alert.setTitle(title);
