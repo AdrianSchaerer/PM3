@@ -1,5 +1,6 @@
 package ch.zhaw.zh.budget.pm3fs26it24ta_winteam5.controller;
 
+import java.math.BigDecimal;
 import java.net.URL;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
@@ -54,7 +55,7 @@ public class AuditReviewController implements Initializable, Cancellable {
     @FXML private TableView<Transaction> transactionTable;
     @FXML private TableColumn<Transaction, LocalDate> dateColumn;
     @FXML private TableColumn<Transaction, String> typeColumn;
-    @FXML private TableColumn<Transaction, Double> amountColumn;
+    @FXML private TableColumn<Transaction, BigDecimal> amountColumn;
     @FXML private TableColumn<Transaction, String> categoryColumn;
     @FXML private TableColumn<Transaction, String> descriptionColumn;
     @FXML private TableColumn<Transaction, String> memberColumn;
@@ -150,7 +151,7 @@ public class AuditReviewController implements Initializable, Cancellable {
                 new SimpleObjectProperty<>(data.getValue().getAmount()));
         amountColumn.setCellFactory(col -> new TableCell<>() {
             @Override
-            protected void updateItem(Double amount, boolean empty) {
+            protected void updateItem(BigDecimal amount, boolean empty) {
                 super.updateItem(amount, empty);
 
                 if (empty || amount == null) {
@@ -161,7 +162,7 @@ public class AuditReviewController implements Initializable, Cancellable {
 
                 Transaction transaction = getTableView().getItems().get(getIndex());
                 String sign = transaction.getType() == TransactionType.EXPENSE ? "-" : "+";
-                setText(String.format(Locale.GERMAN, "%sCHF %.2f", sign, amount));
+                setText(String.format(Locale.GERMAN, "%sCHF %s", sign, formatCurrency(amount)));
 
                 if (transaction.getType() == TransactionType.EXPENSE) {
                     setStyle("-fx-text-fill: #dc2626; -fx-font-weight: bold; -fx-alignment: center-right;");
@@ -253,15 +254,15 @@ public class AuditReviewController implements Initializable, Cancellable {
             LocalDate from = fromDatePicker.getValue();
             LocalDate to = toDatePicker.getValue();
 
-            Double minAmount = parseOptionalAmount(minAmountField.getText());
-            Double maxAmount = parseOptionalAmount(maxAmountField.getText());
+            BigDecimal minAmount = parseOptionalAmount(minAmountField.getText());
+            BigDecimal maxAmount = parseOptionalAmount(maxAmountField.getText());
 
             if (from != null && to != null && to.isBefore(from)) {
                 showError("Bis-Datum darf nicht vor dem Von-Datum liegen.");
                 return;
             }
 
-            if (minAmount != null && maxAmount != null && maxAmount < minAmount) {
+            if (minAmount != null && maxAmount != null && maxAmount.compareTo(minAmount) < 0) {
                 showError("Maximalbetrag darf nicht kleiner als Minimalbetrag sein.");
                 return;
             }
@@ -304,15 +305,15 @@ public class AuditReviewController implements Initializable, Cancellable {
         }
     }
 
-    private Double parseOptionalAmount(String value) {
+    private BigDecimal parseOptionalAmount(String value) {
         if (value == null || value.isBlank()) {
             return null;
         }
 
         try {
-            double amount = Double.parseDouble(value.trim().replace(',', '.'));
+            BigDecimal amount = new BigDecimal(value.trim().replace(',', '.'));
 
-            if (amount < 0) {
+            if (amount.compareTo(BigDecimal.ZERO) < 0) {
                 throw new IllegalArgumentException("Betragsgrenzen dürfen nicht negativ sein.");
             }
 
@@ -321,6 +322,10 @@ public class AuditReviewController implements Initializable, Cancellable {
             throw new IllegalArgumentException(
                     "Betrag '" + value + "' ist ungültig. Bitte z.B. 100.00 eingeben.");
         }
+    }
+
+    private String formatCurrency(BigDecimal amount) {
+        return amount.setScale(2, java.math.RoundingMode.HALF_UP).toPlainString();
     }
 
     private TransactionType mapSelectedType() {

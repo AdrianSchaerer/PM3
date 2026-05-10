@@ -1,5 +1,6 @@
 package ch.zhaw.zh.budget.pm3fs26it24ta_winteam5.service;
 
+import java.math.BigDecimal;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
@@ -40,7 +41,7 @@ class TransactionServiceCsvImportTest {
 
         Transaction first = repository.findById("tx-001");
         assertNotNull(first);
-        assertEquals(25.50, first.getAmount());
+        assertEquals(0, BigDecimal.valueOf(25.50).compareTo(first.getAmount()));
         assertEquals("Events", first.getCategory());
         assertEquals("Apéro Zürich", first.getDescription());
         assertEquals(TransactionType.EXPENSE, first.getType());
@@ -80,7 +81,7 @@ class TransactionServiceCsvImportTest {
 
         repository.save(new Transaction(
                 "tx-duplicate",
-                10.00,
+                BigDecimal.valueOf(10.00),
                 java.time.LocalDate.parse("2026-04-20"),
                 "Events",
                 "Bestehende Transaktion",

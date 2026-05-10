@@ -1,5 +1,6 @@
 package ch.zhaw.zh.budget.pm3fs26it24ta_winteam5.repository;
 
+import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
 import java.util.List;
@@ -39,7 +40,7 @@ public class StandingOrderRepository extends AbstractRepository<StandingOrder>
         return CsvUtil.buildLine(
                 entity.getId(),
                 entity.getDescription(),
-                String.valueOf(entity.getAmount()),
+                entity.getAmount().toPlainString(),
                 entity.getCategory(),
                 entity.getIntervalType().name(),
                 entity.getStartDate().format(DATE_FORMAT),
@@ -61,7 +62,7 @@ public class StandingOrderRepository extends AbstractRepository<StandingOrder>
 
         String id             = fields[0];
         String description    = fields[1];
-        double amount         = Double.parseDouble(fields[2]);
+        BigDecimal amount      = new BigDecimal(fields[2].trim());
         String category       = fields[3];
         IntervalType interval = IntervalType.valueOf(fields[4]);
         LocalDate startDate   = LocalDate.parse(fields[5], DATE_FORMAT);

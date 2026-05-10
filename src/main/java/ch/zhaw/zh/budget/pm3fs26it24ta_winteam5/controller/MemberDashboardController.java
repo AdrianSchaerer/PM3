@@ -1,6 +1,7 @@
 package ch.zhaw.zh.budget.pm3fs26it24ta_winteam5.controller;
 
-import java.io.File;
+import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.net.URL;
 import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
@@ -20,13 +21,11 @@ import ch.zhaw.zh.budget.pm3fs26it24ta_winteam5.model.TransactionType;
 import ch.zhaw.zh.budget.pm3fs26it24ta_winteam5.model.UserRole;
 import ch.zhaw.zh.budget.pm3fs26it24ta_winteam5.service.BudgetPlanService;
 import ch.zhaw.zh.budget.pm3fs26it24ta_winteam5.service.TransactionService;
-import javafx.beans.property.SimpleStringProperty;
 import javafx.collections.FXCollections;
 import javafx.fxml.FXML;
 import javafx.fxml.Initializable;
 import javafx.geometry.Pos;
 import javafx.scene.control.Alert;
-import javafx.scene.control.Button;
 import javafx.scene.control.ComboBox;
 import javafx.scene.control.Label;
 import javafx.scene.control.ProgressBar;
@@ -56,7 +55,7 @@ public class MemberDashboardController implements Initializable {
     @FXML private TableColumn<Transaction, LocalDate> dateColumn;
     @FXML private TableColumn<Transaction, String> descriptionColumn;
     @FXML private TableColumn<Transaction, String> categoryColumn;
-    @FXML private TableColumn<Transaction, Double> amountColumn;
+    @FXML private TableColumn<Transaction, BigDecimal> amountColumn;
 
     private static final DateTimeFormatter DATE_FORMAT = DateTimeFormatter.ofPattern("d.M.yyyy");
 
@@ -156,17 +155,17 @@ public class MemberDashboardController implements Initializable {
         if (amountColumn != null) {
             amountColumn.setCellValueFactory(new PropertyValueFactory<>("amount"));
             amountColumn.setCellFactory(col -> new TableCell<>() {
-                @Override protected void updateItem(Double item, boolean empty) {
+                @Override protected void updateItem(BigDecimal item, boolean empty) {
                     super.updateItem(item, empty);
                     if (empty || item == null) {
                         setText(null); setStyle(""); return;
                     }
                     Transaction t = getTableView().getItems().get(getIndex());
                     if (t.getType() == TransactionType.EXPENSE) {
-                        setText(String.format(Locale.GERMAN, "-CHF %.2f", item));
+                        setText("-CHF " + formatCurrency(item));
                         setStyle("-fx-text-fill: #dc2626; -fx-font-weight: bold; -fx-alignment: center-right;");
                     } else {
-                        setText(String.format(Locale.GERMAN, "+CHF %.2f", item));
+                        setText("+CHF " + formatCurrency(item));
                         setStyle("-fx-text-fill: #16a34a; -fx-font-weight: bold; -fx-alignment: center-right;");
                     }
                 }
@@ -231,7 +230,7 @@ public class MemberDashboardController implements Initializable {
         kpiCardsPane.getChildren().setAll(
                 createKpiCard("Gesamtbudget", formatCurrency(snapshot.totalBudget()), "Projekt: " + snapshot.planName(), "kpi-card-budget"),
                 createKpiCard("Verfügbar", formatCurrency(snapshot.availableBudget()), "Verbleibend in diesem Projekt", 
-                        snapshot.availableBudget() < 0 ? "kpi-card-danger" : "kpi-card-success"),
+                snapshot.availableBudget().compareTo(BigDecimal.ZERO) < 0 ? "kpi-card-danger" : "kpi-card-success"),
                 createKpiCard("Ausgegeben", formatCurrency(snapshot.totalSpent()), "Ist-Ausgaben Projekt", "kpi-card-warning")
         );
 
@@ -377,7 +376,7 @@ public class MemberDashboardController implements Initializable {
 
     private VBox createProgressRow(BudgetCategoryProgress row) {
         Label cat = new Label(row.category()); cat.getStyleClass().add("budget-row-title");
-        Label amt = new Label(String.format(Locale.GERMAN, "CHF %.2f / CHF %.2f", row.actualAmount(), row.plannedAmount()));
+        Label amt = new Label("CHF " + formatCurrency(row.actualAmount()) + " / CHF " + formatCurrency(row.plannedAmount()));
         amt.getStyleClass().add("budget-row-amount");
 
         HBox header = new HBox(12, cat, createSpacer(), amt);
@@ -397,8 +396,10 @@ public class MemberDashboardController implements Initializable {
     }
 
     private Label createRemainingLabel(BudgetCategoryProgress row) {
-        double rem = row.remainingAmount();
-        Label l = new Label(rem >= 0 ? String.format("Verfügbar: CHF %.2f", rem) : String.format("Überschritten: CHF %.2f", Math.abs(rem)));
+        BigDecimal rem = row.remainingAmount();
+        Label l = new Label(rem.compareTo(BigDecimal.ZERO) >= 0
+                ? "Verfügbar: CHF " + formatCurrency(rem)
+                : "Überschritten: CHF " + formatCurrency(rem.abs()));
         l.getStyleClass().add(row.isOverBudget() ? "budget-over-budget-label" : "budget-normal-label");
         return l;
     }
@@ -423,8 +424,8 @@ public class MemberDashboardController implements Initializable {
     }
 
 
-    private String formatCurrency(double amount) {
-        return String.format(Locale.GERMAN, "CHF %.2f", amount);
+    private String formatCurrency(BigDecimal amount) {
+        return amount.setScale(2, RoundingMode.HALF_UP).toPlainString();
     }
 
     private void showImportError(String message) {

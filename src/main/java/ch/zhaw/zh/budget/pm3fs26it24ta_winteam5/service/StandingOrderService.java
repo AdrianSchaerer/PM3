@@ -1,5 +1,6 @@
 package ch.zhaw.zh.budget.pm3fs26it24ta_winteam5.service;
 
+import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
@@ -100,13 +101,13 @@ public class StandingOrderService {
         return result;
     }
 
-    public void validateOrder(String description, double amount, String category,
+    public void validateOrder(String description, BigDecimal amount, String category,
                               IntervalType intervalType, LocalDate startDate,
                               TransactionType type, String budgetPlanId) {
         if (description == null || description.isBlank()) {
             throw new IllegalArgumentException("Bezeichnung darf nicht leer sein.");
         }
-        if (amount <= 0) {
+        if (amount == null || amount.compareTo(BigDecimal.ZERO) <= 0) {
             throw new IllegalArgumentException("Betrag muss grösser als 0 sein.");
         }
         if (category == null || category.isBlank()) {

@@ -1,5 +1,7 @@
 package ch.zhaw.zh.budget.pm3fs26it24ta_winteam5.controller;
 
+import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.net.URL;
 import java.time.format.DateTimeFormatter;
 import java.util.Comparator;
@@ -110,7 +112,7 @@ public class PresidentDashboardController implements Initializable {
         
         approvedCountLabel.setText(String.valueOf(budgetPlanService.getApprovedThisMonthCount()));
         transactionCountLabel.setText(String.valueOf(transactionService.getYearlyTransactionCount()));
-        balanceLabel.setText(String.format(Locale.GERMAN, "CHF %,.0f", transactionService.getCurrentBalance()));
+        balanceLabel.setText("CHF " + formatCurrency(transactionService.getCurrentBalance()));
     }
 
     private VBox createRequestCard(BudgetPlan plan) {
@@ -136,7 +138,7 @@ public class PresidentDashboardController implements Initializable {
         
         VBox totalBox = new VBox(2);
         totalBox.setAlignment(Pos.TOP_RIGHT);
-        Label amountLabel = new Label(String.format(Locale.GERMAN, "CHF %,.0f", plan.computeTotal()).replace(",", "'"));
+        Label amountLabel = new Label("CHF " + formatCurrency(plan.computeTotal()));
         amountLabel.setStyle("-fx-font-size: 18px; -fx-font-weight: bold;");
         Label totalHint = new Label("Gesamtbudget");
         totalHint.setStyle("-fx-text-fill: #6b7280; -fx-font-size: 11px;");
@@ -158,7 +160,7 @@ public class PresidentDashboardController implements Initializable {
         for (BudgetPosition pos : plan.getPositions()) {
             Label cat = new Label(pos.getCategory());
             cat.setStyle("-fx-text-fill: #374151;");
-            Label val = new Label(String.format(Locale.GERMAN, "CHF %,.0f", pos.getTargetAmount()).replace(",", "'"));
+            Label val = new Label("CHF " + formatCurrency(pos.getTargetAmount()));
             val.setStyle("-fx-font-weight: bold;");
             
             positionsGrid.add(cat, 0, row);
@@ -178,11 +180,10 @@ public class PresidentDashboardController implements Initializable {
         plausiTitle.setStyle("-fx-text-fill: #1e40af; -fx-font-weight: bold; -fx-font-size: 12px;");
         plausiHeader.getChildren().addAll(infoIcon, plausiTitle);
         
-        double currentBalance = transactionService.getCurrentBalance();
-        double afterApproval = currentBalance - plan.computeTotal();
-        Label plausiText = new Label(String.format(Locale.GERMAN, 
-                "Vereinsvermögen: CHF %,.0f • Nach Genehmigung: CHF %,.0f", 
-                currentBalance, afterApproval).replace(",", "'"));
+        BigDecimal currentBalance = transactionService.getCurrentBalance();
+        BigDecimal afterApproval = currentBalance.subtract(plan.computeTotal());
+        Label plausiText = new Label("Vereinsvermögen: CHF " + formatCurrency(currentBalance)
+            + " • Nach Genehmigung: CHF " + formatCurrency(afterApproval));
         plausiText.setStyle("-fx-text-fill: #1e40af; -fx-font-size: 12px;");
         plausiBox.getChildren().addAll(plausiHeader, plausiText);
         
@@ -235,6 +236,10 @@ public class PresidentDashboardController implements Initializable {
 
     private String formatDateRange(BudgetPlan plan) {
         return plan.getStartDate().format(DATE_FMT) + " - " + plan.getEndDate().format(DATE_FMT);
+    }
+
+    private String formatCurrency(BigDecimal amount) {
+        return amount.setScale(2, RoundingMode.HALF_UP).toPlainString();
     }
 
     private void clearStatus() {

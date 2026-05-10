@@ -1,5 +1,6 @@
 package ch.zhaw.zh.budget.pm3fs26it24ta_winteam5.model;
 
+import java.math.BigDecimal;
 import java.util.List;
 
 /**
@@ -8,9 +9,9 @@ import java.util.List;
 public record BudgetDashboardSnapshot(
         String planName,
         String period,
-        double totalBudget,
-        double totalSpent,
-        double availableBudget,
+        BigDecimal totalBudget,
+        BigDecimal totalSpent,
+        BigDecimal availableBudget,
         int openRequests,
         List<BudgetCategoryProgress> categoryProgresses) {
 }

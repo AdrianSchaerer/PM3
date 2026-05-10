@@ -1,5 +1,15 @@
 package ch.zhaw.zh.budget.pm3fs26it24ta_winteam5.service;
 
+import java.math.BigDecimal;
+import java.math.RoundingMode;
+import java.time.LocalDate;
+import java.time.YearMonth;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.logging.Logger;
+
 import ch.zhaw.zh.budget.pm3fs26it24ta_winteam5.model.BudgetCategoryProgress;
 import ch.zhaw.zh.budget.pm3fs26it24ta_winteam5.model.BudgetDashboardSnapshot;
 import ch.zhaw.zh.budget.pm3fs26it24ta_winteam5.model.BudgetPlan;
@@ -10,14 +20,6 @@ import ch.zhaw.zh.budget.pm3fs26it24ta_winteam5.model.Transaction;
 import ch.zhaw.zh.budget.pm3fs26it24ta_winteam5.model.TransactionType;
 import ch.zhaw.zh.budget.pm3fs26it24ta_winteam5.model.UserRole;
 import ch.zhaw.zh.budget.pm3fs26it24ta_winteam5.repository.IBudgetPlanRepository;
-
-import java.time.LocalDate;
-import java.time.YearMonth;
-import java.util.ArrayList;
-import java.util.HashMap;
-import java.util.List;
-import java.util.Map;
-import java.util.logging.Logger;
 
 /**
  * Business logic for budget plan management (UC-05, UC-09).
@@ -72,7 +74,7 @@ public class BudgetPlanService {
         plan.setStatus(BudgetStatus.APPROVED);
         plan.setReviewedBy(reviewerUsername);
         budgetPlanRepository.update(plan);
-        LOG.info("Budgetplan '" + plan.getTitle() + "' von " + reviewerUsername + " genehmigt.");
+        LOG.info(() -> "Budgetplan '" + plan.getTitle() + "' von " + reviewerUsername + " genehmigt.");
     }
 
     /**
@@ -100,7 +102,7 @@ public class BudgetPlanService {
         plan.setReviewedBy(reviewerUsername);
         plan.setReviewComment(comment.trim());
         budgetPlanRepository.update(plan);
-        LOG.info("Budgetplan '" + plan.getTitle() + "' von " + reviewerUsername + " abgelehnt.");
+        LOG.info(() -> "Budgetplan '" + plan.getTitle() + "' von " + reviewerUsername + " abgelehnt.");
     }
 
     public List<BudgetPlan> loadAll() {
@@ -142,7 +144,7 @@ public class BudgetPlanService {
                 submission.startDate(),
                 submission.endDate()
         );
-        for (Map.Entry<String, Double> entry : submission.allocations().entrySet()) {
+        for (Map.Entry<String, BigDecimal> entry : submission.allocations().entrySet()) {
             plan.getPositions().add(new BudgetPosition(entry.getKey(), entry.getValue()));
         }
         submit(plan, "System");
@@ -172,9 +174,9 @@ public class BudgetPlanService {
             return new BudgetDashboardSnapshot(
                     "Kein genehmigter Budgetplan",
                     "",
-                    0.0,
-                    0.0,
-                    0.0,
+                        BigDecimal.ZERO,
+                        BigDecimal.ZERO,
+                        BigDecimal.ZERO,
                     openRequests,
                     List.of()
             );
@@ -187,16 +189,18 @@ public class BudgetPlanService {
                         && activePlanId.equals(t.getBudgetPlanId()))
                 .toList();
 
-        double totalBudget = activePlan.computeTotal();
-        double totalSpent  = planExpenses.stream().mapToDouble(Transaction::getAmount).sum();
-        double available   = totalBudget - totalSpent;
+        BigDecimal totalBudget = activePlan.computeTotal();
+        BigDecimal totalSpent = planExpenses.stream()
+            .map(Transaction::getAmount)
+            .reduce(BigDecimal.ZERO, BigDecimal::add);
+        BigDecimal available = totalBudget.subtract(totalSpent);
 
         List<BudgetCategoryProgress> progresses = new ArrayList<>();
         for (BudgetPosition position : activePlan.getPositions()) {
-            double actual = planExpenses.stream()
+                BigDecimal actual = planExpenses.stream()
                     .filter(t -> t.getCategory().equals(position.getCategory()))
-                    .mapToDouble(Transaction::getAmount)
-                    .sum();
+                    .map(Transaction::getAmount)
+                    .reduce(BigDecimal.ZERO, BigDecimal::add);
             progresses.add(new BudgetCategoryProgress(
                     position.getCategory(), position.getTargetAmount(), actual));
         }
@@ -223,16 +227,18 @@ public class BudgetPlanService {
                         && planId.equals(t.getBudgetPlanId()))
                 .toList();
 
-        double totalBudget = plan.computeTotal();
-        double totalSpent  = planExpenses.stream().mapToDouble(Transaction::getAmount).sum();
-        double available   = totalBudget - totalSpent;
+        BigDecimal totalBudget = plan.computeTotal();
+        BigDecimal totalSpent = planExpenses.stream()
+            .map(Transaction::getAmount)
+            .reduce(BigDecimal.ZERO, BigDecimal::add);
+        BigDecimal available = totalBudget.subtract(totalSpent);
 
         List<BudgetCategoryProgress> progresses = new ArrayList<>();
         for (BudgetPosition position : plan.getPositions()) {
-            double actual = planExpenses.stream()
+                BigDecimal actual = planExpenses.stream()
                     .filter(t -> t.getCategory().equals(position.getCategory()))
-                    .mapToDouble(Transaction::getAmount)
-                    .sum();
+                    .map(Transaction::getAmount)
+                    .reduce(BigDecimal.ZERO, BigDecimal::add);
             progresses.add(new BudgetCategoryProgress(
                     position.getCategory(), position.getTargetAmount(), actual));
         }
@@ -276,14 +282,14 @@ public class BudgetPlanService {
             if (pos.getCategory() == null || pos.getCategory().isBlank()) {
                 throw new IllegalArgumentException("Jede Position benötigt eine Kategorie.");
             }
-            if (pos.getTargetAmount() <= 0) {
+            if (pos.getTargetAmount().compareTo(BigDecimal.ZERO) <= 0) {
                 throw new IllegalArgumentException("Alle Beträge müssen grösser als 0 sein.");
             }
         }
     }
 
     private void notifyPresident(BudgetPlan plan) {
-        LOG.info("Präsident wurde über neuen Budgetplan '" + plan.getTitle()
-                + "' (Total: CHF " + String.format("%.2f", plan.computeTotal()) + ") informiert.");
+        LOG.info(() -> "Präsident wurde über neuen Budgetplan '" + plan.getTitle()
+                + "' (Total: CHF " + plan.computeTotal().setScale(2, RoundingMode.HALF_UP).toPlainString() + ") informiert.");
     }
 }

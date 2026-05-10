@@ -1,5 +1,6 @@
 package ch.zhaw.zh.budget.pm3fs26it24ta_winteam5.service;
 
+import java.math.BigDecimal;
 import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
@@ -41,17 +42,17 @@ class StandingOrderServiceTest {
     // -------------------------------------------------------------------------
 
     private StandingOrder monthlyExpense(String description, LocalDate startDate) {
-        return new StandingOrder(description, 250.0, "Sonstiges",
+        return new StandingOrder(description, BigDecimal.valueOf(250.0), "Sonstiges",
                 IntervalType.MONTHLY, startDate, "kassierer", TransactionType.EXPENSE, PLAN_ID);
     }
 
     private StandingOrder weeklyIncome(String description, LocalDate startDate) {
-        return new StandingOrder(description, 100.0, "Material",
+        return new StandingOrder(description, BigDecimal.valueOf(100.0), "Material",
                 IntervalType.WEEKLY, startDate, "kassierer", TransactionType.INCOME, PLAN_ID);
     }
 
     private StandingOrder yearlyExpense(String description, LocalDate startDate) {
-        return new StandingOrder(description, 1200.0, "Versicherung",
+        return new StandingOrder(description, BigDecimal.valueOf(1200.0), "Versicherung",
                 IntervalType.YEARLY, startDate, "kassierer", TransactionType.EXPENSE, PLAN_ID);
     }
 
@@ -62,83 +63,83 @@ class StandingOrderServiceTest {
     @Test
     void validateOrder_valid_doesNotThrow() {
         assertDoesNotThrow(() -> service.validateOrder(
-                "Miete", 500.0, "Sonstiges", IntervalType.MONTHLY, TODAY,
+                "Miete", BigDecimal.valueOf(500.0), "Sonstiges", IntervalType.MONTHLY, TODAY,
                 TransactionType.EXPENSE, PLAN_ID));
     }
 
     @Test
     void validateOrder_blankDescription_throwsIllegalArgumentException() {
         assertThrows(IllegalArgumentException.class, () -> service.validateOrder(
-                "  ", 500.0, "Sonstiges", IntervalType.MONTHLY, TODAY,
+                "  ", BigDecimal.valueOf(500.0), "Sonstiges", IntervalType.MONTHLY, TODAY,
                 TransactionType.EXPENSE, PLAN_ID));
     }
 
     @Test
     void validateOrder_nullDescription_throwsIllegalArgumentException() {
         assertThrows(IllegalArgumentException.class, () -> service.validateOrder(
-                null, 500.0, "Sonstiges", IntervalType.MONTHLY, TODAY,
+                null, BigDecimal.valueOf(500.0), "Sonstiges", IntervalType.MONTHLY, TODAY,
                 TransactionType.EXPENSE, PLAN_ID));
     }
 
     @Test
     void validateOrder_zeroAmount_throwsIllegalArgumentException() {
         assertThrows(IllegalArgumentException.class, () -> service.validateOrder(
-                "Miete", 0.0, "Sonstiges", IntervalType.MONTHLY, TODAY,
+                "Miete", BigDecimal.ZERO, "Sonstiges", IntervalType.MONTHLY, TODAY,
                 TransactionType.EXPENSE, PLAN_ID));
     }
 
     @Test
     void validateOrder_negativeAmount_throwsIllegalArgumentException() {
         assertThrows(IllegalArgumentException.class, () -> service.validateOrder(
-                "Miete", -100.0, "Sonstiges", IntervalType.MONTHLY, TODAY,
+                "Miete", BigDecimal.valueOf(-100.0), "Sonstiges", IntervalType.MONTHLY, TODAY,
                 TransactionType.EXPENSE, PLAN_ID));
     }
 
     @Test
     void validateOrder_blankCategory_throwsIllegalArgumentException() {
         assertThrows(IllegalArgumentException.class, () -> service.validateOrder(
-                "Miete", 500.0, "", IntervalType.MONTHLY, TODAY,
+                "Miete", BigDecimal.valueOf(500.0), "", IntervalType.MONTHLY, TODAY,
                 TransactionType.EXPENSE, PLAN_ID));
     }
 
     @Test
     void validateOrder_nullCategory_throwsIllegalArgumentException() {
         assertThrows(IllegalArgumentException.class, () -> service.validateOrder(
-                "Miete", 500.0, null, IntervalType.MONTHLY, TODAY,
+                "Miete", BigDecimal.valueOf(500.0), null, IntervalType.MONTHLY, TODAY,
                 TransactionType.EXPENSE, PLAN_ID));
     }
 
     @Test
     void validateOrder_nullIntervalType_throwsIllegalArgumentException() {
         assertThrows(IllegalArgumentException.class, () -> service.validateOrder(
-                "Miete", 500.0, "Sonstiges", null, TODAY,
+                "Miete", BigDecimal.valueOf(500.0), "Sonstiges", null, TODAY,
                 TransactionType.EXPENSE, PLAN_ID));
     }
 
     @Test
     void validateOrder_nullStartDate_throwsIllegalArgumentException() {
         assertThrows(IllegalArgumentException.class, () -> service.validateOrder(
-                "Miete", 500.0, "Sonstiges", IntervalType.MONTHLY, null,
+                "Miete", BigDecimal.valueOf(500.0), "Sonstiges", IntervalType.MONTHLY, null,
                 TransactionType.EXPENSE, PLAN_ID));
     }
 
     @Test
     void validateOrder_nullType_throwsIllegalArgumentException() {
         assertThrows(IllegalArgumentException.class, () -> service.validateOrder(
-                "Miete", 500.0, "Sonstiges", IntervalType.MONTHLY, TODAY, null, PLAN_ID));
+                "Miete", BigDecimal.valueOf(500.0), "Sonstiges", IntervalType.MONTHLY, TODAY, null, PLAN_ID));
     }
 
     @Test
     void validateOrder_blankBudgetPlanId_throwsIllegalArgumentException() {
         assertThrows(IllegalArgumentException.class, () -> service.validateOrder(
-                "Miete", 500.0, "Sonstiges", IntervalType.MONTHLY, TODAY,
+                "Miete", BigDecimal.valueOf(500.0), "Sonstiges", IntervalType.MONTHLY, TODAY,
                 TransactionType.EXPENSE, "  "));
     }
 
     @Test
     void validateOrder_nullBudgetPlanId_throwsIllegalArgumentException() {
         assertThrows(IllegalArgumentException.class, () -> service.validateOrder(
-                "Miete", 500.0, "Sonstiges", IntervalType.MONTHLY, TODAY,
+                "Miete", BigDecimal.valueOf(500.0), "Sonstiges", IntervalType.MONTHLY, TODAY,
                 TransactionType.EXPENSE, null));
     }
 
@@ -357,7 +358,7 @@ class StandingOrderServiceTest {
 
         service.generateDueTransactions(order, TODAY, "kassierer");
 
-        assertEquals(250.0, txRepo.transactions.get(0).getAmount(), 0.001);
+        assertEquals(0, BigDecimal.valueOf(250.0).compareTo(txRepo.transactions.get(0).getAmount()));
     }
 
     @Test

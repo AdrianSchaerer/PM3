@@ -3,6 +3,7 @@ package ch.zhaw.zh.budget.pm3fs26it24ta_winteam5.service;
 import java.io.BufferedReader;
 import java.io.IOException;
 import java.io.UncheckedIOException;
+import java.math.BigDecimal;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -153,15 +154,15 @@ public class TransactionService {
      */
     public List<Transaction> filterForAudit(LocalDate from,
                                             LocalDate to,
-                                            Double minAmount,
-                                            Double maxAmount,
+                                                BigDecimal minAmount,
+                                                BigDecimal maxAmount,
                                             TransactionType type,
                                             Boolean reviewedOnly) {
         return loadAll().stream()
                 .filter(t -> from == null || (t.getDate() != null && !t.getDate().isBefore(from)))
                 .filter(t -> to == null || (t.getDate() != null && !t.getDate().isAfter(to)))
-                .filter(t -> minAmount == null || t.getAmount() >= minAmount)
-                .filter(t -> maxAmount == null || t.getAmount() <= maxAmount)
+                                .filter(t -> minAmount == null || t.getAmount().compareTo(minAmount) >= 0)
+                                .filter(t -> maxAmount == null || t.getAmount().compareTo(maxAmount) <= 0)
                 .filter(t -> type == null || t.getType() == type)
                 .filter(t -> reviewedOnly == null || t.isReviewed() == reviewedOnly)
                 .toList();
@@ -220,39 +221,43 @@ public class TransactionService {
         return repository.findById(id);
     }
 
-    public double getCurrentBalance() {
-        double balance = 0.0;
+    public BigDecimal getCurrentBalance() {
+        BigDecimal balance = BigDecimal.ZERO;
         for (Transaction t : loadAll()) {
             if (t.getStatus() == TransactionStatus.CANCELLED) {
                 continue;
             }
-            balance += t.getType() == TransactionType.INCOME ? t.getAmount() : -t.getAmount();
+            balance = t.getType() == TransactionType.INCOME
+                    ? balance.add(t.getAmount())
+                    : balance.subtract(t.getAmount());
         }
         return balance;
     }
 
-    public double computeTotalIncome() {
+    public BigDecimal computeTotalIncome() {
         return loadAll().stream()
                 .filter(t -> t.getStatus() != TransactionStatus.CANCELLED)
                 .filter(t -> t.getType() == TransactionType.INCOME)
-                .mapToDouble(Transaction::getAmount).sum();
+                .map(Transaction::getAmount)
+                .reduce(BigDecimal.ZERO, BigDecimal::add);
     }
 
-    public double computeTotalExpense() {
+    public BigDecimal computeTotalExpense() {
         return loadAll().stream()
                 .filter(t -> t.getStatus() != TransactionStatus.CANCELLED)
                 .filter(t -> t.getType() == TransactionType.EXPENSE)
-                .mapToDouble(Transaction::getAmount).sum();
+                .map(Transaction::getAmount)
+                .reduce(BigDecimal.ZERO, BigDecimal::add);
     }
 
-    public Map<String, Double> computeExpenseByCategory() {
+    public Map<String, BigDecimal> computeExpenseByCategory() {
         return loadAll().stream()
                 .filter(t -> t.getStatus() != TransactionStatus.CANCELLED)
                 .filter(t -> t.getType() == TransactionType.EXPENSE)
                 .collect(Collectors.groupingBy(
                         t -> t.getCategory() != null && !t.getCategory().isBlank()
                                 ? t.getCategory() : "Sonstige",
-                        Collectors.summingDouble(Transaction::getAmount)));
+                        Collectors.reducing(BigDecimal.ZERO, Transaction::getAmount, BigDecimal::add)));
     }
 
     public int getYearlyTransactionCount() {
@@ -336,7 +341,7 @@ public class TransactionService {
         }
 
         String id = fields[0].trim();
-        double amount = parseAmount(fields[1]);
+        BigDecimal amount = parseAmount(fields[1]);
         LocalDate date = parseDate(fields[2]);
         String category = fields[3].trim();
         String description = fields[4].trim();
@@ -346,7 +351,7 @@ public class TransactionService {
         if (id.isBlank()) {
             throw new IllegalArgumentException("ID darf nicht leer sein.");
         }
-        if (amount <= 0) {
+        if (amount.compareTo(BigDecimal.ZERO) <= 0) {
             throw new IllegalArgumentException("Betrag muss grösser als 0 sein.");
         }
         if (category.isBlank()) {
@@ -359,11 +364,13 @@ public class TransactionService {
         return new Transaction(id, amount, date, category, description, memberId, type);
     }
 
-    private double parseAmount(String value) {
+    private BigDecimal parseAmount(String value) {
         try {
-            return Double.parseDouble(value.trim());
+            return new BigDecimal(value.trim().replace(',', '.'));
         } catch (NumberFormatException e) {
             throw new IllegalArgumentException("Betrag '" + value + "' ist ungültig.");
+        } catch (NullPointerException e) {
+            throw new IllegalArgumentException("Betrag darf nicht leer sein.");
         }
     }
 

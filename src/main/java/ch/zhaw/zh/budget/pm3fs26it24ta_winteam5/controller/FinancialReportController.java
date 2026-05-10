@@ -1,5 +1,7 @@
 package ch.zhaw.zh.budget.pm3fs26it24ta_winteam5.controller;
 
+import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.io.File;
 import java.io.IOException;
 import java.net.URL;
@@ -121,7 +123,7 @@ public class FinancialReportController implements Initializable, Cancellable {
         File file = chooser.showSaveDialog(window);
         if (file == null) return;
 
-        double approvedBudget = computeApprovedBudget(selectedPlanId);
+        BigDecimal approvedBudget = computeApprovedBudget(selectedPlanId);
 
         try {
             FinancialReportPdfExporter.export(file, selectedLabel, active, approvedBudget);
@@ -192,7 +194,7 @@ public class FinancialReportController implements Initializable, Cancellable {
                 .filter(t -> selectedPlanId == null || selectedPlanId.equals(t.getBudgetPlanId()))
                 .toList();
 
-        double approvedBudget = computeApprovedBudget(selectedPlanId);
+        BigDecimal approvedBudget = computeApprovedBudget(selectedPlanId);
 
         buildKpiCards(active, approvedBudget);
         buildPieChart(active);
@@ -200,25 +202,25 @@ public class FinancialReportController implements Initializable, Cancellable {
         buildTransactionTable(active);
     }
 
-    private double computeApprovedBudget(String planId) {
+    private BigDecimal computeApprovedBudget(String planId) {
         if (planId != null) {
             BudgetPlan plan = budgetPlanService.loadById(planId);
-            return plan != null ? plan.computeTotal() : 0.0;
+            return plan != null ? plan.computeTotal() : BigDecimal.ZERO;
         }
         return budgetPlanService.loadAll().stream()
                 .filter(p -> p.getStatus() == BudgetStatus.APPROVED)
-                .mapToDouble(BudgetPlan::computeTotal)
-                .sum();
+                .map(BudgetPlan::computeTotal)
+                .reduce(BigDecimal.ZERO, BigDecimal::add);
     }
 
     // -------------------------------------------------------------------------
     // Section builders – all driven by the filtered list
     // -------------------------------------------------------------------------
 
-    private void buildKpiCards(List<Transaction> transactions, double approvedBudget) {
-        double totalIncome = sum(transactions, TransactionType.INCOME);
-        double totalExpense = sum(transactions, TransactionType.EXPENSE);
-        double netBalance = totalIncome - totalExpense;
+    private void buildKpiCards(List<Transaction> transactions, BigDecimal approvedBudget) {
+        BigDecimal totalIncome = sum(transactions, TransactionType.INCOME);
+        BigDecimal totalExpense = sum(transactions, TransactionType.EXPENSE);
+        BigDecimal netBalance = totalIncome.subtract(totalExpense);
 
         kpiCardsPane.getChildren().setAll(
                 createKpiCard("Genehmigtes Budget", formatCurrency(approvedBudget),
@@ -226,18 +228,18 @@ public class FinancialReportController implements Initializable, Cancellable {
                 createKpiCard("Einnahmen", formatCurrency(totalIncome), "im gewählten Zeitraum", "kpi-card-success"),
                 createKpiCard("Ausgaben", formatCurrency(totalExpense), "im gewählten Zeitraum", "kpi-card-warning"),
                 createKpiCard("Bilanz", formatCurrency(netBalance), "Nettobetrag",
-                        netBalance >= 0 ? "kpi-card-budget" : "kpi-card-danger"),
+                    netBalance.compareTo(BigDecimal.ZERO) >= 0 ? "kpi-card-budget" : "kpi-card-danger"),
                 createKpiCard("Transaktionen", String.valueOf(transactions.size()), "Aktive Buchungen", "kpi-card-budget")
         );
     }
 
     private void buildPieChart(List<Transaction> transactions) {
-        Map<String, Double> byCategory = transactions.stream()
+            Map<String, BigDecimal> byCategory = transactions.stream()
                 .filter(t -> t.getType() == TransactionType.EXPENSE)
                 .collect(Collectors.groupingBy(
                         t -> t.getCategory() != null && !t.getCategory().isBlank()
                                 ? t.getCategory() : "Sonstige",
-                        Collectors.summingDouble(Transaction::getAmount)));
+                    Collectors.reducing(BigDecimal.ZERO, Transaction::getAmount, BigDecimal::add)));
 
         categoryPieChart.getData().clear();
         if (byCategory.isEmpty()) {
@@ -247,8 +249,8 @@ public class FinancialReportController implements Initializable, Cancellable {
         categoryPieChart.setTitle("");
 
         List<PieChart.Data> data = byCategory.entrySet().stream()
-                .sorted(Map.Entry.<String, Double>comparingByValue().reversed())
-                .map(e -> new PieChart.Data(e.getKey(), e.getValue()))
+            .sorted(Map.Entry.<String, BigDecimal>comparingByValue().reversed())
+            .map(e -> new PieChart.Data(e.getKey(), e.getValue().doubleValue()))
                 .toList();
 
         categoryPieChart.setData(FXCollections.observableArrayList(data));
@@ -268,20 +270,22 @@ public class FinancialReportController implements Initializable, Cancellable {
             YearMonth month = current.minusMonths(i);
             String label = month.format(MONTH_FMT);
 
-            double income = transactions.stream()
+                BigDecimal income = transactions.stream()
                     .filter(t -> t.getType() == TransactionType.INCOME
                             && t.getDate() != null
                             && YearMonth.from(t.getDate()).equals(month))
-                    .mapToDouble(Transaction::getAmount).sum();
+                    .map(Transaction::getAmount)
+                    .reduce(BigDecimal.ZERO, BigDecimal::add);
 
-            double expense = transactions.stream()
+                BigDecimal expense = transactions.stream()
                     .filter(t -> t.getType() == TransactionType.EXPENSE
                             && t.getDate() != null
                             && YearMonth.from(t.getDate()).equals(month))
-                    .mapToDouble(Transaction::getAmount).sum();
+                    .map(Transaction::getAmount)
+                    .reduce(BigDecimal.ZERO, BigDecimal::add);
 
-            incomeSeries.getData().add(new XYChart.Data<>(label, income));
-            expenseSeries.getData().add(new XYChart.Data<>(label, expense));
+                incomeSeries.getData().add(new XYChart.Data<>(label, income.doubleValue()));
+                expenseSeries.getData().add(new XYChart.Data<>(label, expense.doubleValue()));
         }
 
         monthlyBarChart.getData().setAll(incomeSeries, expenseSeries);
@@ -301,10 +305,11 @@ public class FinancialReportController implements Initializable, Cancellable {
     // Utility
     // -------------------------------------------------------------------------
 
-    private double sum(List<Transaction> transactions, TransactionType type) {
+    private BigDecimal sum(List<Transaction> transactions, TransactionType type) {
         return transactions.stream()
                 .filter(t -> t.getType() == type)
-                .mapToDouble(Transaction::getAmount).sum();
+                .map(Transaction::getAmount)
+                .reduce(BigDecimal.ZERO, BigDecimal::add);
     }
 
     private VBox createKpiCard(String title, String value, String detail, String styleClass) {
@@ -328,8 +333,8 @@ public class FinancialReportController implements Initializable, Cancellable {
         return card;
     }
 
-    private String formatCurrency(double amount) {
-        return String.format(Locale.GERMAN, "CHF %.2f", amount);
+    private String formatCurrency(BigDecimal amount) {
+        return amount.setScale(2, RoundingMode.HALF_UP).toPlainString();
     }
 
     private void showInfo(String title, String message) {

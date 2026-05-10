@@ -1,5 +1,6 @@
 package ch.zhaw.zh.budget.pm3fs26it24ta_winteam5.model;
 
+import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.Map;
@@ -13,6 +14,6 @@ public record BudgetPlanSubmission(
         LocalDate endDate,
         String note,
         LocalDateTime submittedAt,
-        Map<String, Double> allocations) {
+        Map<String, BigDecimal> allocations) {
 }
 

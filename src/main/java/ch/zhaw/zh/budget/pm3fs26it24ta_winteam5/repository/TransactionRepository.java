@@ -1,5 +1,6 @@
 package ch.zhaw.zh.budget.pm3fs26it24ta_winteam5.repository;
 
+import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
@@ -38,7 +39,7 @@ public class TransactionRepository extends AbstractRepository<Transaction> imple
     protected String serializeToCsv(Transaction entity) {
         return CsvUtil.buildLine(
                 entity.getId(),
-                String.valueOf(entity.getAmount()),
+                entity.getAmount().toPlainString(),
                 entity.getDate().format(DATE_FORMAT),
                 entity.getCategory(),
                 entity.getDescription() == null ? "" : entity.getDescription(),
@@ -67,7 +68,7 @@ public class TransactionRepository extends AbstractRepository<Transaction> imple
         }
 
         String id = fields[0];
-        double amount = Double.parseDouble(fields[1]);
+        BigDecimal amount = new BigDecimal(fields[1].trim());
         LocalDate date = LocalDate.parse(fields[2], DATE_FORMAT);
         String category = fields[3];
         String description = fields[4];
@@ -111,10 +112,12 @@ public class TransactionRepository extends AbstractRepository<Transaction> imple
         return t;
     }
 
+    @Override
     public List<Transaction> findAllExpenses() {
         return findByType(TransactionType.EXPENSE);
     }
 
+    @Override
     public List<Transaction> findByType(TransactionType type) {
         return findAll().stream()
                 .filter(t -> t.getType() == type)

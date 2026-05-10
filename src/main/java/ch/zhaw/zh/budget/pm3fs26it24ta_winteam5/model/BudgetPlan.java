@@ -1,5 +1,6 @@
 package ch.zhaw.zh.budget.pm3fs26it24ta_winteam5.model;
 
+import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
@@ -78,8 +79,10 @@ public class BudgetPlan extends BaseModel {
     public String getReviewComment() { return reviewComment != null ? reviewComment : ""; }
     public void setReviewComment(String reviewComment) { this.reviewComment = reviewComment != null ? reviewComment : ""; }
 
-    public double computeTotal() {
-        return positions.stream().mapToDouble(BudgetPosition::getTargetAmount).sum();
+    public BigDecimal computeTotal() {
+        return positions.stream()
+                .map(position -> position.getTargetAmount())
+                .reduce(BigDecimal.ZERO, (left, right) -> left.add(right));
     }
 
     @Override

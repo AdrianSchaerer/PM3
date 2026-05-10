@@ -1,12 +1,15 @@
 package ch.zhaw.zh.budget.pm3fs26it24ta_winteam5.model;
 
+import java.math.BigDecimal;
+import java.math.RoundingMode;
+
 /**
  * One category row in the budget overview.
  *
  * <p>Contains the planned amount and the actual spent amount so the UI can
  * render a progress bar with overspend highlighting.</p>
  */
-public record BudgetCategoryProgress(String category, double plannedAmount, double actualAmount) {
+public record BudgetCategoryProgress(String category, BigDecimal plannedAmount, BigDecimal actualAmount) {
 
     /**
      * Returns the utilization ratio actual / planned.
@@ -16,10 +19,13 @@ public record BudgetCategoryProgress(String category, double plannedAmount, doub
      *         otherwise the ratio between actual and planned amount
      */
     public double utilizationRatio() {
-        if (plannedAmount <= 0.0) {
-            return actualAmount > 0.0 ? 1.0 : 0.0;
+        if (plannedAmount == null || plannedAmount.compareTo(BigDecimal.ZERO) <= 0) {
+            return actualAmount != null && actualAmount.compareTo(BigDecimal.ZERO) > 0 ? 1.0 : 0.0;
         }
-        return actualAmount / plannedAmount;
+        if (actualAmount == null) {
+            return 0.0;
+        }
+        return actualAmount.divide(plannedAmount, 4, RoundingMode.HALF_UP).doubleValue();
     }
 
     /**
@@ -28,10 +34,10 @@ public record BudgetCategoryProgress(String category, double plannedAmount, doub
      * @return {@code true} when the actual amount is above the budget
      */
     public boolean isOverBudget() {
-        if (plannedAmount <= 0.0) {
-            return actualAmount > 0.0;
+        if (plannedAmount == null || plannedAmount.compareTo(BigDecimal.ZERO) <= 0) {
+            return actualAmount != null && actualAmount.compareTo(BigDecimal.ZERO) > 0;
         }
-        return actualAmount > plannedAmount;
+        return actualAmount != null && actualAmount.compareTo(plannedAmount) > 0;
     }
 
     /**
@@ -39,8 +45,10 @@ public record BudgetCategoryProgress(String category, double plannedAmount, doub
      *
      * @return planned amount minus actual amount
      */
-    public double remainingAmount() {
-        return plannedAmount - actualAmount;
+    public BigDecimal remainingAmount() {
+        BigDecimal planned = plannedAmount != null ? plannedAmount : BigDecimal.ZERO;
+        BigDecimal actual = actualAmount != null ? actualAmount : BigDecimal.ZERO;
+        return planned.subtract(actual);
     }
 }
 

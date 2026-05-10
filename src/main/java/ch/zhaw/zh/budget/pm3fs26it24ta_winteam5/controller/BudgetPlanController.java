@@ -1,11 +1,18 @@
 package ch.zhaw.zh.budget.pm3fs26it24ta_winteam5.controller;
 
+import java.math.BigDecimal;
+import java.math.RoundingMode;
+import java.net.URL;
+import java.time.LocalDate;
+import java.util.List;
+import java.util.ResourceBundle;
+
 import ch.zhaw.zh.budget.pm3fs26it24ta_winteam5.model.BudgetPlan;
 import ch.zhaw.zh.budget.pm3fs26it24ta_winteam5.model.BudgetPosition;
 import ch.zhaw.zh.budget.pm3fs26it24ta_winteam5.model.UserRole;
 import ch.zhaw.zh.budget.pm3fs26it24ta_winteam5.service.BudgetPlanService;
 import ch.zhaw.zh.budget.pm3fs26it24ta_winteam5.service.CategoryService;
-import javafx.beans.property.SimpleDoubleProperty;
+import javafx.beans.property.SimpleObjectProperty;
 import javafx.beans.property.SimpleStringProperty;
 import javafx.collections.FXCollections;
 import javafx.collections.ObservableList;
@@ -19,11 +26,6 @@ import javafx.scene.control.TableCell;
 import javafx.scene.control.TableColumn;
 import javafx.scene.control.TableView;
 import javafx.scene.control.TextField;
-
-import java.net.URL;
-import java.time.LocalDate;
-import java.util.List;
-import java.util.ResourceBundle;
 
 /**
  * Controller for UC-05: Budgetplan einreichen.
@@ -44,7 +46,7 @@ public class BudgetPlanController implements Cancellable, Initializable {
     @FXML private TextField positionAmountField;
     @FXML private TableView<BudgetPosition> positionsTable;
     @FXML private TableColumn<BudgetPosition, String> posCategoryColumn;
-    @FXML private TableColumn<BudgetPosition, Double> posAmountColumn;
+    @FXML private TableColumn<BudgetPosition, BigDecimal> posAmountColumn;
     @FXML private TableColumn<BudgetPosition, Void> posRemoveColumn;
     @FXML private Label totalLabel;
     @FXML private Label statusLabel;
@@ -95,14 +97,14 @@ public class BudgetPlanController implements Cancellable, Initializable {
             return;
         }
 
-        double amount;
+        BigDecimal amount;
         try {
-            amount = Double.parseDouble(amountText.replace(',', '.'));
+            amount = new BigDecimal(amountText.replace(',', '.'));
         } catch (NumberFormatException e) {
             showError("Betrag ist ungültig. Bitte eine Zahl eingeben (z.B. 250.00).");
             return;
         }
-        if (amount <= 0) {
+        if (amount.compareTo(BigDecimal.ZERO) <= 0) {
             showError("Betrag muss grösser als 0 sein.");
             return;
         }
@@ -140,12 +142,12 @@ public class BudgetPlanController implements Cancellable, Initializable {
     private void initPositionsTable() {
         posCategoryColumn.setCellValueFactory(data -> new SimpleStringProperty(data.getValue().getCategory()));
 
-        posAmountColumn.setCellValueFactory(data -> new SimpleDoubleProperty(data.getValue().getTargetAmount()).asObject());
+        posAmountColumn.setCellValueFactory(data -> new SimpleObjectProperty<>(data.getValue().getTargetAmount()));
         posAmountColumn.setCellFactory(col -> new TableCell<>() {
             @Override
-            protected void updateItem(Double item, boolean empty) {
+            protected void updateItem(BigDecimal item, boolean empty) {
                 super.updateItem(item, empty);
-                setText(empty || item == null ? null : String.format("CHF %.2f", item));
+                setText(empty || item == null ? null : formatCurrency(item));
             }
         });
 
@@ -171,8 +173,10 @@ public class BudgetPlanController implements Cancellable, Initializable {
     }
 
     private void updateTotal() {
-        double total = positions.stream().mapToDouble(BudgetPosition::getTargetAmount).sum();
-        totalLabel.setText(String.format("Gesamtbudget: CHF %.2f", total));
+        BigDecimal total = positions.stream()
+            .map(BudgetPosition::getTargetAmount)
+            .reduce(BigDecimal.ZERO, BigDecimal::add);
+        totalLabel.setText("Gesamtbudget: CHF " + formatCurrency(total));
     }
 
     private void resetForm() {
@@ -199,5 +203,9 @@ public class BudgetPlanController implements Cancellable, Initializable {
 
     private void clearStatus() {
         statusLabel.setText("");
+    }
+
+    private String formatCurrency(BigDecimal amount) {
+        return amount.setScale(2, RoundingMode.HALF_UP).toPlainString();
     }
 }

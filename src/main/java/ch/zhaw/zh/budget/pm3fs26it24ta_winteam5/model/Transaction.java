@@ -1,5 +1,6 @@
 package ch.zhaw.zh.budget.pm3fs26it24ta_winteam5.model;
 
+import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 
@@ -20,7 +21,7 @@ import java.time.LocalDateTime;
 public class Transaction extends BaseModel {
 
     /** Amount in CHF (always positive; the type determines the direction). */
-    private double amount;
+    private BigDecimal amount;
 
     /** Date of the transaction. */
     private LocalDate date;
@@ -74,10 +75,10 @@ public class Transaction extends BaseModel {
      * @param memberId    ID of the recording member
      * @param type        EXPENSE or INCOME
      */
-    public Transaction(double amount, LocalDate date, String category,
+    public Transaction(BigDecimal amount, LocalDate date, String category,
                        String description, String memberId, TransactionType type) {
         super();
-        this.amount = amount;
+        this.amount = amount != null ? amount : BigDecimal.ZERO;
         this.date = date;
         this.category = category;
         this.description = description;
@@ -106,10 +107,10 @@ public class Transaction extends BaseModel {
      * @param memberId    ID of the recording member
      * @param type        EXPENSE or INCOME
      */
-    public Transaction(String id, double amount, LocalDate date, String category,
+    public Transaction(String id, BigDecimal amount, LocalDate date, String category,
                        String description, String memberId, TransactionType type) {
         super(id);
-        this.amount = amount;
+        this.amount = amount != null ? amount : BigDecimal.ZERO;
         this.date = date;
         this.category = category;
         this.description = description;
@@ -127,8 +128,8 @@ public class Transaction extends BaseModel {
         this.reviewComment = "";
     }
 
-    public double getAmount() { return amount; }
-    public void setAmount(double amount) { this.amount = amount; }
+    public BigDecimal getAmount() { return amount; }
+    public void setAmount(BigDecimal amount) { this.amount = amount != null ? amount : BigDecimal.ZERO; }
 
     public LocalDate getDate() { return date; }
     public void setDate(LocalDate date) { this.date = date; }

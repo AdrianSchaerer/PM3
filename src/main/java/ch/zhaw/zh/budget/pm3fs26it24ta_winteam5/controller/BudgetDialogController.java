@@ -1,5 +1,6 @@
 package ch.zhaw.zh.budget.pm3fs26it24ta_winteam5.controller;
 
+import java.math.BigDecimal;
 import java.net.URL;
 import java.time.LocalDate;
 import java.util.LinkedHashMap;
@@ -13,21 +14,16 @@ import ch.zhaw.zh.budget.pm3fs26it24ta_winteam5.service.CategoryService;
 import javafx.beans.value.ChangeListener;
 import javafx.fxml.FXML;
 import javafx.fxml.Initializable;
-import javafx.geometry.Insets;
 import javafx.scene.Scene;
 import javafx.scene.control.Alert;
-import javafx.scene.control.Button;
 import javafx.scene.control.DatePicker;
 import javafx.scene.control.Label;
+import javafx.scene.control.TextArea;
 import javafx.scene.control.TextField;
 import javafx.scene.control.TextFormatter;
 import javafx.scene.control.TextInputControl;
-import javafx.scene.control.TextArea;
 import javafx.scene.layout.GridPane;
-import javafx.scene.layout.HBox;
 import javafx.scene.layout.Priority;
-import javafx.scene.layout.Region;
-import javafx.scene.layout.VBox;
 import javafx.stage.Stage;
 
 /**
@@ -104,11 +100,11 @@ public class BudgetDialogController implements Initializable {
             return;
         }
 
-        double total = categoryAmountFields.values().stream()
+        BigDecimal total = categoryAmountFields.values().stream()
                 .map(TextInputControl::getText)
-                .mapToDouble(this::parseAmountOrZero)
-                .sum();
-        totalBudgetLabel.setText(String.format("Gesamtbudget: CHF %.2f", total));
+            .map(this::parseAmountOrZero)
+            .reduce(BigDecimal.ZERO, BigDecimal::add);
+        totalBudgetLabel.setText("Gesamtbudget: CHF " + formatCurrency(total));
     }
 
     @FXML
@@ -132,10 +128,10 @@ public class BudgetDialogController implements Initializable {
             return;
         }
 
-        Map<String, Double> allocations = new LinkedHashMap<>();
+        Map<String, BigDecimal> allocations = new LinkedHashMap<>();
         for (Map.Entry<String, TextField> entry : categoryAmountFields.entrySet()) {
-            double amount = parseAmountOrZero(entry.getValue().getText());
-            if (amount > 0) {
+            BigDecimal amount = parseAmountOrZero(entry.getValue().getText());
+            if (amount.compareTo(BigDecimal.ZERO) > 0) {
                 allocations.put(entry.getKey(), amount);
             }
         }
@@ -163,15 +159,19 @@ public class BudgetDialogController implements Initializable {
         closeDialog();
     }
 
-    private double parseAmountOrZero(String value) {
+    private BigDecimal parseAmountOrZero(String value) {
         if (value == null || value.isBlank()) {
-            return 0.0;
+            return BigDecimal.ZERO;
         }
         try {
-            return Double.parseDouble(value.replace(',', '.'));
+            return new BigDecimal(value.replace(',', '.'));
         } catch (NumberFormatException e) {
-            return 0.0;
+            return BigDecimal.ZERO;
         }
+    }
+
+    private String formatCurrency(BigDecimal amount) {
+        return amount.setScale(2, java.math.RoundingMode.HALF_UP).toPlainString();
     }
 
     private void showError(String message) {

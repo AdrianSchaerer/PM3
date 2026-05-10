@@ -1,5 +1,7 @@
 package ch.zhaw.zh.budget.pm3fs26it24ta_winteam5.controller;
 
+import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.net.URL;
 import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
@@ -69,7 +71,7 @@ public class DashboardController implements Initializable {
     @FXML private TableColumn<BudgetPlan, String> planNameColumn;
     @FXML private TableColumn<BudgetPlan, LocalDate> planDateColumn;
     @FXML private TableColumn<BudgetPlan, String> planStatusColumn;
-    @FXML private TableColumn<BudgetPlan, Double> planAmountColumn;
+    @FXML private TableColumn<BudgetPlan, BigDecimal> planAmountColumn;
     @FXML private TableColumn<BudgetPlan, Void> planActionColumn;
 
     private final TransactionService transactionService;
@@ -199,7 +201,7 @@ public class DashboardController implements Initializable {
                 new SimpleObjectProperty<>(cellData.getValue().computeTotal()));
         planAmountColumn.setCellFactory(col -> new TableCell<>() {
             @Override
-            protected void updateItem(Double amount, boolean empty) {
+            protected void updateItem(BigDecimal amount, boolean empty) {
                 super.updateItem(amount, empty);
                 if (empty || amount == null) {
                     setText(null);
@@ -320,7 +322,7 @@ public class DashboardController implements Initializable {
                         "Verfügbar",
                         formatCurrency(snapshot.availableBudget()),
                         "Budget nach aktuellen Ausgaben",
-                        snapshot.availableBudget() < 0 ? "kpi-card-danger" : "kpi-card-success"
+                    snapshot.availableBudget().compareTo(BigDecimal.ZERO) < 0 ? "kpi-card-danger" : "kpi-card-success"
                 )
         );
 
@@ -378,7 +380,7 @@ public class DashboardController implements Initializable {
         Label categoryLabel = new Label(row.category());
         categoryLabel.getStyleClass().add("budget-row-title");
 
-        Label amountLabel = new Label(String.format(Locale.GERMAN, "CHF %.2f / CHF %.2f", row.actualAmount(), row.plannedAmount()));
+        Label amountLabel = new Label("CHF " + formatCurrency(row.actualAmount()) + " / CHF " + formatCurrency(row.plannedAmount()));
         amountLabel.getStyleClass().add("budget-row-amount");
 
         HBox header = new HBox(12, categoryLabel, createSpacer(), amountLabel);
@@ -402,10 +404,10 @@ public class DashboardController implements Initializable {
     }
 
     private Label createRemainingLabel(BudgetCategoryProgress row) {
-        double remaining = row.remainingAmount();
-        Label label = new Label(remaining >= 0
-                ? String.format(Locale.GERMAN, "Verfügbar: CHF %.2f", remaining)
-                : String.format(Locale.GERMAN, "Überschritten: CHF %.2f", Math.abs(remaining)));
+        BigDecimal remaining = row.remainingAmount();
+        Label label = new Label(remaining.compareTo(BigDecimal.ZERO) >= 0
+            ? "Verfügbar: CHF " + formatCurrency(remaining)
+            : "Überschritten: CHF " + formatCurrency(remaining.abs()));
         label.getStyleClass().add(row.isOverBudget() ? "budget-over-budget-label" : "budget-normal-label");
         return label;
     }
@@ -469,8 +471,8 @@ public class DashboardController implements Initializable {
         };
     }
 
-    private String formatCurrency(double amount) {
-        return String.format(Locale.GERMAN, "CHF %.2f", amount);
+    private String formatCurrency(BigDecimal amount) {
+        return amount.setScale(2, RoundingMode.HALF_UP).toPlainString();
     }
 
     private String formatDateRange(BudgetPlan plan) {
@@ -493,7 +495,7 @@ public class DashboardController implements Initializable {
         metaGrid.add(new Label("Status:"), 0, 1);
         metaGrid.add(new Label(plan.getStatus().getDisplayName()), 1, 1);
         metaGrid.add(new Label("Gesamtbetrag:"), 0, 2);
-        metaGrid.add(new Label(formatCurrency(plan.computeTotal())), 1, 2);
+        metaGrid.add(new Label("CHF " + formatCurrency(plan.computeTotal())), 1, 2);
 
         TextArea positionsArea = new TextArea(buildPositionsText(plan.getPositions()));
         positionsArea.setEditable(false);
@@ -522,7 +524,7 @@ public class DashboardController implements Initializable {
         for (BudgetPosition position : positions) {
             builder.append(position.getCategory())
                     .append(": ")
-                    .append(formatCurrency(position.getTargetAmount()))
+                    .append("CHF ").append(formatCurrency(position.getTargetAmount()))
                     .append(System.lineSeparator());
         }
         return builder.toString();

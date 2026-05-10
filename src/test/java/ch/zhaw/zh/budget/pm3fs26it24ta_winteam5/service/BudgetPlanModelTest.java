@@ -1,6 +1,7 @@
 package ch.zhaw.zh.budget.pm3fs26it24ta_winteam5.service;
 
 
+import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.List;
 
@@ -24,12 +25,12 @@ class BudgetPlanModelTest {
         );
 
         plan.setPositions(List.of(
-                new BudgetPosition("Events", 100.0),
-                new BudgetPosition("Material", 250.0),
-                new BudgetPosition("Marketing", 50.0)
+            new BudgetPosition("Events", BigDecimal.valueOf(100.0)),
+            new BudgetPosition("Material", BigDecimal.valueOf(250.0)),
+            new BudgetPosition("Marketing", BigDecimal.valueOf(50.0))
         ));
 
-        assertEquals(400.0, plan.computeTotal(), 0.001);
+        assertEquals(0, BigDecimal.valueOf(400.0).compareTo(plan.computeTotal()));
     }
 
     @Test

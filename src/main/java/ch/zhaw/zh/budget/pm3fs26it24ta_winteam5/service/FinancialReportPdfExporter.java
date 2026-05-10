@@ -1,5 +1,7 @@
 package ch.zhaw.zh.budget.pm3fs26it24ta_winteam5.service;
 
+import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.io.File;
 import java.io.IOException;
 import java.time.LocalDate;
@@ -64,7 +66,7 @@ public class FinancialReportPdfExporter {
     private FinancialReportPdfExporter() {}
 
     public static void export(File file, String selectedPlan,
-                              List<Transaction> transactions, double approvedBudget)
+                              List<Transaction> transactions, BigDecimal approvedBudget)
             throws IOException {
         new FinancialReportPdfExporter()
                 .generate(file, selectedPlan, transactions, approvedBudget);
@@ -75,7 +77,7 @@ public class FinancialReportPdfExporter {
     // -------------------------------------------------------------------------
 
     private void generate(File file, String selectedPlan,
-                          List<Transaction> transactions, double approvedBudget)
+                          List<Transaction> transactions, BigDecimal approvedBudget)
             throws IOException {
         doc = new PDDocument();
         newPage();
@@ -128,11 +130,11 @@ public class FinancialReportPdfExporter {
         y -= 72;
     }
 
-    private void drawKpiSection(List<Transaction> transactions, double approvedBudget)
+    private void drawKpiSection(List<Transaction> transactions, BigDecimal approvedBudget)
             throws IOException {
-        double income  = sum(transactions, TransactionType.INCOME);
-        double expense = sum(transactions, TransactionType.EXPENSE);
-        double balance = income - expense;
+        BigDecimal income  = sum(transactions, TransactionType.INCOME);
+        BigDecimal expense = sum(transactions, TransactionType.EXPENSE);
+        BigDecimal balance = income.subtract(expense);
         long   count   = transactions.size();
 
         ensureSpace(120);
@@ -143,7 +145,7 @@ public class FinancialReportPdfExporter {
 
         kpiCard(MARGIN,                    y, cardW, cardH, "Einnahmen",     fmt(income),          GREEN);
         kpiCard(MARGIN + (cardW + 3),      y, cardW, cardH, "Ausgaben",      fmt(expense),         RED);
-        kpiCard(MARGIN + (cardW + 3) * 2,  y, cardW, cardH, "Bilanz",        fmt(balance),         balance >= 0 ? GREEN : RED);
+        kpiCard(MARGIN + (cardW + 3) * 2,  y, cardW, cardH, "Bilanz",        fmt(balance),         balance.compareTo(BigDecimal.ZERO) >= 0 ? GREEN : RED);
         kpiCard(MARGIN + (cardW + 3) * 3,  y, cardW, cardH, "Transaktionen", String.valueOf(count), BLUE);
         y -= cardH + 6;
 
@@ -153,10 +155,10 @@ public class FinancialReportPdfExporter {
     }
 
     /** Two-column visual section: pie chart left, budget bar right. */
-    private void drawChartsSection(List<Transaction> transactions, double approvedBudget)
+    private void drawChartsSection(List<Transaction> transactions, BigDecimal approvedBudget)
             throws IOException {
-        Map<String, Double> byCategory = expenseByCategory(transactions);
-        double totalExpense = sum(transactions, TransactionType.EXPENSE);
+        Map<String, BigDecimal> byCategory = expenseByCategory(transactions);
+        BigDecimal totalExpense = sum(transactions, TransactionType.EXPENSE);
 
         float sectionH = 175f;
         ensureSpace(sectionH + 36);
@@ -172,8 +174,8 @@ public class FinancialReportPdfExporter {
     }
 
     private void drawCategorySection(List<Transaction> transactions) throws IOException {
-        Map<String, Double> byCategory = expenseByCategory(transactions);
-        double total = byCategory.values().stream().mapToDouble(Double::doubleValue).sum();
+        Map<String, BigDecimal> byCategory = expenseByCategory(transactions);
+        BigDecimal total = byCategory.values().stream().reduce(BigDecimal.ZERO, BigDecimal::add);
 
         ensureSpace(40 + byCategory.size() * 18 + 10);
         sectionTitle("Ausgaben nach Kategorie");
@@ -182,10 +184,10 @@ public class FinancialReportPdfExporter {
         tableHeader(new String[]{"Kategorie", "Betrag"}, cols);
 
         boolean shade = false;
-        for (Map.Entry<String, Double> e : byCategory.entrySet().stream()
-                .sorted(Map.Entry.<String, Double>comparingByValue().reversed()).toList()) {
-            String pct = total > 0
-                    ? String.format(Locale.GERMAN, " (%.1f%%)", e.getValue() / total * 100) : "";
+        for (Map.Entry<String, BigDecimal> e : byCategory.entrySet().stream()
+            .sorted(Map.Entry.<String, BigDecimal>comparingByValue().reversed()).toList()) {
+            String pct = total.compareTo(BigDecimal.ZERO) > 0
+                ? String.format(Locale.GERMAN, " (%.1f%%)", e.getValue().divide(total, 4, RoundingMode.HALF_UP).doubleValue() * 100) : "";
             tableRow(new String[]{e.getKey() + pct, fmt(e.getValue())}, cols, shade,
                     new boolean[]{false, true});
             shade = !shade;
@@ -238,7 +240,7 @@ public class FinancialReportPdfExporter {
 
     /** Draws a pie chart with legend in the given column area. */
     private void drawPieColumn(float x, float startY, float colW,
-                               Map<String, Double> byCategory) throws IOException {
+                               Map<String, BigDecimal> byCategory) throws IOException {
         columnLabel("Ausgaben nach Kategorie", x, startY);
 
         if (byCategory.isEmpty()) {
@@ -250,13 +252,13 @@ public class FinancialReportPdfExporter {
         float radius  = 58f;
         float cx      = x + radius + 2;
         float cy      = startY - 20 - radius;     // centre of pie
-        double total  = byCategory.values().stream().mapToDouble(Double::doubleValue).sum();
+        double total  = byCategory.values().stream().map(BigDecimal::doubleValue).mapToDouble(Double::doubleValue).sum();
 
         // Draw slices (clockwise from 12 o'clock)
         double angle = Math.PI / 2.0;
         int colorIdx = 0;
-        for (double value : byCategory.values()) {
-            double sweep = -(value / total) * 2.0 * Math.PI; // negative = clockwise
+        for (BigDecimal value : byCategory.values()) {
+            double sweep = -(value.doubleValue() / total) * 2.0 * Math.PI; // negative = clockwise
             drawPieSlice(cx, cy, radius, (float) angle, (float) sweep,
                          PIE_COLORS[colorIdx % PIE_COLORS.length]);
             angle += sweep;
@@ -270,12 +272,12 @@ public class FinancialReportPdfExporter {
         float legendX = cx + radius + 10;
         float legendY = startY - 20;
         colorIdx = 0;
-        for (Map.Entry<String, Double> e : byCategory.entrySet()) {
+        for (Map.Entry<String, BigDecimal> e : byCategory.entrySet()) {
             if (legendY < cy - radius) break;
             float[] col = PIE_COLORS[colorIdx % PIE_COLORS.length];
             fillRect(legendX, legendY - 7, 8, 8, col);
             setFill(DARK);
-            double pct = e.getValue() / total * 100;
+                double pct = e.getValue().doubleValue() / total * 100;
             drawText(String.format(Locale.GERMAN, "%s  %.1f%%",
                         truncate(e.getKey(), 13), pct),
                      PDType1Font.HELVETICA, 7.5f, legendX + 11, legendY - 6);
@@ -295,7 +297,7 @@ public class FinancialReportPdfExporter {
      * </ol>
      */
     private void drawBudgetBarColumn(float x, float startY, float colW,
-                                     double expense, double approvedBudget) throws IOException {
+                                     BigDecimal expense, BigDecimal approvedBudget) throws IOException {
         columnLabel("Budget-Auslastung", x, startY);
 
         float barH     = 22f;
@@ -306,30 +308,32 @@ public class FinancialReportPdfExporter {
 
         // — Approved budget (reference) —
         budgetBar(x, fy, barX, barW, barH,
-                "Genehmigtes Budget", fmt(approvedBudget), GRAY, 1.0f, false);
+            "Genehmigtes Budget", fmt(approvedBudget), GRAY, 1.0f, false);
         fy -= barH + 10;
 
         // — Expenses —
-        double expRatio = approvedBudget > 0 ? Math.min(expense / approvedBudget, 1.0) : 1.0;
-        boolean overBudget = expense > approvedBudget;
+        double approved = approvedBudget.doubleValue();
+        double expenseValue = expense.doubleValue();
+        double expRatio = approved > 0 ? Math.min(expenseValue / approved, 1.0) : 1.0;
+        boolean overBudget = expense.compareTo(approvedBudget) > 0;
         budgetBar(x, fy, barX, barW, barH,
-                "Ausgaben gebucht", fmt(expense), RED, (float) expRatio, false);
+            "Ausgaben gebucht", fmt(expense), RED, (float) expRatio, false);
         fy -= barH + 10;
 
         // — Remaining —
-        double remaining    = approvedBudget - expense;
-        double remRatio     = approvedBudget > 0
-                ? Math.max(0, Math.min(remaining / approvedBudget, 1.0)) : 0.0;
+        BigDecimal remaining = approvedBudget.subtract(expense);
+        double remRatio     = approved > 0
+            ? Math.max(0, Math.min(remaining.doubleValue() / approved, 1.0)) : 0.0;
         float[] remColor    = overBudget ? RED : GREEN;
         String  remLabel    = overBudget
-                ? "-" + fmt(Math.abs(remaining)) : fmt(remaining);
+            ? "-" + fmt(remaining.abs()) : fmt(remaining);
         budgetBar(x, fy, barX, barW, barH,
                 "Verbleibend", remLabel, remColor, (float) remRatio, overBudget);
         fy -= barH + 14;
 
         // — Percentage summary —
-        if (approvedBudget > 0) {
-            double pct = expense / approvedBudget * 100;
+        if (approved > 0) {
+            double pct = expenseValue / approved * 100;
             setFill(overBudget ? RED : DARK);
             drawText(String.format(Locale.GERMAN,
                     "Budgetauslastung: %.1f%%  %s",
@@ -554,23 +558,24 @@ public class FinancialReportPdfExporter {
     // Utility
     // -------------------------------------------------------------------------
 
-    private Map<String, Double> expenseByCategory(List<Transaction> transactions) {
+    private Map<String, BigDecimal> expenseByCategory(List<Transaction> transactions) {
         return transactions.stream()
                 .filter(t -> t.getType() == TransactionType.EXPENSE)
                 .collect(Collectors.groupingBy(
                         t -> (t.getCategory() != null && !t.getCategory().isBlank())
                                 ? t.getCategory() : "Sonstige",
-                        Collectors.summingDouble(Transaction::getAmount)));
+                        Collectors.reducing(BigDecimal.ZERO, Transaction::getAmount, BigDecimal::add)));
     }
 
-    private double sum(List<Transaction> transactions, TransactionType type) {
+    private BigDecimal sum(List<Transaction> transactions, TransactionType type) {
         return transactions.stream()
                 .filter(t -> t.getType() == type)
-                .mapToDouble(Transaction::getAmount).sum();
+                .map(Transaction::getAmount)
+                .reduce(BigDecimal.ZERO, BigDecimal::add);
     }
 
-    private String fmt(double amount) {
-        return String.format(Locale.GERMAN, "CHF %.2f", amount);
+    private String fmt(BigDecimal amount) {
+        return amount.setScale(2, RoundingMode.HALF_UP).toPlainString();
     }
 
     private String truncate(String s, int max) {

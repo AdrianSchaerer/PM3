@@ -1,5 +1,6 @@
 package ch.zhaw.zh.budget.pm3fs26it24ta_winteam5.service;
 
+import java.math.BigDecimal;
 import ch.zhaw.zh.budget.pm3fs26it24ta_winteam5.model.Transaction;
 import ch.zhaw.zh.budget.pm3fs26it24ta_winteam5.model.TransactionStatus;
 import ch.zhaw.zh.budget.pm3fs26it24ta_winteam5.model.TransactionType;
@@ -34,7 +35,7 @@ class FinancialReportServiceTest {
         cancelled.setStatus(TransactionStatus.CANCELLED);
         repo.transactions.add(cancelled);
 
-        assertEquals(300.0, service.computeTotalIncome(), 0.001);
+        assertEquals(0, BigDecimal.valueOf(300.0).compareTo(service.computeTotalIncome()));
     }
 
     @Test
@@ -46,7 +47,7 @@ class FinancialReportServiceTest {
         cancelled.setStatus(TransactionStatus.CANCELLED);
         repo.transactions.add(cancelled);
 
-        assertEquals(200.0, service.computeTotalExpense(), 0.001);
+        assertEquals(0, BigDecimal.valueOf(200.0).compareTo(service.computeTotalExpense()));
     }
 
     @Test
@@ -56,11 +57,11 @@ class FinancialReportServiceTest {
         repo.transactions.add(expense(200.0, "Material"));
         repo.transactions.add(income(500.0, "Events"));
 
-        Map<String, Double> result = service.computeExpenseByCategory();
+        Map<String, BigDecimal> result = service.computeExpenseByCategory();
 
         assertEquals(2, result.size());
-        assertEquals(150.0, result.get("Events"), 0.001);
-        assertEquals(200.0, result.get("Material"), 0.001);
+        assertEquals(0, BigDecimal.valueOf(150.0).compareTo(result.get("Events")));
+        assertEquals(0, BigDecimal.valueOf(200.0).compareTo(result.get("Material")));
         assertNull(result.get("Einnahmen"));
     }
 
@@ -69,10 +70,10 @@ class FinancialReportServiceTest {
         repo.transactions.add(expense(75.0, ""));
         repo.transactions.add(expense(25.0, null));
 
-        Map<String, Double> result = service.computeExpenseByCategory();
+        Map<String, BigDecimal> result = service.computeExpenseByCategory();
 
         assertTrue(result.containsKey("Sonstige"));
-        assertEquals(100.0, result.get("Sonstige"), 0.001);
+        assertEquals(0, BigDecimal.valueOf(100.0).compareTo(result.get("Sonstige")));
     }
 
     @Test
@@ -82,29 +83,29 @@ class FinancialReportServiceTest {
         cancelled.setStatus(TransactionStatus.CANCELLED);
         repo.transactions.add(cancelled);
 
-        Map<String, Double> result = service.computeExpenseByCategory();
+        Map<String, BigDecimal> result = service.computeExpenseByCategory();
 
-        assertEquals(100.0, result.get("Events"), 0.001);
+        assertEquals(0, BigDecimal.valueOf(100.0).compareTo(result.get("Events")));
     }
 
     @Test
     void computeTotalIncome_emptyRepo_returnsZero() {
-        assertEquals(0.0, service.computeTotalIncome(), 0.001);
+        assertEquals(0, BigDecimal.ZERO.compareTo(service.computeTotalIncome()));
     }
 
     @Test
     void computeTotalExpense_emptyRepo_returnsZero() {
-        assertEquals(0.0, service.computeTotalExpense(), 0.001);
+        assertEquals(0, BigDecimal.ZERO.compareTo(service.computeTotalExpense()));
     }
 
     // ---- helpers ----
 
     private Transaction income(double amount, String category) {
-        return new Transaction(amount, LocalDate.now(), category, "", "user1", TransactionType.INCOME);
+        return new Transaction(BigDecimal.valueOf(amount), LocalDate.now(), category, "", "user1", TransactionType.INCOME);
     }
 
     private Transaction expense(double amount, String category) {
-        return new Transaction(amount, LocalDate.now(), category, "", "user1", TransactionType.EXPENSE);
+        return new Transaction(BigDecimal.valueOf(amount), LocalDate.now(), category, "", "user1", TransactionType.EXPENSE);
     }
 
     static class StubTransactionRepo extends TransactionRepository {

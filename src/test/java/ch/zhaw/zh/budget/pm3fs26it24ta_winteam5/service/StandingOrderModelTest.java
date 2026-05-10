@@ -1,5 +1,6 @@
 package ch.zhaw.zh.budget.pm3fs26it24ta_winteam5.service;
 
+import java.math.BigDecimal;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
@@ -18,7 +19,7 @@ class StandingOrderModelTest {
     private static final String    PLAN_ID    = "plan-001";
 
     private StandingOrder newMonthlyExpense() {
-        return new StandingOrder("Miete", 500.0, "Sonstiges",
+        return new StandingOrder("Miete", BigDecimal.valueOf(500.0), "Sonstiges",
                 IntervalType.MONTHLY, START, "kassierer", TransactionType.EXPENSE, PLAN_ID);
     }
 
@@ -48,7 +49,7 @@ class StandingOrderModelTest {
 
     @Test
     void newOrder_nullBudgetPlanId_storedAsEmpty() {
-        StandingOrder order = new StandingOrder("Miete", 500.0, "Sonstiges",
+        StandingOrder order = new StandingOrder("Miete", BigDecimal.valueOf(500.0), "Sonstiges",
                 IntervalType.MONTHLY, START, "kassierer", TransactionType.EXPENSE, null);
         assertEquals("", order.getBudgetPlanId());
     }
@@ -69,7 +70,7 @@ class StandingOrderModelTest {
 
     @Test
     void computeNextExecution_weekly_returnsOneWeekLater() {
-        StandingOrder order = new StandingOrder("Lohn", 200.0, "Sonstiges",
+        StandingOrder order = new StandingOrder("Lohn", BigDecimal.valueOf(200.0), "Sonstiges",
                 IntervalType.WEEKLY, START, "kassierer", TransactionType.INCOME, PLAN_ID);
         order.setLastExecuted(START);
         assertEquals(START.plusWeeks(1), order.computeNextExecution());
@@ -77,7 +78,7 @@ class StandingOrderModelTest {
 
     @Test
     void computeNextExecution_yearly_returnsOneYearLater() {
-        StandingOrder order = new StandingOrder("Versicherung", 1200.0, "Sonstiges",
+        StandingOrder order = new StandingOrder("Versicherung", BigDecimal.valueOf(1200.0), "Sonstiges",
                 IntervalType.YEARLY, START, "kassierer", TransactionType.EXPENSE, PLAN_ID);
         order.setLastExecuted(START);
         assertEquals(START.plusYears(1), order.computeNextExecution());
@@ -95,13 +96,13 @@ class StandingOrderModelTest {
     @Test
     void fullConstructor_setsAllFields() {
         LocalDate lastExecuted = LocalDate.of(2026, 2, 1);
-        StandingOrder order = new StandingOrder("id-1", "Miete", 500.0, "Sonstiges",
+        StandingOrder order = new StandingOrder("id-1", "Miete", BigDecimal.valueOf(500.0), "Sonstiges",
                 IntervalType.MONTHLY, START, "kassierer", false,
                 TransactionType.EXPENSE, lastExecuted, PLAN_ID);
 
         assertEquals("id-1", order.getId());
         assertEquals("Miete", order.getDescription());
-        assertEquals(500.0, order.getAmount(), 0.001);
+        assertEquals(0, BigDecimal.valueOf(500.0).compareTo(order.getAmount()));
         assertEquals("Sonstiges", order.getCategory());
         assertEquals(IntervalType.MONTHLY, order.getIntervalType());
         assertEquals(START, order.getStartDate());
@@ -114,7 +115,7 @@ class StandingOrderModelTest {
 
     @Test
     void fullConstructor_nullLastExecuted_isAllowed() {
-        StandingOrder order = new StandingOrder("id-1", "Miete", 500.0, "Sonstiges",
+        StandingOrder order = new StandingOrder("id-1", "Miete", BigDecimal.valueOf(500.0), "Sonstiges",
                 IntervalType.MONTHLY, START, "kassierer", true,
                 TransactionType.EXPENSE, null, PLAN_ID);
         assertNull(order.getLastExecuted());
@@ -123,7 +124,7 @@ class StandingOrderModelTest {
 
     @Test
     void fullConstructor_nullBudgetPlanId_storedAsEmpty() {
-        StandingOrder order = new StandingOrder("id-1", "Miete", 500.0, "Sonstiges",
+        StandingOrder order = new StandingOrder("id-1", "Miete", BigDecimal.valueOf(500.0), "Sonstiges",
                 IntervalType.MONTHLY, START, "kassierer", true,
                 TransactionType.EXPENSE, null, null);
         assertEquals("", order.getBudgetPlanId());
@@ -158,8 +159,8 @@ class StandingOrderModelTest {
     @Test
     void setAmount_updatesField() {
         StandingOrder order = newMonthlyExpense();
-        order.setAmount(999.0);
-        assertEquals(999.0, order.getAmount(), 0.001);
+        order.setAmount(BigDecimal.valueOf(999.0));
+        assertEquals(0, BigDecimal.valueOf(999.0).compareTo(order.getAmount()));
     }
 
     @Test

@@ -1,5 +1,6 @@
 package ch.zhaw.zh.budget.pm3fs26it24ta_winteam5.controller;
 
+import java.math.BigDecimal;
 import java.net.URL;
 import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
@@ -40,7 +41,7 @@ public class IncomeController implements Initializable, Cancellable {
     @FXML private Label statusLabel;
 
     @FXML private TableView<Transaction> transactionTable;
-    @FXML private TableColumn<Transaction, Double> amountColumn;
+    @FXML private TableColumn<Transaction, BigDecimal> amountColumn;
     @FXML private TableColumn<Transaction, LocalDate> dateColumn;
     @FXML private TableColumn<Transaction, String> categoryColumn;
     @FXML private TableColumn<Transaction, String> projectColumn;
@@ -96,7 +97,7 @@ public class IncomeController implements Initializable, Cancellable {
             return;
         }
 
-        double amount = parseAmount(amountField.getText().trim());
+        BigDecimal amount = parseAmount(amountField.getText().trim());
         LocalDate date = datePicker.getValue();
         String category = categoryCombo.getValue();
         String description = sourceField.getText().trim();
@@ -107,7 +108,7 @@ public class IncomeController implements Initializable, Cancellable {
         transaction.setBudgetPlanId(budgetPlanId);
 
         transactionService.createIncome(transaction);
-        showSuccessMessage(String.format("Einnahme von CHF %.2f (%s) wurde gespeichert.", amount, category));
+        showSuccessMessage(String.format("Einnahme von CHF %s (%s) wurde gespeichert.", formatCurrency(amount), category));
         resetForm();
         loadTransactions();
     }
@@ -130,7 +131,7 @@ public class IncomeController implements Initializable, Cancellable {
             return false;
         }
         try {
-            if (Double.parseDouble(amountText) <= 0) {
+            if (new BigDecimal(amountText).compareTo(BigDecimal.ZERO) <= 0) {
                 showErrorMessage("Der Betrag muss grösser als 0 sein.");
                 return false;
             }
@@ -200,9 +201,9 @@ public class IncomeController implements Initializable, Cancellable {
 
         amountColumn.setCellFactory(col -> new TableCell<>() {
             @Override
-            protected void updateItem(Double item, boolean empty) {
+            protected void updateItem(BigDecimal item, boolean empty) {
                 super.updateItem(item, empty);
-                setText(empty || item == null ? null : String.format("CHF %.2f", item));
+                setText(empty || item == null ? null : formatCurrency(item));
             }
         });
 
@@ -238,7 +239,11 @@ public class IncomeController implements Initializable, Cancellable {
         statusLabel.setStyle("-fx-text-fill: #27ae60; -fx-font-weight: bold;");
     }
 
-    private double parseAmount(String text) {
-        return Double.parseDouble(text.replace(",", "."));
+    private BigDecimal parseAmount(String text) {
+        return new BigDecimal(text.replace(",", "."));
+    }
+
+    private String formatCurrency(BigDecimal amount) {
+        return amount.setScale(2, java.math.RoundingMode.HALF_UP).toPlainString();
     }
 }

@@ -1,5 +1,6 @@
 package ch.zhaw.zh.budget.pm3fs26it24ta_winteam5.service;
 
+import java.math.BigDecimal;
 import ch.zhaw.zh.budget.pm3fs26it24ta_winteam5.model.BudgetDashboardSnapshot;
 import ch.zhaw.zh.budget.pm3fs26it24ta_winteam5.model.BudgetPlan;
 import ch.zhaw.zh.budget.pm3fs26it24ta_winteam5.model.BudgetPlanSubmission;
@@ -38,7 +39,7 @@ class BudgetPlanServiceTest {
     @Test
     void submit_validPlan_setsPendingAndSaves() {
         BudgetPlan plan = planWithPositions("Sommerfest", TODAY, NEXT_MONTH,
-                new BudgetPosition("Events", 500.0));
+                new BudgetPosition("Events", bd(500.0)));
 
         service.submit(plan, "Kassierer");
 
@@ -50,28 +51,28 @@ class BudgetPlanServiceTest {
     @Test
     void submit_emptyTitle_throwsIllegalArgumentException() {
         BudgetPlan plan = planWithPositions("", TODAY, NEXT_MONTH,
-                new BudgetPosition("Events", 500.0));
+                new BudgetPosition("Events", bd(500.0)));
         assertThrows(IllegalArgumentException.class, () -> service.submit(plan, "Kassierer"));
     }
 
     @Test
     void submit_nullStartDate_throwsIllegalArgumentException() {
         BudgetPlan plan = planWithPositions("Fest", null, NEXT_MONTH,
-                new BudgetPosition("Events", 500.0));
+                new BudgetPosition("Events", bd(500.0)));
         assertThrows(IllegalArgumentException.class, () -> service.submit(plan, "Kassierer"));
     }
 
     @Test
     void submit_nullEndDate_throwsIllegalArgumentException() {
         BudgetPlan plan = planWithPositions("Fest", TODAY, null,
-                new BudgetPosition("Events", 500.0));
+                new BudgetPosition("Events", bd(500.0)));
         assertThrows(IllegalArgumentException.class, () -> service.submit(plan, "Kassierer"));
     }
 
     @Test
     void submit_endBeforeStart_throwsIllegalArgumentException() {
         BudgetPlan plan = planWithPositions("Fest", NEXT_MONTH, TODAY,
-                new BudgetPosition("Events", 500.0));
+                new BudgetPosition("Events", bd(500.0)));
         assertThrows(IllegalArgumentException.class, () -> service.submit(plan, "Kassierer"));
     }
 
@@ -84,33 +85,33 @@ class BudgetPlanServiceTest {
     @Test
     void submit_zeroAmount_throwsIllegalArgumentException() {
         BudgetPlan plan = planWithPositions("Fest", TODAY, NEXT_MONTH,
-                new BudgetPosition("Events", 0.0));
+                new BudgetPosition("Events", bd(0.0)));
         assertThrows(IllegalArgumentException.class, () -> service.submit(plan, "Kassierer"));
     }
 
     @Test
     void submit_negativeAmount_throwsIllegalArgumentException() {
         BudgetPlan plan = planWithPositions("Fest", TODAY, NEXT_MONTH,
-                new BudgetPosition("Events", -100.0));
+                new BudgetPosition("Events", bd(-100.0)));
         assertThrows(IllegalArgumentException.class, () -> service.submit(plan, "Kassierer"));
     }
 
     @Test
     void submit_multiplePositions_computesTotalCorrectly() {
         BudgetPlan plan = planWithPositions("Fest", TODAY, NEXT_MONTH,
-                new BudgetPosition("Events", 500.0),
-                new BudgetPosition("Material", 200.0),
-                new BudgetPosition("Marketing", 300.0));
+                new BudgetPosition("Events", bd(500.0)),
+                new BudgetPosition("Material", bd(200.0)),
+                new BudgetPosition("Marketing", bd(300.0)));
 
         service.submit(plan, "Kassierer");
 
-        assertEquals(1000.0, plan.computeTotal(), 0.001);
+        assertEquals(0, BigDecimal.valueOf(1000.0).compareTo(plan.computeTotal()));
     }
 
     @Test
     void approve_president_setsApprovedAndUpdates() {
         BudgetPlan plan = planWithPositions("Fest", TODAY, NEXT_MONTH,
-                new BudgetPosition("Events", 500.0));
+                new BudgetPosition("Events", bd(500.0)));
 
         service.approve(plan, UserRole.PRAESIDENT, "Praesident");
 
@@ -122,7 +123,7 @@ class BudgetPlanServiceTest {
     @Test
     void approve_admin_setsApprovedAndUpdates() {
         BudgetPlan plan = planWithPositions("Fest", TODAY, NEXT_MONTH,
-                new BudgetPosition("Events", 500.0));
+                new BudgetPosition("Events", bd(500.0)));
 
         service.approve(plan, UserRole.ADMIN, "Admin");
 
@@ -133,7 +134,7 @@ class BudgetPlanServiceTest {
     @Test
     void approve_kassierer_throwsSecurityException() {
         BudgetPlan plan = planWithPositions("Fest", TODAY, NEXT_MONTH,
-                new BudgetPosition("Events", 500.0));
+                new BudgetPosition("Events", bd(500.0)));
 
         assertThrows(SecurityException.class,
                 () -> service.approve(plan, UserRole.KASSIERER, "Kassierer"));
@@ -144,7 +145,7 @@ class BudgetPlanServiceTest {
     @Test
     void approve_nonPendingPlan_throwsIllegalStateException() {
         BudgetPlan plan = planWithPositions("Fest", TODAY, NEXT_MONTH,
-                new BudgetPosition("Events", 500.0));
+                new BudgetPosition("Events", bd(500.0)));
         plan.setStatus(BudgetStatus.APPROVED);
 
         assertThrows(IllegalStateException.class,
@@ -156,7 +157,7 @@ class BudgetPlanServiceTest {
     @Test
     void reject_president_setsRejectedStoresTrimmedCommentAndUpdates() {
         BudgetPlan plan = planWithPositions("Fest", TODAY, NEXT_MONTH,
-                new BudgetPosition("Events", 500.0));
+                new BudgetPosition("Events", bd(500.0)));
 
         service.reject(plan, UserRole.PRAESIDENT, "Praesident", "  Zu teuer  ");
 
@@ -168,7 +169,7 @@ class BudgetPlanServiceTest {
     @Test
     void reject_admin_setsRejectedAndUpdates() {
         BudgetPlan plan = planWithPositions("Fest", TODAY, NEXT_MONTH,
-                new BudgetPosition("Events", 500.0));
+                new BudgetPosition("Events", bd(500.0)));
 
         service.reject(plan, UserRole.ADMIN, "Admin", "Nicht plausibel");
 
@@ -180,7 +181,7 @@ class BudgetPlanServiceTest {
     @Test
     void reject_kassierer_throwsSecurityException() {
         BudgetPlan plan = planWithPositions("Fest", TODAY, NEXT_MONTH,
-                new BudgetPosition("Events", 500.0));
+                new BudgetPosition("Events", bd(500.0)));
 
         assertThrows(SecurityException.class,
                 () -> service.reject(plan, UserRole.KASSIERER, "Kassierer", "Nein"));
@@ -191,7 +192,7 @@ class BudgetPlanServiceTest {
     @Test
     void reject_blankComment_throwsIllegalArgumentException() {
         BudgetPlan plan = planWithPositions("Fest", TODAY, NEXT_MONTH,
-                new BudgetPosition("Events", 500.0));
+                new BudgetPosition("Events", bd(500.0)));
 
         assertThrows(IllegalArgumentException.class,
                 () -> service.reject(plan, UserRole.PRAESIDENT, "Praesident", "   "));
@@ -202,7 +203,7 @@ class BudgetPlanServiceTest {
     @Test
     void reject_nonPendingPlan_throwsIllegalStateException() {
         BudgetPlan plan = planWithPositions("Fest", TODAY, NEXT_MONTH,
-                new BudgetPosition("Events", 500.0));
+                new BudgetPosition("Events", bd(500.0)));
         plan.setStatus(BudgetStatus.APPROVED);
 
         assertThrows(IllegalStateException.class,
@@ -233,8 +234,8 @@ class BudgetPlanServiceTest {
                 "Notiz",
                 java.time.LocalDateTime.now(),
                 Map.of(
-                        "Events", 500.0,
-                        "Material", 200.0
+                    "Events", bd(500.0),
+                    "Material", bd(200.0)
                 )
         );
 
@@ -248,7 +249,7 @@ class BudgetPlanServiceTest {
         assertEquals(BudgetStatus.PENDING, saved.getStatus());
         assertEquals("System", saved.getCreatedBy());
         assertEquals(2, saved.getPositions().size());
-        assertEquals(700.0, saved.computeTotal(), 0.001);
+        assertEquals(0, BigDecimal.valueOf(700.0).compareTo(saved.computeTotal()));
     }
 
     @Test
@@ -257,9 +258,9 @@ class BudgetPlanServiceTest {
 
         assertEquals("Kein genehmigter Budgetplan", snapshot.planName());
         assertEquals("", snapshot.period());
-        assertEquals(0.0, snapshot.totalBudget(), 0.001);
-        assertEquals(0.0, snapshot.totalSpent(), 0.001);
-        assertEquals(0.0, snapshot.availableBudget(), 0.001);
+        assertEquals(0, BigDecimal.ZERO.compareTo(snapshot.totalBudget()));
+        assertEquals(0, BigDecimal.ZERO.compareTo(snapshot.totalSpent()));
+        assertEquals(0, BigDecimal.ZERO.compareTo(snapshot.availableBudget()));
         assertEquals(0, snapshot.openRequests());
         assertTrue(snapshot.categoryProgresses().isEmpty());
     }
@@ -267,8 +268,8 @@ class BudgetPlanServiceTest {
     @Test
     void buildDashboardSnapshot_pendingPlan_returnsTotalsAndProgressRows() {
         BudgetPlan plan = planWithPositions("Sommerfest", TODAY, NEXT_MONTH,
-                new BudgetPosition("Events", 500.0),
-                new BudgetPosition("Material", 200.0));
+                new BudgetPosition("Events", bd(500.0)),
+                new BudgetPosition("Material", bd(200.0)));
 
         plan.setStatus(BudgetStatus.APPROVED);
         repo.savedPlans.add(plan);
@@ -277,13 +278,13 @@ class BudgetPlanServiceTest {
 
         assertEquals("Sommerfest", snapshot.planName());
         assertEquals(TODAY.format(java.time.format.DateTimeFormatter.ofPattern("MM/yyyy")), snapshot.period());
-        assertEquals(700.0, snapshot.totalBudget(), 0.001);
-        assertEquals(0.0, snapshot.totalSpent(), 0.001);
-        assertEquals(700.0, snapshot.availableBudget(), 0.001);
+        assertEquals(0, BigDecimal.valueOf(700.0).compareTo(snapshot.totalBudget()));
+        assertEquals(0, BigDecimal.ZERO.compareTo(snapshot.totalSpent()));
+        assertEquals(0, BigDecimal.valueOf(700.0).compareTo(snapshot.availableBudget()));
         assertEquals(0, snapshot.openRequests());
         assertEquals(2, snapshot.categoryProgresses().size());
         assertEquals("Events", snapshot.categoryProgresses().get(0).category());
-        assertEquals(500.0, snapshot.categoryProgresses().get(0).plannedAmount(), 0.001);
+        assertEquals(0, BigDecimal.valueOf(500.0).compareTo(snapshot.categoryProgresses().get(0).plannedAmount()));
     }
 
     // --- Helper methods ---
@@ -292,6 +293,10 @@ class BudgetPlanServiceTest {
         BudgetPlan plan = new BudgetPlan(title, "", start, end);
         plan.setPositions(new ArrayList<>(List.of(positions)));
         return plan;
+    }
+
+    private static BigDecimal bd(double value) {
+        return BigDecimal.valueOf(value);
     }
 
     // --- Stub repository ---

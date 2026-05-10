@@ -1,13 +1,15 @@
 package ch.zhaw.zh.budget.pm3fs26it24ta_winteam5.repository;
 
+import java.math.BigDecimal;
+import java.math.RoundingMode;
+import java.time.LocalDate;
+import java.util.ArrayList;
+import java.util.List;
+
 import ch.zhaw.zh.budget.pm3fs26it24ta_winteam5.model.BudgetPlan;
 import ch.zhaw.zh.budget.pm3fs26it24ta_winteam5.model.BudgetPosition;
 import ch.zhaw.zh.budget.pm3fs26it24ta_winteam5.model.BudgetStatus;
 import ch.zhaw.zh.budget.pm3fs26it24ta_winteam5.util.CsvUtil;
-
-import java.time.LocalDate;
-import java.util.ArrayList;
-import java.util.List;
 
 /**
  * CSV-based repository for {@link BudgetPlan} entities.
@@ -77,7 +79,7 @@ public class BudgetPlanRepository extends AbstractRepository<BudgetPlan> impleme
         StringBuilder sb = new StringBuilder();
         for (int i = 0; i < positions.size(); i++) {
             BudgetPosition p = positions.get(i);
-            sb.append(p.getCategory()).append(":").append(String.format("%.2f", p.getTargetAmount()));
+            sb.append(p.getCategory()).append(":").append(p.getTargetAmount().setScale(2, RoundingMode.HALF_UP).toPlainString());
             if (i < positions.size() - 1) sb.append(";");
         }
         return sb.toString();
@@ -90,7 +92,7 @@ public class BudgetPlanRepository extends AbstractRepository<BudgetPlan> impleme
             int colon = part.lastIndexOf(':');
             if (colon < 0) continue;
             String category = part.substring(0, colon);
-            double amount = Double.parseDouble(part.substring(colon + 1));
+            BigDecimal amount = new BigDecimal(part.substring(colon + 1).trim());
             result.add(new BudgetPosition(category, amount));
         }
         return result;

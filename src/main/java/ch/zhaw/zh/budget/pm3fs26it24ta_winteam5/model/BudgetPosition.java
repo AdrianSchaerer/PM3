@@ -1,5 +1,8 @@
 package ch.zhaw.zh.budget.pm3fs26it24ta_winteam5.model;
 
+import java.math.BigDecimal;
+import java.math.RoundingMode;
+
 /**
  * A single line item within a budget plan (category + target amount).
  *
@@ -10,21 +13,23 @@ package ch.zhaw.zh.budget.pm3fs26it24ta_winteam5.model;
 public class BudgetPosition {
 
     private String category;
-    private double targetAmount;
+    private BigDecimal targetAmount;
 
-    public BudgetPosition(String category, double targetAmount) {
+    public BudgetPosition(String category, BigDecimal targetAmount) {
         this.category = category;
-        this.targetAmount = targetAmount;
+        this.targetAmount = targetAmount != null ? targetAmount : BigDecimal.ZERO;
     }
 
     public String getCategory() { return category; }
     public void setCategory(String category) { this.category = category; }
 
-    public double getTargetAmount() { return targetAmount; }
-    public void setTargetAmount(double targetAmount) { this.targetAmount = targetAmount; }
+    public BigDecimal getTargetAmount() { return targetAmount; }
+    public void setTargetAmount(BigDecimal targetAmount) {
+        this.targetAmount = targetAmount != null ? targetAmount : BigDecimal.ZERO;
+    }
 
     @Override
     public String toString() {
-        return category + ": CHF " + String.format("%.2f", targetAmount);
+        return category + ": CHF " + targetAmount.setScale(2, RoundingMode.HALF_UP).toPlainString();
     }
 }

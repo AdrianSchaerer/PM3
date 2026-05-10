@@ -1,5 +1,6 @@
 package ch.zhaw.zh.budget.pm3fs26it24ta_winteam5.model;
 
+import java.math.BigDecimal;
 import java.time.LocalDate;
 
 /**
@@ -16,7 +17,7 @@ import java.time.LocalDate;
 public class StandingOrder extends BaseModel {
 
     private String description;
-    private double amount;
+    private BigDecimal amount;
     private String category;
     private IntervalType intervalType;
     private LocalDate startDate;
@@ -30,12 +31,12 @@ public class StandingOrder extends BaseModel {
     /** ID of the budget plan this standing order is assigned to. */
     private String budgetPlanId;
 
-    public StandingOrder(String description, double amount, String category,
+    public StandingOrder(String description, BigDecimal amount, String category,
                          IntervalType intervalType, LocalDate startDate,
                          String createdBy, TransactionType type, String budgetPlanId) {
         super();
         this.description = description;
-        this.amount = amount;
+        this.amount = amount != null ? amount : BigDecimal.ZERO;
         this.category = category;
         this.intervalType = intervalType;
         this.startDate = startDate;
@@ -46,13 +47,13 @@ public class StandingOrder extends BaseModel {
         this.budgetPlanId = budgetPlanId != null ? budgetPlanId : "";
     }
 
-    public StandingOrder(String id, String description, double amount, String category,
+    public StandingOrder(String id, String description, BigDecimal amount, String category,
                          IntervalType intervalType, LocalDate startDate,
                          String createdBy, boolean active, TransactionType type,
                          LocalDate lastExecuted, String budgetPlanId) {
         super(id);
         this.description = description;
-        this.amount = amount;
+        this.amount = amount != null ? amount : BigDecimal.ZERO;
         this.category = category;
         this.intervalType = intervalType;
         this.startDate = startDate;
@@ -66,8 +67,8 @@ public class StandingOrder extends BaseModel {
     public String getDescription() { return description; }
     public void setDescription(String description) { this.description = description; }
 
-    public double getAmount() { return amount; }
-    public void setAmount(double amount) { this.amount = amount; }
+    public BigDecimal getAmount() { return amount; }
+    public void setAmount(BigDecimal amount) { this.amount = amount != null ? amount : BigDecimal.ZERO; }
 
     public String getCategory() { return category; }
     public void setCategory(String category) { this.category = category; }

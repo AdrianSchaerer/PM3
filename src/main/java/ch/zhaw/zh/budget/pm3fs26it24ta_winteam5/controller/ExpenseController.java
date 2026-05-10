@@ -1,5 +1,6 @@
 package ch.zhaw.zh.budget.pm3fs26it24ta_winteam5.controller;
 
+import java.math.BigDecimal;
 import java.net.URL;
 import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
@@ -42,7 +43,7 @@ public class ExpenseController implements Initializable, Cancellable {
     @FXML private Label statusLabel;
 
     @FXML private TableView<Transaction> transactionTable;
-    @FXML private TableColumn<Transaction, Double> amountColumn;
+    @FXML private TableColumn<Transaction, BigDecimal> amountColumn;
     @FXML private TableColumn<Transaction, LocalDate> dateColumn;
     @FXML private TableColumn<Transaction, String> categoryColumn;
     @FXML private TableColumn<Transaction, String> projectColumn;
@@ -100,7 +101,7 @@ public class ExpenseController implements Initializable, Cancellable {
             return;
         }
 
-        double amount = parseAmount(amountField.getText().trim());
+        BigDecimal amount = parseAmount(amountField.getText().trim());
         LocalDate date = datePicker.getValue();
         String category = categoryCombo.getValue();
         String desc = descriptionField.getText().trim();
@@ -116,7 +117,7 @@ public class ExpenseController implements Initializable, Cancellable {
         transaction.setBudgetPlanId(budgetPlanId);
 
         transactionService.save(transaction);
-        showSuccessMessage(String.format("Ausgabe von CHF %.2f (%s) wurde erfolgreich gespeichert.", amount, category));
+        showSuccessMessage(String.format("Ausgabe von CHF %s (%s) wurde erfolgreich gespeichert.", formatCurrency(amount), category));
         resetForm();
         loadTransactions();
     }
@@ -140,8 +141,8 @@ public class ExpenseController implements Initializable, Cancellable {
             return false;
         }
         try {
-            double amount = Double.parseDouble(amountText);
-            if (amount <= 0) {
+            BigDecimal amount = new BigDecimal(amountText);
+            if (amount.compareTo(BigDecimal.ZERO) <= 0) {
                 showErrorMessage("Der Betrag muss grösser als 0 sein.");
                 amountField.requestFocus();
                 return false;
@@ -164,7 +165,7 @@ public class ExpenseController implements Initializable, Cancellable {
         return true;
     }
 
-    private boolean validateBudget(String budgetPlanId, String category, double amount) {
+    private boolean validateBudget(String budgetPlanId, String category, BigDecimal amount) {
         if (budgetPlanId == null || budgetPlanId.isBlank()) {
             return true;
         }
@@ -186,16 +187,16 @@ public class ExpenseController implements Initializable, Cancellable {
             return false;
         }
 
-        double spent = transactionService.loadAllExpenses().stream()
+        BigDecimal spent = transactionService.loadAllExpenses().stream()
                 .filter(t -> budgetPlanId.equals(t.getBudgetPlanId()) && t.getCategory().equals(category))
-                .mapToDouble(Transaction::getAmount)
-                .sum();
+            .map(Transaction::getAmount)
+            .reduce(BigDecimal.ZERO, BigDecimal::add);
 
-        double remaining = position.getTargetAmount() - spent;
-        if (amount > remaining) {
+        BigDecimal remaining = position.getTargetAmount().subtract(spent);
+        if (amount.compareTo(remaining) > 0) {
             showErrorMessage(String.format(
-                    "Budget überschritten: Kategorie «%s» im Plan «%s» – verfügbar CHF %.2f, beantragt CHF %.2f.",
-                    category, plan.getTitle(), remaining, amount));
+                "Budget überschritten: Kategorie «%s» im Plan «%s» – verfügbar CHF %s, beantragt CHF %s.",
+                category, plan.getTitle(), formatCurrency(remaining), formatCurrency(amount)));
             amountField.requestFocus();
             return false;
         }
@@ -256,9 +257,9 @@ public class ExpenseController implements Initializable, Cancellable {
 
         amountColumn.setCellFactory(col -> new TableCell<>() {
             @Override
-            protected void updateItem(Double item, boolean empty) {
+            protected void updateItem(BigDecimal item, boolean empty) {
                 super.updateItem(item, empty);
-                setText(empty || item == null ? null : String.format("CHF %.2f", item));
+                setText(empty || item == null ? null : formatCurrency(item));
             }
         });
 
@@ -294,7 +295,11 @@ public class ExpenseController implements Initializable, Cancellable {
         statusLabel.setStyle("-fx-text-fill: #27ae60; -fx-font-weight: bold;");
     }
 
-    private double parseAmount(String text) {
-        return Double.parseDouble(text.replace(",", "."));
+    private BigDecimal parseAmount(String text) {
+        return new BigDecimal(text.replace(",", "."));
+    }
+
+    private String formatCurrency(BigDecimal amount) {
+        return amount.setScale(2, java.math.RoundingMode.HALF_UP).toPlainString();
     }
 }

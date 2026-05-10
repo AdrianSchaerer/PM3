@@ -1,5 +1,7 @@
 package ch.zhaw.zh.budget.pm3fs26it24ta_winteam5.controller;
 
+import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.net.URL;
 import java.time.format.DateTimeFormatter;
 import java.util.Comparator;
@@ -7,7 +9,6 @@ import java.util.List;
 import java.util.ResourceBundle;
 
 import ch.zhaw.zh.budget.pm3fs26it24ta_winteam5.model.BudgetPlan;
-import ch.zhaw.zh.budget.pm3fs26it24ta_winteam5.model.BudgetPosition;
 import ch.zhaw.zh.budget.pm3fs26it24ta_winteam5.model.BudgetStatus;
 import ch.zhaw.zh.budget.pm3fs26it24ta_winteam5.model.Transaction;
 import ch.zhaw.zh.budget.pm3fs26it24ta_winteam5.model.TransactionType;
@@ -73,8 +74,8 @@ public class BudgetPlanOverviewController implements Cancellable, Initializable 
     private static final DateTimeFormatter DATE_FMT = DateTimeFormatter.ofPattern("dd.MM.yyyy");
 
     /** View-Modell für eine Zeile im Ist-Soll-Vergleich. */
-    private record PositionRow(String category, double target, double actual) {
-        double diff() { return target - actual; }
+    private record PositionRow(String category, BigDecimal target, BigDecimal actual) {
+        BigDecimal diff() { return target.subtract(actual); }
     }
 
     private final BudgetPlanService  budgetPlanService;
@@ -202,7 +203,7 @@ public class BudgetPlanOverviewController implements Cancellable, Initializable 
         });
 
         totalColumn.setCellValueFactory(data ->
-                new SimpleStringProperty(String.format("CHF %.2f", data.getValue().computeTotal())));
+            new SimpleStringProperty("CHF " + formatCurrency(data.getValue().computeTotal())));
 
         statusColumn.setCellValueFactory(data ->
                 new SimpleStringProperty(data.getValue().getStatus().getDisplayName()));
@@ -277,11 +278,11 @@ public class BudgetPlanOverviewController implements Cancellable, Initializable 
         }
         if (posAmountColumn != null) {
             posAmountColumn.setCellValueFactory(data ->
-                    new SimpleStringProperty(String.format("CHF %.2f", data.getValue().target())));
+                    new SimpleStringProperty("CHF " + formatCurrency(data.getValue().target())));
         }
         if (posIstColumn != null) {
             posIstColumn.setCellValueFactory(data ->
-                    new SimpleStringProperty(String.format("CHF %.2f", data.getValue().actual())));
+                    new SimpleStringProperty("CHF " + formatCurrency(data.getValue().actual())));
         }
         if (posDiffColumn != null) {
             posDiffColumn.setCellValueFactory(data ->
@@ -293,10 +294,10 @@ public class BudgetPlanOverviewController implements Cancellable, Initializable 
                     if (empty || item == null) { setText(null); setStyle(""); return; }
                     int i = getIndex();
                     if (i < 0 || i >= getTableView().getItems().size()) { setText(null); return; }
-                    double diff = getTableView().getItems().get(i).diff();
+                    BigDecimal diff = getTableView().getItems().get(i).diff();
                     setText(item);
                     // Positiv = noch Budget übrig (grün), Negativ = überschritten (rot)
-                    setStyle(diff >= 0
+                    setStyle(diff.compareTo(BigDecimal.ZERO) >= 0
                             ? "-fx-text-fill: #27ae60; -fx-font-weight: bold;"
                             : "-fx-text-fill: #e74c3c; -fx-font-weight: bold;");
                 }
@@ -304,10 +305,10 @@ public class BudgetPlanOverviewController implements Cancellable, Initializable 
         }
     }
 
-    private String formatDiff(double diff) {
-        return diff >= 0
-                ? String.format("+CHF %.2f", diff)
-                : String.format("-CHF %.2f", Math.abs(diff));
+    private String formatDiff(BigDecimal diff) {
+        return diff.compareTo(BigDecimal.ZERO) >= 0
+                ? "+CHF " + formatCurrency(diff)
+                : "-CHF " + formatCurrency(diff.abs());
     }
 
     private void initSelectionListener() {
@@ -350,18 +351,20 @@ public class BudgetPlanOverviewController implements Cancellable, Initializable 
 
         // Ist-Soll pro Kategorie aufbauen
         List<PositionRow> rows = plan.getPositions().stream().map(pos -> {
-            double actual = expenses.stream()
+            BigDecimal actual = expenses.stream()
                     .filter(t -> t.getCategory().equals(pos.getCategory()))
-                    .mapToDouble(Transaction::getAmount)
-                    .sum();
+                .map(Transaction::getAmount)
+                .reduce(BigDecimal.ZERO, BigDecimal::add);
             return new PositionRow(pos.getCategory(), pos.getTargetAmount(), actual);
         }).toList();
 
-        double totalSoll = plan.computeTotal();
-        double totalIst  = expenses.stream().mapToDouble(Transaction::getAmount).sum();
+        BigDecimal totalSoll = plan.computeTotal();
+        BigDecimal totalIst  = expenses.stream()
+            .map(Transaction::getAmount)
+            .reduce(BigDecimal.ZERO, BigDecimal::add);
         detailTitleLabel.setText("Positionen: " + plan.getTitle()
-                + "   |   Soll: " + String.format("CHF %.2f", totalSoll)
-                + "   Ist: " + String.format("CHF %.2f", totalIst));
+            + "   |   Soll: CHF " + formatCurrency(totalSoll)
+            + "   Ist: CHF " + formatCurrency(totalIst));
 
         positionsTable.setItems(FXCollections.observableArrayList(rows));
 
@@ -416,6 +419,10 @@ public class BudgetPlanOverviewController implements Cancellable, Initializable 
 
     private void clearStatus() {
         if (statusLabel != null) statusLabel.setText("");
+    }
+
+    private String formatCurrency(BigDecimal amount) {
+        return amount.setScale(2, RoundingMode.HALF_UP).toPlainString();
     }
 
     private void showRejectionError(String message) {

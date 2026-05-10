@@ -1,5 +1,7 @@
 package ch.zhaw.zh.budget.pm3fs26it24ta_winteam5.controller;
 
+import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.net.URL;
 import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
@@ -62,7 +64,7 @@ public class StandingOrderController implements Initializable, Cancellable {
     @FXML private TableView<StandingOrder>              ordersTable;
     @FXML private TableColumn<StandingOrder, String>       colPlan;
     @FXML private TableColumn<StandingOrder, String>       colDescription;
-    @FXML private TableColumn<StandingOrder, Double>       colAmount;
+    @FXML private TableColumn<StandingOrder, BigDecimal>   colAmount;
     @FXML private TableColumn<StandingOrder, String>       colType;
     @FXML private TableColumn<StandingOrder, String>       colCategory;
     @FXML private TableColumn<StandingOrder, IntervalType> colInterval;
@@ -124,9 +126,9 @@ public class StandingOrderController implements Initializable, Cancellable {
         LocalDate startDate  = startDatePicker.getValue();
         TransactionType type = typeCombo.getValue();
 
-        double amount;
+        BigDecimal amount;
         try {
-            amount = Double.parseDouble(amountText != null ? amountText.trim().replace(',', '.') : "");
+            amount = new BigDecimal(amountText != null ? amountText.trim().replace(',', '.') : "");
         } catch (NumberFormatException e) {
             showStatus("Betrag ist ungültig. Bitte eine positive Zahl eingeben.", true);
             return;
@@ -216,10 +218,10 @@ public class StandingOrderController implements Initializable, Cancellable {
         colAmount.setCellValueFactory(new PropertyValueFactory<>("amount"));
         colAmount.setCellFactory(col -> new TableCell<>() {
             @Override
-            protected void updateItem(Double v, boolean empty) {
+            protected void updateItem(BigDecimal v, boolean empty) {
                 super.updateItem(v, empty);
                 setText(empty || v == null ? null
-                        : String.format(Locale.GERMAN, "CHF %.2f", v));
+                        : String.format(Locale.GERMAN, "CHF %s", formatCurrency(v)));
                 setStyle("-fx-alignment: center-right;");
             }
         });
@@ -318,6 +320,10 @@ public class StandingOrderController implements Initializable, Cancellable {
         if (!categoryCombo.getItems().isEmpty()) {
             categoryCombo.setValue(categoryCombo.getItems().get(0));
         }
+    }
+
+    private String formatCurrency(BigDecimal amount) {
+        return amount.setScale(2, RoundingMode.HALF_UP).toPlainString();
     }
 
     private void showStatus(String message, boolean isError) {
