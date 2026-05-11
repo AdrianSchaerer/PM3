@@ -1,5 +1,5 @@
 id,description,amount,category,intervalType,startDate,createdBy,active,type,lastExecuted,budgetPlanId
 f1f2a9f1-1d57-4f86-a8b1-b31fb8a2c001,Miete Vereinsraum,250.00,Bar,MONTHLY,2026-05-01,admin,true,EXPENSE,2026-05-01,cb68b83c-4efa-4fe1-b86b-be89140c0305
 f1f2a9f1-1d57-4f86-a8b1-b31fb8a2c002,Getränkelieferung,89.90,Trinken,WEEKLY,2026-05-03,kassierer,true,EXPENSE,2026-05-03,9d6de876-dc2b-430b-91eb-0127c15bb568
-f1f2a9f1-1d57-4f86-a8b1-b31fb8a2c003,Sponsorenzahlung,300.00,Sonstiges,MONTHLY,2026-05-01,admin,true,INCOME,,81d9f876-17e7-460a-a786-246029262c7b
-f1f2a9f1-1d57-4f86-a8b1-b31fb8a2c004,Druckkosten,45.00,Essen,MONTHLY,2026-05-04,guest,false,EXPENSE,2026-05-04,81d9f876-17e7-460a-a786-246029262c7b
+f1f2a9f1-1d57-4f86-a8b1-b31fb8a2c003,Sponsorenzahlung,300.00,Kultur,MONTHLY,2026-05-01,admin,true,INCOME,,81d9f876-17e7-460a-a786-246029262c7b
+f1f2a9f1-1d57-4f86-a8b1-b31fb8a2c004,Druckkosten,45.00,Marketing,MONTHLY,2026-05-04,kassierer,false,EXPENSE,2026-05-04,81d9f876-17e7-460a-a786-246029262c7b

@@ -1,17 +1,17 @@
 id,amount,date,category,description,memberId,type,budgetPlanId,status,eventId,receiptId
 58f00b09-5829-4cf3-980e-7030d38bbadc,12.90,2026-05-04,Trinken,Mineralwasser für Sitzung,guest,EXPENSE,cb68b83c-4efa-4fe1-b86b-be89140c0305,OPEN,,
 6331398c-3c07-4f2e-a657-ceaf5884c808,12.45,2026-05-04,Trinken,Softdrinks für Apéro,guest,EXPENSE,cb68b83c-4efa-4fe1-b86b-be89140c0305,OPEN,,
-5c873199-2fb1-4152-9c1f-03a043593604,12.90,2026-05-04,Trinken,Getränke für Teamtreffen,guest,EXPENSE,cb68b83c-4efa-4fe1-b86b-be89140c0305,OPEN,,
-24ea5b18-c00b-4076-9d16-c4f9d316c422,12.50,2026-05-04,Sonstiges,Einzahlung Bar-Kasse,guest,INCOME,cb68b83c-4efa-4fe1-b86b-be89140c0305,OPEN,,
-103b825d-24ab-425d-bb8a-8bd0bad799ec,9999999.00,2026-05-04,Trinken,Kitausgaben gesamt,guest,EXPENSE,cb68b83c-4efa-4fe1-b86b-be89140c0305,OPEN,,
-76d59665-09d3-4b76-a814-139b739d9ccb,99999.00,2026-05-04,Trinken,Getränke Vorrat,guest,EXPENSE,cb68b83c-4efa-4fe1-b86b-be89140c0305,OPEN,,
+5c873199-2fb1-4152-9c1f-03a043593604,18.60,2026-05-04,Trinken,Kaffee und Tee für Teamtreffen,guest,EXPENSE,cb68b83c-4efa-4fe1-b86b-be89140c0305,OPEN,,
+24ea5b18-c00b-4076-9d16-c4f9d316c422,80.00,2026-05-04,Bar,Einzahlung Bar-Kasse,guest,INCOME,cb68b83c-4efa-4fe1-b86b-be89140c0305,OPEN,,
+103b825d-24ab-425d-bb8a-8bd0bad799ec,54.30,2026-05-04,Essen,Snacks für Vereinsabend,guest,EXPENSE,cb68b83c-4efa-4fe1-b86b-be89140c0305,OPEN,,
+76d59665-09d3-4b76-a814-139b739d9ccb,76.40,2026-05-04,Trinken,Getränke Vorrat,guest,EXPENSE,cb68b83c-4efa-4fe1-b86b-be89140c0305,OPEN,,
 0027e0e0-c229-4fb0-9c00-4e1e2ea74dbc,12.00,2026-05-04,Trinken,Kaffee für Vorstandssitzung,guest,EXPENSE,cb68b83c-4efa-4fe1-b86b-be89140c0305,OPEN,,
-9f5dd72e-cfc7-4fd4-b8ed-4c6b36ee4c2d,180.0,2026-05-06,Essen,Sponsoring Frühling,admin,INCOME,9d6de876-dc2b-430b-91eb-0127c15bb568,OPEN,event-2026-spring,
-f27b09f2-bf64-4d0e-a7d4-0c6dbd98a33d,68.7,2026-05-07,Essen,Grillabend Einkauf,kassierer,EXPENSE,9d6de876-dc2b-430b-91eb-0127c15bb568,OPEN,event-2026-spring,rcpt-2026-001
-6c641fd7-4946-46db-b844-9b3d95f7f788,34.2,2026-05-08,Bar,Getränke-Kasse,guest,EXPENSE,81d9f876-17e7-460a-a786-246029262c7b,CANCELLED,,
-ab47f6e1-3d97-4a11-9aa9-bc0b4a4bd8b1,420.0,2026-05-09,Material,Neue Deko,guest,EXPENSE,81d9f876-17e7-460a-a786-246029262c7b,OPEN,event-2026-spring,rcpt-2026-002
-e7fbd2cb-2d5c-47d5-9c61-c4e0f47f3001,95.0,2026-05-10,Marketing,Flyer für Jahresfest,admin,EXPENSE,a1d4f1ab-4e67-4a6e-9f4e-9a2c8b7f3001,OPEN,event-jahresfest,rcpt-j-001
-e7fbd2cb-2d5c-47d5-9c61-c4e0f47f3002,180.0,2026-05-11,Verpflegung,Einkauf Snacks und Getränke,kassierer,EXPENSE,a1d4f1ab-4e67-4a6e-9f4e-9a2c8b7f3001,OPEN,event-jahresfest,rcpt-j-002
-e7fbd2cb-2d5c-47d5-9c61-c4e0f47f3003,260.0,2026-05-12,Infrastruktur,Miete Saal für Hauptversammlung,guest,EXPENSE,a1d4f1ab-4e67-4a6e-9f4e-9a2c8b7f3001,OPEN,event-jahresfest,rcpt-j-003
-e7fbd2cb-2d5c-47d5-9c61-c4e0f47f3004,500.0,2026-05-12,Sonstiges,Partnerbeitrag,admin,INCOME,a1d4f1ab-4e67-4a6e-9f4e-9a2c8b7f3001,OPEN,event-jahresfest,
-e7fbd2cb-2d5c-47d5-9c61-c4e0f47f3005,74.5,2026-05-13,Marketing,Plakate A3 für Ortseingang,guest,EXPENSE,a1d4f1ab-4e67-4a6e-9f4e-9a2c8b7f3001,OPEN,event-jahresfest,rcpt-j-004
+9f5dd72e-cfc7-4fd4-b8ed-4c6b36ee4c2d,180.00,2026-05-06,Essen,Sponsoring Frühling,admin,INCOME,9d6de876-dc2b-430b-91eb-0127c15bb568,OPEN,event-2026-spring,
+f27b09f2-bf64-4d0e-a7d4-0c6dbd98a33d,68.70,2026-05-07,Essen,Grillabend Einkauf,kassierer,EXPENSE,9d6de876-dc2b-430b-91eb-0127c15bb568,OPEN,event-2026-spring,rcpt-2026-001
+6c641fd7-4946-46db-b844-9b3d95f7f788,34.20,2026-05-08,Bar,Getränke-Kasse Auffüllung,guest,EXPENSE,81d9f876-17e7-460a-a786-246029262c7b,CANCELLED,,
+ab47f6e1-3d97-4a11-9aa9-bc0b4a4bd8b1,115.00,2026-05-09,Infrastruktur,Tischdekoration und Zubehör,guest,EXPENSE,81d9f876-17e7-460a-a786-246029262c7b,OPEN,event-2026-spring,rcpt-2026-002
+e7fbd2cb-2d5c-47d5-9c61-c4e0f47f3001,95.00,2026-05-10,Marketing,Flyer für Jahresfest,admin,EXPENSE,a1d4f1ab-4e67-4a6e-9f4e-9a2c8b7f3001,OPEN,event-jahresfest,rcpt-j-001
+e7fbd2cb-2d5c-47d5-9c61-c4e0f47f3002,180.00,2026-05-11,Verpflegung,Einkauf Snacks und Getränke,kassierer,EXPENSE,a1d4f1ab-4e67-4a6e-9f4e-9a2c8b7f3001,OPEN,event-jahresfest,rcpt-j-002
+e7fbd2cb-2d5c-47d5-9c61-c4e0f47f3003,260.00,2026-05-12,Infrastruktur,Miete Saal für Hauptversammlung,guest,EXPENSE,a1d4f1ab-4e67-4a6e-9f4e-9a2c8b7f3001,OPEN,event-jahresfest,rcpt-j-003
+e7fbd2cb-2d5c-47d5-9c61-c4e0f47f3004,500.00,2026-05-12,Kultur,Partnerbeitrag Kulturverein,admin,INCOME,a1d4f1ab-4e67-4a6e-9f4e-9a2c8b7f3001,OPEN,event-jahresfest,
+e7fbd2cb-2d5c-47d5-9c61-c4e0f47f3005,74.50,2026-05-13,Marketing,Plakate A3 für Ortseingang,guest,EXPENSE,a1d4f1ab-4e67-4a6e-9f4e-9a2c8b7f3001,OPEN,event-jahresfest,rcpt-j-004

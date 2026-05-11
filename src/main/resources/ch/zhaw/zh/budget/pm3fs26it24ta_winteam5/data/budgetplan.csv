@@ -1,5 +1,5 @@
 id,title,event,startDate,endDate,positions,status,createdBy,reviewedBy,reviewComment
 cb68b83c-4efa-4fe1-b86b-be89140c0305,Sommerfest,,2026-04-27,2026-05-27,Essen:500.00;Trinken:250.00,APPROVED,admin,,
-9d6de876-dc2b-430b-91eb-0127c15bb568,Skiferien,Budgetplan,2026-05-01,2026-05-31,Essen:500.00;Trinken:900.00;Bar:400.00,APPROVED,System,praesident,
-81d9f876-17e7-460a-a786-246029262c7b,Pfingstausflug,Budgetplan,2026-05-01,2026-05-31,Essen:567.00;Trinken:789.00;Bar:123.00,APPROVED,System,praesident,
+9d6de876-dc2b-430b-91eb-0127c15bb568,Skiferien,Skiferien,2026-05-01,2026-05-31,Essen:500.00;Trinken:900.00;Bar:400.00,APPROVED,kassierer,praesident,
+81d9f876-17e7-460a-a786-246029262c7b,Pfingstausflug,Pfingstausflug,2026-05-01,2026-05-31,Essen:480.00;Trinken:320.00;Bar:150.00,APPROVED,kassierer,praesident,
 a1d4f1ab-4e67-4a6e-9f4e-9a2c8b7f3001,Jahresfest 2026,Jahresfest,2026-06-01,2026-06-30,Marketing:300.00;Verpflegung:450.00;Infrastruktur:700.00,APPROVED,admin,,
