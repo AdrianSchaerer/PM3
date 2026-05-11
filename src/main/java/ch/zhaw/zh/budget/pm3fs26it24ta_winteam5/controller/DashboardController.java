@@ -198,14 +198,6 @@ public class DashboardController implements Initializable {
         showInfoMessage("CSV-Import", "Der CSV-Import ist in dieser Dashboard-Ansicht nicht verfügbar.");
     }
 
-    /** Navigates to the budget plan submission view. */
-    @FXML
-    private void onLoadBudgetPlanView() {
-        if (mainController != null) {
-            mainController.loadBudgetPlanView();
-        }
-    }
-
     /** Navigates to the budget plan overview / approval view. */
     @FXML
     private void onLoadBudgetOverviewView() {

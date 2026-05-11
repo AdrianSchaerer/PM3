@@ -216,26 +216,6 @@ public class MainController {
     }
 
     /**
-     * Loads the budget plan management view into the content pane.
-     * Username and role are forwarded to the {@link BudgetPlanController}.
-     */
-    @FXML
-    public void loadBudgetPlanView() {
-        try {
-            FXMLLoader loader = new FXMLLoader(getClass().getResource(
-                    "/ch/zhaw/zh/budget/pm3fs26it24ta_winteam5/views/budget/budget-plan-view.fxml"));
-            if (controllerFactory != null) loader.setControllerFactory(controllerFactory);
-            contentContainer.getChildren().clear();
-            contentContainer.getChildren().add(loader.load());
-            BudgetPlanController controller = loader.getController();
-            controller.setUserContext(currentUsername, currentRole);
-            controller.setOnCancel(this::loadDashboardView);
-        } catch (IOException e) {
-            e.printStackTrace();
-        }
-    }
-
-    /**
      * Loads the financial report view into the content pane.
      */
     public void loadFinancialReportView() {

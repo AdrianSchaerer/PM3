@@ -101,18 +101,6 @@
                         </graphic>
                     </Button>
 
-                    <Button fx:id="budgetPlanButton"
-                            text="Budgetplan erfassen"
-                            onAction="#onLoadBudgetPlanView"
-                            styleClass="action-btn action-btn-blue"
-                            HBox.hgrow="ALWAYS"
-                            maxWidth="Infinity"
-                            contentDisplay="TOP">
-                        <graphic>
-                            <Label text="P" styleClass="action-btn-icon"/>
-                        </graphic>
-                    </Button>
-
                     <Button fx:id="standingOrdersButton"
                             text="Daueraufträge"
                             onAction="#onStandingOrders"

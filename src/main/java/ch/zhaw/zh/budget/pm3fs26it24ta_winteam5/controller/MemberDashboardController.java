@@ -163,12 +163,6 @@ public class MemberDashboardController implements Initializable {
         showImportError("CSV-Import ist in dieser Version nicht verfügbar.");
     }
 
-    /** Navigates to the budget plan submission view. */
-    @FXML
-    private void onLoadBudgetPlanView() {
-        if (mainController != null) mainController.loadBudgetPlanView();
-    }
-
     /** Navigates to the category management view. */
     @FXML
     private void onLoadCategoryView() {
