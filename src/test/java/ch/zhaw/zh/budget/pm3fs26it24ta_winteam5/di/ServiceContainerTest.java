@@ -1,4 +1,4 @@
-package ch.zhaw.zh.budget.pm3fs26it24ta_winteam5.service;
+package ch.zhaw.zh.budget.pm3fs26it24ta_winteam5.di;
 
 
 import static org.junit.jupiter.api.Assertions.assertNotNull;

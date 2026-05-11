@@ -1,4 +1,4 @@
-package ch.zhaw.zh.budget.pm3fs26it24ta_winteam5.service;
+package ch.zhaw.zh.budget.pm3fs26it24ta_winteam5.model;
 
 import java.math.BigDecimal;
 
